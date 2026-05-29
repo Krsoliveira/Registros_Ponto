@@ -31,8 +31,9 @@ public class CompensacaoServico {
         if (req.getMotivo() == null || req.getMotivo().isBlank()) {
             throw new IllegalArgumentException("Motivo é obrigatório.");
         }
-        if (req.getHorasCompensadas() == null || (req.getHorasCompensadas() != 1 && req.getHorasCompensadas() != 2)) {
-            throw new IllegalArgumentException("Horas compensadas deve ser 1 ou 2.");
+        Double horas = req.getHorasCompensadas();
+        if (horas == null || horas < 0.5 || horas > 12 || (horas * 2) % 1 != 0) {
+            throw new IllegalArgumentException("Horas compensadas deve ser múltiplo de 0,5 entre 0,5 e 12.");
         }
 
         Compensacao.TipoCompensacao tipo;
@@ -56,7 +57,7 @@ public class CompensacaoServico {
         Compensacao c = new Compensacao();
         c.setFuncionario(f);
         c.setMotivo(req.getMotivo());
-        c.setHorasCompensadas(req.getHorasCompensadas());
+        c.setHorasCompensadas(horas);
         c.setTipo(tipo);
         c.setDataCompensacao(data);
         return compensacaoRepositorio.save(c);

@@ -428,7 +428,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const res = await API.post('/banco-horas/compensacao', {
                 motivo:           document.getElementById('c-motivo').value,
-                horasCompensadas: parseInt(document.getElementById('c-horas').value),
+                horasCompensadas: parseFloat(document.getElementById('c-horas').value),
                 tipo:             document.getElementById('c-tipo').value,
                 dataCompensacao:  dataFormatada
             });
@@ -436,6 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 msgDiv.textContent = 'Compensação registrada!';
                 msgDiv.classList.add('success');
                 form.reset();
+                document.getElementById('c-horas').value = '1';
                 setDefaultDate();
                 carregarBancoHoras();
             } else {
