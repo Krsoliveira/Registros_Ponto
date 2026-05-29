@@ -47,11 +47,31 @@ public class RegistroPontoControlador {
     @GetMapping("/resumo")
     public ResponseEntity<ResumoDTO> resumo(@AuthenticationPrincipal Usuario usuario,
                                              @RequestParam(defaultValue = "week") String filtro,
-                                             @RequestParam(required = false) String matricula) {
-        LocalDateTime fim    = LocalDateTime.now();
-        LocalDateTime inicio = filtro.equalsIgnoreCase("month")
-                ? fim.with(TemporalAdjusters.firstDayOfMonth()).with(LocalTime.MIN)
-                : fim.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).with(LocalTime.MIN);
+                                             @RequestParam(required = false) String matricula,
+                                             @RequestParam(required = false) String dataInicio,
+                                             @RequestParam(required = false) String dataFim) {
+        LocalDateTime fim;
+        LocalDateTime inicio;
+
+        if (filtro.equalsIgnoreCase("custom")) {
+            if (dataInicio == null || dataFim == null || dataInicio.isBlank() || dataFim.isBlank()) {
+                throw new IllegalArgumentException("Informe as datas de início e fim para o período personalizado.");
+            }
+            try {
+                inicio = LocalDate.parse(dataInicio).atStartOfDay();
+                fim    = LocalDate.parse(dataFim).atTime(LocalTime.MAX);
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Formato de data inválido. Use AAAA-MM-DD.");
+            }
+            if (inicio.isAfter(fim)) {
+                throw new IllegalArgumentException("A data de início deve ser anterior à data de fim.");
+            }
+        } else {
+            fim    = LocalDateTime.now();
+            inicio = filtro.equalsIgnoreCase("month")
+                    ? fim.with(TemporalAdjusters.firstDayOfMonth()).with(LocalTime.MIN)
+                    : fim.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).with(LocalTime.MIN);
+        }
 
         String matriculaAlvo;
         if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
