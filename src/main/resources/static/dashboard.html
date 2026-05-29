@@ -338,11 +338,22 @@
                             <select id="r-filtro" class="styled-select">
                                 <option value="week">Esta Semana</option>
                                 <option value="month">Este Mês</option>
+                                <option value="custom">Período personalizado</option>
                             </select>
                         </div>
                         <div class="field-group btn-col">
                             <label>&nbsp;</label>
                             <button type="submit" class="btn-full">Buscar</button>
+                        </div>
+                    </div>
+                    <div id="customDateRow" class="field-row relatorio-row" style="display:none; margin-top:8px;">
+                        <div class="field-group">
+                            <label>Data início</label>
+                            <input type="date" id="r-dataInicio">
+                        </div>
+                        <div class="field-group">
+                            <label>Data fim</label>
+                            <input type="date" id="r-dataFim">
                         </div>
                     </div>
                     <div id="relatorioMsg" class="ponto-msg" style="display:none; margin-top:12px;"></div>

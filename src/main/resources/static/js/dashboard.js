@@ -634,6 +634,17 @@ async function buscarRelatorio() {
     const filtro = document.getElementById('r-filtro').value;
     let url = `/ponto/resumo?filtro=${encodeURIComponent(filtro)}`;
 
+    if (filtro === 'custom') {
+        const dataInicio = document.getElementById('r-dataInicio').value;
+        const dataFim    = document.getElementById('r-dataFim').value;
+        if (!dataInicio || !dataFim) {
+            mostrarRelatorioErro('Selecione as datas de início e fim do período.');
+            ocultarResultadoRelatorio();
+            return;
+        }
+        url += `&dataInicio=${encodeURIComponent(dataInicio)}&dataFim=${encodeURIComponent(dataFim)}`;
+    }
+
     if (user.perfil === 'ADMIN') {
         const matInput = document.getElementById('r-matricula');
         const matricula = matInput ? matInput.value.trim() : '';
@@ -716,8 +727,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const filtroSel = document.getElementById('r-filtro');
     if (filtroSel) {
         filtroSel.addEventListener('change', () => {
-            if (relatorioDebounceTimer) clearTimeout(relatorioDebounceTimer);
-            buscarRelatorio();
+            const isCustom = filtroSel.value === 'custom';
+            document.getElementById('customDateRow').style.display = isCustom ? 'flex' : 'none';
+            if (!isCustom) {
+                if (relatorioDebounceTimer) clearTimeout(relatorioDebounceTimer);
+                buscarRelatorio();
+            }
         });
     }
 });
