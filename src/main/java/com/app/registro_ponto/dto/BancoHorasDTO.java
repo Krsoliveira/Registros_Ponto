@@ -14,7 +14,7 @@ public class BancoHorasDTO {
     public static class CompensacaoResponseDTO {
         private Long id;
         private String motivo;
-        private Integer horasCompensadas;
+        private Double horasCompensadas;
         private String tipo;
         private String tipoLabel;
         private String dataCompensacao;
@@ -26,8 +26,8 @@ public class BancoHorasDTO {
         public String getMotivo() { return motivo; }
         public void setMotivo(String motivo) { this.motivo = motivo; }
 
-        public Integer getHorasCompensadas() { return horasCompensadas; }
-        public void setHorasCompensadas(Integer horasCompensadas) { this.horasCompensadas = horasCompensadas; }
+        public Double getHorasCompensadas() { return horasCompensadas; }
+        public void setHorasCompensadas(Double horasCompensadas) { this.horasCompensadas = horasCompensadas; }
 
         public String getTipo() { return tipo; }
         public void setTipo(String tipo) { this.tipo = tipo; }
