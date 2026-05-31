@@ -28,7 +28,7 @@ public class Compensacao {
     private String motivo;
 
     @Column(name = "horas_compensadas", nullable = false)
-    private Integer horasCompensadas;
+    private Double horasCompensadas;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
@@ -51,8 +51,8 @@ public class Compensacao {
     public String getMotivo() { return motivo; }
     public void setMotivo(String motivo) { this.motivo = motivo; }
 
-    public Integer getHorasCompensadas() { return horasCompensadas; }
-    public void setHorasCompensadas(Integer horasCompensadas) { this.horasCompensadas = horasCompensadas; }
+    public Double getHorasCompensadas() { return horasCompensadas; }
+    public void setHorasCompensadas(Double horasCompensadas) { this.horasCompensadas = horasCompensadas; }
 
     public TipoCompensacao getTipo() { return tipo; }
     public void setTipo(TipoCompensacao tipo) { this.tipo = tipo; }
