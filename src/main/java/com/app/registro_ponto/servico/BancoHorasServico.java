@@ -59,19 +59,12 @@ public class BancoHorasServico {
             return dto;
         }
 
-        // Início do cálculo = dia do primeiro ponto batido (dentro do mês atual)
-        LocalDate inicioMes      = LocalDate.now().withDayOfMonth(1);
-        LocalDate primeiroPonto  = todosRegistros.get(0).getHoraMarcacao().toLocalDate();
-        LocalDate inicioEfetivo  = primeiroPonto.isAfter(inicioMes) ? primeiroPonto : inicioMes;
+        // Cálculo cumulativo desde o primeiro ponto batido — sem restrição de mês
+        LocalDate primeiroPonto = todosRegistros.get(0).getHoraMarcacao().toLocalDate();
 
-        LocalDateTime inicio = inicioEfetivo.atStartOfDay();
+        double totalTrabalhado = registroPontoServico.calcularTotalHoras(todosRegistros);
 
-        List<RegistroPonto> marcacoes = registroPontoRepositorio
-                .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(f.getId(), inicio, fim);
-
-        double totalTrabalhado = registroPontoServico.calcularTotalHoras(marcacoes);
-
-        int diasUteis = contarDiasUteis(inicioEfetivo, fim.toLocalDate());
+        int diasUteis = contarDiasUteis(primeiroPonto, fim.toLocalDate());
         double horasPorDia   = f.getCargaHorariaSemanal() / 5.0;
         double totalEsperado = Math.round(diasUteis * horasPorDia * 100.0) / 100.0;
 
