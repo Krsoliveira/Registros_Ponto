@@ -35,3 +35,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Banco H2 local (perfil dev)
+/data/
+*.mv.db
+*.trace.db
+
+# Extração temporária de recovery (não versionar)
+_recover_extract/
+
+# JDBC native auth DLL (baixar localmente)
+lib/auth/
