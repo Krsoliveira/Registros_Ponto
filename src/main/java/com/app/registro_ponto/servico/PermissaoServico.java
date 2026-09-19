@@ -1,0 +1,152 @@
+package com.app.registro_ponto.servico;
+
+import com.app.registro_ponto.dto.AtualizarPermissaoDTO;
+import com.app.registro_ponto.dto.PermissaoRecursoDTO;
+import com.app.registro_ponto.modelo.PermissaoPerfil;
+import com.app.registro_ponto.modelo.RecursoPermissao;
+import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.repositorio.PermissaoPerfilRepositorio;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service("permissaoServico")
+public class PermissaoServico {
+
+    private final PermissaoPerfilRepositorio permissaoPerfilRepositorio;
+
+    public PermissaoServico(PermissaoPerfilRepositorio permissaoPerfilRepositorio) {
+        this.permissaoPerfilRepositorio = permissaoPerfilRepositorio;
+    }
+
+    /** Usado pelo SpEL: @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')") */
+    public boolean temRecurso(String recursoCodigo) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof Usuario usuario)) {
+            return false;
+        }
+        RecursoPermissao recurso;
+        try {
+            recurso = RecursoPermissao.valueOf(recursoCodigo);
+        } catch (Exception e) {
+            return false;
+        }
+        // ADMIN sempre gerencia permissões e tem acesso pleno a CRUD por segurança operacional
+        if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
+            return true;
+        }
+        return permissaoPerfilRepositorio
+                .existsByRecursoAndPerfilAndPermitidoTrue(recurso, usuario.getPerfil());
+    }
+
+    /** Usado pelo SpEL nas telas só de administrador (ex.: configurar permissões). */
+    public boolean ehAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        if (auth.getPrincipal() instanceof Usuario usuario) {
+            return usuario.getPerfil() == Usuario.Perfil.ADMIN;
+        }
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ADMIN".equals(a.getAuthority()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> recursosDoUsuarioAtual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof Usuario usuario)) {
+            return List.of();
+        }
+        if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
+            return Arrays.stream(RecursoPermissao.values()).map(Enum::name).toList();
+        }
+        return permissaoPerfilRepositorio.findByPerfilAndPermitidoTrue(usuario.getPerfil())
+                .stream()
+                .map(p -> p.getRecurso().name())
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PermissaoRecursoDTO getPermissaoRecurso(String recursoCodigo) {
+        RecursoPermissao recurso = parseRecurso(recursoCodigo);
+        List<String> permitidos = permissaoPerfilRepositorio.findByRecurso(recurso).stream()
+                .filter(PermissaoPerfil::isPermitido)
+                .map(p -> p.getPerfil().name())
+                .collect(Collectors.toList());
+
+        // ADMIN sempre implícito na UI
+        if (!permitidos.contains(Usuario.Perfil.ADMIN.name())) {
+            permitidos = new ArrayList<>(permitidos);
+            permitidos.add(0, Usuario.Perfil.ADMIN.name());
+        }
+
+        PermissaoRecursoDTO dto = new PermissaoRecursoDTO();
+        dto.setRecurso(recurso.name());
+        dto.setRecursoLabel(recurso.getLabel());
+        dto.setPerfisPermitidos(permitidos);
+        dto.setTodosPerfis(Arrays.stream(Usuario.Perfil.values())
+                .map(p -> new PermissaoRecursoDTO.PerfilOpcaoDTO(p.name(), p.getLabel()))
+                .toList());
+        return dto;
+    }
+
+    @Transactional
+    public PermissaoRecursoDTO salvarPermissaoRecurso(String recursoCodigo, AtualizarPermissaoDTO req) {
+        RecursoPermissao recurso = parseRecurso(recursoCodigo);
+        if (req.getPerfis() == null || req.getPerfis().isEmpty()) {
+            throw new IllegalArgumentException("Selecione ao menos um perfil (ADMIN é obrigatório).");
+        }
+
+        Set<Usuario.Perfil> selecionados = new HashSet<>();
+        for (String codigo : req.getPerfis()) {
+            try {
+                selecionados.add(Usuario.Perfil.valueOf(codigo.trim().toUpperCase()));
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Perfil inválido: " + codigo);
+            }
+        }
+        // ADMIN nunca pode ser removido do CRUD de funcionários
+        selecionados.add(Usuario.Perfil.ADMIN);
+
+        for (Usuario.Perfil perfil : Usuario.Perfil.values()) {
+            boolean permitido = selecionados.contains(perfil);
+            PermissaoPerfil row = permissaoPerfilRepositorio
+                    .findByRecursoAndPerfil(recurso, perfil)
+                    .orElseGet(() -> new PermissaoPerfil(recurso, perfil, permitido));
+            row.setPermitido(permitido);
+            permissaoPerfilRepositorio.save(row);
+        }
+
+        return getPermissaoRecurso(recursoCodigo);
+    }
+
+    @Transactional
+    public void garantirPermissoesPadrao() {
+        for (RecursoPermissao recurso : RecursoPermissao.values()) {
+            for (Usuario.Perfil perfil : Usuario.Perfil.values()) {
+                if (permissaoPerfilRepositorio.findByRecursoAndPerfil(recurso, perfil).isEmpty()) {
+                    boolean permitido = perfil == Usuario.Perfil.ADMIN
+                            || (perfil == Usuario.Perfil.RH && recurso == RecursoPermissao.FUNCIONARIO_CRUD);
+                    permissaoPerfilRepositorio.save(new PermissaoPerfil(recurso, perfil, permitido));
+                }
+            }
+        }
+    }
+
+    private RecursoPermissao parseRecurso(String codigo) {
+        try {
+            return RecursoPermissao.valueOf(codigo.trim().toUpperCase());
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Recurso inválido: " + codigo);
+        }
+    }
+}

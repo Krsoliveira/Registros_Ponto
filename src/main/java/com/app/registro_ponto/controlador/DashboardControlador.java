@@ -20,13 +20,13 @@ public class DashboardControlador {
     }
 
     @GetMapping("/admin")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permissaoServico.ehAdmin()")
     public ResponseEntity<DashboardAdminDTO> dashboardAdmin() {
         return ResponseEntity.ok(dashboardServico.getDashboardAdmin());
     }
 
     @GetMapping("/funcionario")
-    @PreAuthorize("hasRole('FUNCIONARIO')")
+    @PreAuthorize("hasAnyAuthority('ROLE_FUNCIONARIO','ROLE_RH','FUNCIONARIO','RH')")
     public ResponseEntity<DashboardFuncionarioDTO> dashboardFuncionario(@AuthenticationPrincipal Usuario usuario) {
         String matricula = usuario.getFuncionario() != null
                 ? usuario.getFuncionario().getMatricula()

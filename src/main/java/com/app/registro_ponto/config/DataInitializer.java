@@ -2,6 +2,7 @@ package com.app.registro_ponto.config;
 
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import com.app.registro_ponto.servico.PermissaoServico;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,7 +13,8 @@ public class DataInitializer {
 
     @Bean
     public CommandLineRunner inicializarAdmin(UsuarioRepositorio usuarioRepositorio,
-                                              PasswordEncoder passwordEncoder) {
+                                              PasswordEncoder passwordEncoder,
+                                              PermissaoServico permissaoServico) {
         return args -> {
             if (!usuarioRepositorio.existsByLogin("admin")) {
                 Usuario admin = new Usuario();
@@ -25,6 +27,7 @@ public class DataInitializer {
                 System.out.println(" Login: admin  |  Senha: admin123");
                 System.out.println("==========================================");
             }
+            permissaoServico.garantirPermissoesPadrao();
         };
     }
 }
