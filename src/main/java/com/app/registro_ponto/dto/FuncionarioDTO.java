@@ -7,6 +7,8 @@ public class FuncionarioDTO {
     private Integer cargaHorariaSemanal;
     private Long cargoId;
     private String senha;
+    /** ADMIN | RH | FUNCIONARIO — opcional no cadastro (padrão FUNCIONARIO) */
+    private String perfil;
 
     public String getMatricula() { return matricula; }
     public void setMatricula(String matricula) { this.matricula = matricula; }
@@ -25,4 +27,7 @@ public class FuncionarioDTO {
 
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
+
+    public String getPerfil() { return perfil; }
+    public void setPerfil(String perfil) { this.perfil = perfil; }
 }

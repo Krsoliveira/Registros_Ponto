@@ -1,0 +1,39 @@
+package com.app.registro_ponto.dto;
+
+public class FuncionarioAtualizacaoDTO {
+    private String nome;
+    private String turno;
+    private Integer cargaHorariaSemanal;
+    private Long cargoId;
+    /** true = limpa o cargo (sem cargo) */
+    private Boolean removerCargo;
+    private Boolean ativo;
+    /** Se informado, redefine a senha do usuário vinculado */
+    private String novaSenha;
+    /** ADMIN | RH | FUNCIONARIO */
+    private String perfil;
+
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = nome; }
+
+    public String getTurno() { return turno; }
+    public void setTurno(String turno) { this.turno = turno; }
+
+    public Integer getCargaHorariaSemanal() { return cargaHorariaSemanal; }
+    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) { this.cargaHorariaSemanal = cargaHorariaSemanal; }
+
+    public Long getCargoId() { return cargoId; }
+    public void setCargoId(Long cargoId) { this.cargoId = cargoId; }
+
+    public Boolean getRemoverCargo() { return removerCargo; }
+    public void setRemoverCargo(Boolean removerCargo) { this.removerCargo = removerCargo; }
+
+    public Boolean getAtivo() { return ativo; }
+    public void setAtivo(Boolean ativo) { this.ativo = ativo; }
+
+    public String getNovaSenha() { return novaSenha; }
+    public void setNovaSenha(String novaSenha) { this.novaSenha = novaSenha; }
+
+    public String getPerfil() { return perfil; }
+    public void setPerfil(String perfil) { this.perfil = perfil; }
+}

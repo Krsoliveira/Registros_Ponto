@@ -14,7 +14,17 @@ import java.util.List;
 public class Usuario implements UserDetails {
 
     public enum Perfil {
-        ADMIN, FUNCIONARIO
+        ADMIN,
+        RH,
+        FUNCIONARIO;
+
+        public String getLabel() {
+            return switch (this) {
+                case ADMIN -> "Administrador";
+                case RH -> "RH / Gestão";
+                case FUNCIONARIO -> "Funcionário";
+            };
+        }
     }
 
     @Id

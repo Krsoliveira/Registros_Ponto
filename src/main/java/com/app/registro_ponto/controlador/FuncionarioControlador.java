@@ -1,8 +1,11 @@
 package com.app.registro_ponto.controlador;
 
+import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
 import com.app.registro_ponto.dto.FuncionarioDTO;
-import com.app.registro_ponto.modelo.Funcionario;
+import com.app.registro_ponto.dto.FuncionarioResumoDTO;
+import com.app.registro_ponto.dto.ResetSenhaDTO;
 import com.app.registro_ponto.servico.FuncionarioServico;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -20,14 +23,47 @@ public class FuncionarioControlador {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Funcionario> cadastrar(@RequestBody FuncionarioDTO dto) {
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<FuncionarioResumoDTO> cadastrar(@RequestBody FuncionarioDTO dto) {
         return ResponseEntity.ok(funcionarioServico.cadastrar(dto));
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Funcionario>> listarTodos() {
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<List<FuncionarioResumoDTO>> listarTodos() {
         return ResponseEntity.ok(funcionarioServico.listarTodos());
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<FuncionarioResumoDTO> buscar(@PathVariable Long id) {
+        return ResponseEntity.ok(funcionarioServico.buscarPorId(id));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<FuncionarioResumoDTO> atualizar(@PathVariable Long id,
+                                                           @RequestBody FuncionarioAtualizacaoDTO dto) {
+        return ResponseEntity.ok(funcionarioServico.atualizar(id, dto));
+    }
+
+    @PatchMapping("/{id}/desativar")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<FuncionarioResumoDTO> desativar(@PathVariable Long id) {
+        return ResponseEntity.ok(funcionarioServico.desativar(id));
+    }
+
+    @PatchMapping("/{id}/ativar")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<FuncionarioResumoDTO> ativar(@PathVariable Long id) {
+        return ResponseEntity.ok(funcionarioServico.ativar(id));
+    }
+
+    @PatchMapping("/{id}/senha")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<String> resetSenha(@PathVariable Long id,
+                                              @Valid @RequestBody ResetSenhaDTO dto) {
+        funcionarioServico.redefinirSenha(id, dto.getNovaSenha());
+        return ResponseEntity.ok("Senha redefinida com sucesso.");
     }
 }

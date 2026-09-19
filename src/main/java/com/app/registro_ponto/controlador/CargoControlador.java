@@ -23,13 +23,13 @@ public class CargoControlador {
     }
 
     @GetMapping("/grupos")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
     public ResponseEntity<List<GrupoCargoOpcaoDTO>> grupos() {
         return ResponseEntity.ok(cargoServico.listarGrupos());
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
     public ResponseEntity<List<Cargo>> listar(@RequestParam(required = false) String grupo) {
         if (grupo != null && !grupo.isBlank()) {
             return ResponseEntity.ok(cargoServico.listarPorGrupo(GrupoCargo.fromCodigo(grupo)));
@@ -38,7 +38,7 @@ public class CargoControlador {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
     public ResponseEntity<Cargo> cadastrar(@Valid @RequestBody CargoCadastroDTO dto) {
         return ResponseEntity.ok(cargoServico.cadastrar(dto));
     }
