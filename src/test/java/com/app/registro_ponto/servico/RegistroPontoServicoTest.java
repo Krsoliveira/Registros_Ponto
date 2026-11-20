@@ -47,6 +47,8 @@ class RegistroPontoServicoTest {
         funcionario = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         funcionario.setId(ID);
         when(funcionarios.findByMatricula(MATRICULA)).thenReturn(Optional.of(funcionario));
+        when(funcionarios.findByMatriculaParaMarcar(MATRICULA))
+                .thenReturn(Optional.of(funcionario));
     }
 
     private static RegistroPonto marcacao(TipoMarcacao tipo, LocalDate dia, int hora, int minuto) {
@@ -216,6 +218,30 @@ class RegistroPontoServicoTest {
         assertThatThrownBy(() -> servico.getTiposDisponiveis("X"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Funcionário não encontrado.");
+    }
+
+    @Test
+    @DisplayName("bater ponto segura a linha do funcionário para serializar as marcações")
+    void baterPontoBloqueiaOFuncionario() {
+        marcacoesDeHoje();
+        BaterPontoRequestDTO req = new BaterPontoRequestDTO();
+        req.setTipoMarcacao("ENTRADA");
+
+        servico.baterPonto(MATRICULA, req);
+
+        verify(funcionarios).findByMatriculaParaMarcar(MATRICULA);
+    }
+
+    @Test
+    @DisplayName("bater ponto de matrícula inexistente é recusado sem gravar")
+    void baterPontoDeFuncionarioInexistente() {
+        BaterPontoRequestDTO req = new BaterPontoRequestDTO();
+        req.setTipoMarcacao("ENTRADA");
+
+        assertThatThrownBy(() -> servico.baterPonto("X", req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Funcionário não encontrado.");
+        verify(registros, never()).save(any());
     }
 
     @Test

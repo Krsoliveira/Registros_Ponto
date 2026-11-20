@@ -118,7 +118,7 @@ public class RegistroPontoServico {
 
     @Transactional
     public String baterPonto(String matricula, BaterPontoRequestDTO req) {
-        Funcionario f = buscarFuncionario(matricula);
+        Funcionario f = buscarFuncionarioBloqueado(matricula);
         TiposDisponiveisDTO disponiveis = getTiposDisponiveis(matricula);
 
         TipoMarcacao tipo;
@@ -228,6 +228,13 @@ public class RegistroPontoServico {
         return registroPontoRepositorio
                 .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
                         funcionarioId, inicioDia, fimDia);
+    }
+
+    /** Segura a linha do funcionário até o fim da transação: uma marcação por vez. */
+    private Funcionario buscarFuncionarioBloqueado(String matricula) {
+        return funcionarioRepositorio
+                .findByMatriculaParaMarcar(matricula)
+                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
     }
 
     private Funcionario buscarFuncionario(String matricula) {
