@@ -1,0 +1,142 @@
+package com.app.registro_ponto.integracao;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import com.app.registro_ponto.modelo.Funcionario;
+import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.modelo.Usuario.Perfil;
+import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
+import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import jakarta.servlet.Filter;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+/**
+ * Base dos testes de integração: aplicação inteira, cadeia de segurança real e PostgreSQL de
+ * verdade. Todas as subclasses compartilham a mesma configuração para o Spring reaproveitar o
+ * contexto (e o contêiner).
+ */
+@SpringBootTest
+@Import(PostgresTestConfig.class)
+@TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
+abstract class IntegracaoBase {
+
+    protected static final String SENHA = "Senha-de-teste-1";
+    private static final Pattern TOKEN = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"");
+    private static final AtomicInteger SEQUENCIA = new AtomicInteger();
+
+    @Autowired private WebApplicationContext contexto;
+
+    @Autowired
+    @Qualifier("springSecurityFilterChain")
+    private Filter cadeiaDeSeguranca;
+
+    @Autowired private PasswordEncoder codificador;
+    @Autowired protected UsuarioRepositorio usuarios;
+    @Autowired protected FuncionarioRepositorio funcionarios;
+
+    protected MockMvc mvc;
+
+    @BeforeEach
+    void montarMockMvc() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).addFilters(cadeiaDeSeguranca).build();
+    }
+
+    /** Cria funcionário e usuário com matrícula própria, para nenhum teste depender de outro. */
+    protected Usuario criarUsuario(Perfil perfil) {
+        String matricula = "IT" + SEQUENCIA.incrementAndGet();
+        Funcionario f =
+                funcionarios.save(
+                        new Funcionario(matricula, "Teste " + matricula, "Comercial", 40));
+        Usuario u = new Usuario();
+        u.setLogin(matricula);
+        u.setSenha(codificador.encode(SENHA));
+        u.setPerfil(perfil);
+        u.setFuncionario(f);
+        u.setAtivo(true);
+        return usuarios.save(u);
+    }
+
+    protected String entrar(Usuario usuario) throws Exception {
+        String corpo =
+                mvc.perform(
+                                post("/api/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(credenciais(usuario.getLogin(), SENHA)))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        Matcher m = TOKEN.matcher(corpo);
+        if (!m.find()) {
+            throw new IllegalStateException("Login não devolveu token: " + corpo);
+        }
+        return m.group(1);
+    }
+
+    protected static String credenciais(String login, String senha) {
+        return "{\"login\":\"%s\",\"senha\":\"%s\"}".formatted(login, senha);
+    }
+
+    protected ResultActions consultar(String token, String caminho) throws Exception {
+        return mvc.perform(comToken(get(caminho), token));
+    }
+
+    protected ResultActions enviar(String token, String caminho, String json) throws Exception {
+        return mvc.perform(
+                comToken(post(caminho), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json));
+    }
+
+    protected ResultActions substituir(String token, String caminho, String json) throws Exception {
+        return mvc.perform(
+                comToken(put(caminho), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json));
+    }
+
+    protected ResultActions alterar(String token, String caminho, String json) throws Exception {
+        return mvc.perform(
+                comToken(patch(caminho), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json));
+    }
+
+    protected ResultActions alterar(String token, String caminho) throws Exception {
+        return mvc.perform(comToken(patch(caminho), token));
+    }
+
+    protected static MockHttpServletRequestBuilder comToken(
+            MockHttpServletRequestBuilder req, String token) {
+        return token == null ? req : req.header("Authorization", "Bearer " + token);
+    }
+
+    protected ResultActions baterPonto(String token, String tipo) throws Exception {
+        return enviar(token, "/api/ponto/bater", "{\"tipoMarcacao\":\"%s\"}".formatted(tipo));
+    }
+
+    /** Aceita 401 ou 403: o que importa é o acesso negado, não qual dos dois a API escolhe. */
+    protected static void exigirNegado(ResultActions resposta) throws Exception {
+        int status = resposta.andReturn().getResponse().getStatus();
+        if (status != 401 && status != 403) {
+            throw new AssertionError("Esperava acesso negado (401/403), veio " + status);
+        }
+    }
+}
