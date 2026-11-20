@@ -6,9 +6,9 @@ import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.seguranca.JwtUtil;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -26,9 +26,10 @@ public class AuthControlador {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDTO request) {
         try {
-            Authentication auth = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getLogin(), request.getSenha())
-            );
+            Authentication auth =
+                    authenticationManager.authenticate(
+                            new UsernamePasswordAuthenticationToken(
+                                    request.getLogin(), request.getSenha()));
             Usuario usuario = (Usuario) auth.getPrincipal();
             String token = jwtUtil.generateToken(usuario);
 
@@ -46,7 +47,9 @@ public class AuthControlador {
             }
 
             return ResponseEntity.ok(response);
-        } catch (BadCredentialsException e) {
+        } catch (AuthenticationException e) {
+            // Senha errada, usuário inexistente, conta desativada ou bloqueada: a mesma resposta,
+            // para não revelar se a conta existe nem em que estado está.
             return ResponseEntity.status(401).body("Login ou senha incorretos.");
         }
     }

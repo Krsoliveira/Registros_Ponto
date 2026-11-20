@@ -1,0 +1,16 @@
+#!/bin/sh
+# Barreira local antes de cada commit: segredos e lint.
+# Ativar uma vez por clone: git config core.hooksPath .githooks
+set -e
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+elif [ "${SKIP_GITLEAKS:-}" = "1" ]; then
+  echo "AVISO: Gitleaks ignorado (SKIP_GITLEAKS=1). O CI ainda varre o histórico."
+else
+  echo "ERRO: gitleaks não encontrado. Instale (https://github.com/gitleaks/gitleaks)" >&2
+  echo "ou use SKIP_GITLEAKS=1 git commit ... (o CI ainda varre o histórico)." >&2
+  exit 1
+fi
+
+./mvnw -q -B validate

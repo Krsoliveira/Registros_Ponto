@@ -106,4 +106,71 @@ class AutenticacaoAbusoTest extends IntegracaoBase {
         assertThat(senhaErrada.getResponse().getContentAsString())
                 .isEqualTo(inexistente.getResponse().getContentAsString());
     }
+
+    @Test
+    @DisplayName("usuário desativado não consegue entrar e recebe a mesma resposta de senha errada")
+    void desativadoNaoEntra() throws Exception {
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO);
+        MvcResult senhaErrada =
+                mvc.perform(
+                                post("/api/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(credenciais(u.getLogin(), "senha-errada")))
+                        .andReturn();
+        u.setAtivo(false);
+        usuarios.save(u);
+
+        MvcResult desativado =
+                mvc.perform(
+                                post("/api/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(credenciais(u.getLogin(), SENHA)))
+                        .andReturn();
+
+        assertThat(desativado.getResponse().getStatus()).isEqualTo(401);
+        assertThat(desativado.getResponse().getContentAsString())
+                .isEqualTo(senhaErrada.getResponse().getContentAsString());
+    }
+
+    @Test
+    @DisplayName("token emitido antes da desativação deixa de valer")
+    void tokenDeUsuarioDesativado() throws Exception {
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO);
+        String token = entrar(u);
+        assertThat(consultar(token, ROTA_PROTEGIDA).andReturn().getResponse().getStatus())
+                .isEqualTo(200);
+
+        u.setAtivo(false);
+        usuarios.save(u);
+
+        exigirNegado(consultar(token, ROTA_PROTEGIDA));
+    }
+
+    @Test
+    @DisplayName("desativar o funcionário pela API revoga o acesso na hora")
+    void desativarPelaApiRevogaOAcesso() throws Exception {
+        Usuario alvo = criarUsuario(Perfil.FUNCIONARIO);
+        String tokenDoAlvo = entrar(alvo);
+        String admin = entrar(criarUsuario(Perfil.ADMIN));
+
+        alterar(admin, "/api/funcionarios/" + alvo.getFuncionario().getId() + "/desativar");
+
+        exigirNegado(consultar(tokenDoAlvo, ROTA_PROTEGIDA));
+    }
+
+    @Test
+    @DisplayName("reativar o funcionário devolve o acesso com o mesmo token")
+    void reativarDevolveOAcesso() throws Exception {
+        Usuario alvo = criarUsuario(Perfil.FUNCIONARIO);
+        String tokenDoAlvo = entrar(alvo);
+        String admin = entrar(criarUsuario(Perfil.ADMIN));
+        String base = "/api/funcionarios/" + alvo.getFuncionario().getId();
+
+        alterar(admin, base + "/desativar");
+        exigirNegado(consultar(tokenDoAlvo, ROTA_PROTEGIDA));
+        alterar(admin, base + "/ativar");
+
+        assertThat(consultar(tokenDoAlvo, ROTA_PROTEGIDA).andReturn().getResponse().getStatus())
+                .isEqualTo(200);
+    }
 }
