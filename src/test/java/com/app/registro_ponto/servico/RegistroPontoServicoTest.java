@@ -47,7 +47,8 @@ class RegistroPontoServicoTest {
         funcionario = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         funcionario.setId(ID);
         when(funcionarios.findByMatricula(MATRICULA)).thenReturn(Optional.of(funcionario));
-        when(funcionarios.findByMatriculaParaMarcar(MATRICULA)).thenReturn(Optional.of(funcionario));
+        when(funcionarios.findByMatriculaParaMarcar(MATRICULA))
+                .thenReturn(Optional.of(funcionario));
     }
 
     private static RegistroPonto marcacao(TipoMarcacao tipo, LocalDate dia, int hora, int minuto) {

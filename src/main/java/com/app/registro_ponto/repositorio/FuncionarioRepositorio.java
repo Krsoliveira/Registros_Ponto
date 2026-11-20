@@ -3,14 +3,13 @@ package com.app.registro_ponto.repositorio;
 import com.app.registro_ponto.modelo.Funcionario;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long> {
@@ -19,6 +18,7 @@ public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long>
     String PRAZO_DO_BLOQUEIO_MS = "5000";
 
     Optional<Funcionario> findByMatricula(String matricula);
+
     boolean existsByMatricula(String matricula);
 
     /**

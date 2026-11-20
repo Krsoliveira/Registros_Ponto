@@ -34,14 +34,13 @@ class ConcorrenciaPontoTest extends IntegracaoBase {
                 List<Future<Integer>> respostas = new ArrayList<>();
                 for (int i = 0; i < 2; i++) {
                     respostas.add(
-                            pool.submit(
-                                    () -> {
-                                        largada.await();
-                                        return baterPonto(token, "ENTRADA")
-                                                .andReturn()
-                                                .getResponse()
-                                                .getStatus();
-                                    }));
+                            pool.submit(() -> {
+                                largada.await();
+                                return baterPonto(token, "ENTRADA")
+                                        .andReturn()
+                                        .getResponse()
+                                        .getStatus();
+                            }));
                 }
                 largada.countDown();
                 long aceitas = 0;
@@ -53,7 +52,8 @@ class ConcorrenciaPontoTest extends IntegracaoBase {
 
                 int gravadas =
                         registros
-                                .findByFuncionarioIdOrderByHoraMarcacaoDesc(u.getFuncionario().getId())
+                                .findByFuncionarioIdOrderByHoraMarcacaoDesc(
+                                        u.getFuncionario().getId())
                                 .size();
                 assertThat(gravadas).as("entradas gravadas na rodada %d", rodada).isEqualTo(1);
                 assertThat(aceitas).as("respostas 200 na rodada %d", rodada).isEqualTo(1);
