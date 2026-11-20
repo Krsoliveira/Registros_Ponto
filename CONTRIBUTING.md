@@ -12,8 +12,12 @@ Este documento padroniza branches e commits para o histórico do GitHub ficar cl
 | `docs/` | Só documentação | `docs/readme-arquitetura` |
 | `refactor/` | Melhoria interna | `refactor/extrair-calculo-horas` |
 
+**Issues primeiro**
+
+Todo trabalho começa numa issue (templates em `.github/ISSUE_TEMPLATE/`) com contexto e critérios de aceite verificáveis, que viram testes. Use as labels por tema (`rep-p`, `seguranca`, `lgpd`, `ci`, `testes`...) e o milestone da fase. Issues maiores ficam listadas num epic. Uma issue gera uma branch e um PR com `Closes #N`; mudança de API pública, schema, autenticação ou dados pessoais descreve riscos e rollback na própria issue antes de codar.
+
 **Fluxo**
-1. Atualize `developer` (`git checkout developer && git pull`)
+1. Atualize a branch base (hoje `main`; a reconciliação com `developer` está na issue #23) e confira que a issue existe
 2. Crie a branch: `git checkout -b feat/minha-feature`
 3. Commits pequenos e frequentes
 4. Push + Pull Request para `developer`

@@ -1,0 +1,23 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 9,
+  "EndLine": 9,
+  "StartColumn": 2,
+  "EndColumn": 76,
+  "Match": "jwt.secret=REDACTED",
+  "Secret": "REDACTED",
+  "File": "src/main/resources/application.properties",
+  "SymlinkFile": "",
+  "Commit": "f544b28925d8bce84f34ddd1615520f8a430fff4",
+  "Link": "https://github.com/Krsoliveira/Registros_Ponto/blob/f544b28925d8bce84f34ddd1615520f8a430fff4/src/main/resources/application.properties#L9",
+  "Entropy": 4.6525183,
+  "Author": "Krsoliveira",
+  "Email": "kaiquerafael118@gmail.com",
+  "Date": "2026-04-11T17:12:14Z",
+  "Message": "feat: Login JWT, Dashboard robusto e tabelas em português\n\n- Autenticação stateless com Spring Security + JWT (JJWT 0.12.6)\n- Roles ADMIN e FUNCIONARIO; admin criado automaticamente na inicialização\n- Tabelas renomeadas para português: funcionarios, registros_ponto, usuarios\n- Dashboard Admin: cards de KPIs, gráfico de barras (horas/dia), top horas\n  extras, feed de últimos registros\n- Dashboard Funcionário: status ponto aberto/fechado, horas semana/mês/extras,\n  gráfico de linha pessoal, histórico recente\n- Nova arquitetura em camadas: modelo/, repositorio/, servico/, controlador/,\n  seguranca/, config/, dto/\n- Frontend redesenhado: login glassmorphism + dashboard com sidebar responsivo,\n  Bootstrap Icons e Chart.js\n- Removido código duplicado (pacote registroponto e classes antigas)\n\nCo-Authored-By: Claude Sonnet 4.6 \u003cnoreply@anthropic.com\u003e",
+  "Tags": [],
+  "Fingerprint": "f544b28925d8bce84f34ddd1615520f8a430fff4:src/main/resources/application.properties:generic-api-key:9"
+ }
+]
