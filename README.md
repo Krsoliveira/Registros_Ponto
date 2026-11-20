@@ -130,7 +130,7 @@ Pipeline em [`.github/workflows/ci.yml`](.github/workflows/ci.yml), em todo push
 - **Dependências:** workflow semanal [`auditoria-dependencias.yml`](.github/workflows/auditoria-dependencias.yml) (OWASP Dependency-Check, reprova com CVSS ≥ 7) e Dependabot para Maven e Actions.
 - **Hook local (uma vez por clone):** `git config core.hooksPath .githooks`. Roda Gitleaks nos arquivos em commit e `./mvnw validate`. Requer o [gitleaks](https://github.com/gitleaks/gitleaks) instalado.
 - **Formatar antes de commitar:** `./mvnw spotless:apply`.
-- **Limitação conhecida:** o repositório é privado em plano gratuito, então o GitHub não oferece proteção de branch nem code scanning. Os checks acima rodam, mas não são obrigatórios para o merge.
+- **Proteção da `main`:** PR obrigatório e os checks `Build & Test`, `SAST (Semgrep)` e `Secrets (Gitleaks)` precisam passar antes do merge, inclusive para administradores; sem push direto, force push ou deleção. O CodeQL não está disponível: o repositório é privado e o GitHub Code Security exige plano Team ou Enterprise, por isso o SAST usa Semgrep.
 
 ---
 

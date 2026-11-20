@@ -1,0 +1,92 @@
+# Spec: Registro de ponto imutável e identificável (núcleo do REP-P)
+
+- **Status**: Aprovada em 2026-11-20 (Kaique), com as premissas P4, P5 e P7
+- **Data**: 2026-11-20
+- **ADRs relacionados**: ADR-0002 (modelo da ARP), a criar na T1
+- **Risco**: **Alto** (migração de schema, dado pessoal, integridade com valor legal)
+- **Issues**: #24 a #30, #35, #36, #38 (epic #43). Continua em [comprovante e arquivos fiscais](2026-11-rep-p-comprovante-e-arquivos-fiscais.md).
+- **Fonte das regras**: Portaria MTP 671/2021, arts. 74 a 89 e Anexo IX, lidos em portal não oficial. Anexos I a VIII não foram lidos. Confirmar no DOU/gov.br e com o jurídico (P1, P6).
+
+## Problema
+Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há número sequencial, nem hash, nem CPF, e nada impede `UPDATE` ou `DELETE` no banco. Com 30+ pessoas e vínculo trabalhista, a marcação precisa ser identificável, íntegra e imutável. Sem isso o registro não se sustenta numa fiscalização ou numa ação trabalhista.
+
+## Quem usa e o que pode fazer
+| Perfil | Pode |
+|---|---|
+| Funcionário | Registrar a própria marcação e consultar as próprias |
+| RH (`FUNCIONARIO_CRUD`) | Cadastrar funcionários (inclui CPF) e **tratar** marcações (RN-08); nunca alterar a original |
+| ADMIN | Tudo do RH, configurar empregador/estabelecimento, consultar a trilha (RN-06) |
+| Usuário do banco da aplicação | Só `INSERT` e `SELECT` nas tabelas imutáveis (RN-05) |
+
+## Regras de negócio
+- **RN-01** Toda marcação recebe um **NSR** sequencial **por estabelecimento**, a partir de 1, sem lacunas nem repetição, mesmo com requisições simultâneas.
+- **RN-02** Cada marcação guarda o instante da marcação e o instante da gravação, ambos **com fuso**.
+- **RN-03** Cada marcação identifica o trabalhador (CPF e matrícula) e o estabelecimento (CNPJ/CPF do empregador).
+- **RN-04** Cada marcação guarda um **hash SHA-256** calculado sobre NSR, CPF, instantes, tipo e o hash da marcação anterior do mesmo estabelecimento (encadeado: remover ou alterar uma quebra a cadeia).
+- **RN-05** Marcação gravada não pode ser alterada nem apagada, nem pela API nem pelo usuário da aplicação no banco.
+- **RN-06** Cadastro do empregador, inclusão/alteração/desativação de funcionário e ajuste de relógio entram numa **trilha imutável**: data/hora com fuso, tipo, responsável e CPF do afetado.
+- **RN-07** O horário vem de relógio sincronizado com a Hora Legal Brasileira (variação máxima de 30 s). A aplicação mede o desvio e alerta ao passar do limite; **não** bloqueia a marcação.
+- **RN-08** Correção é um **tratamento** separado (incluir ou desconsiderar uma marcação) com autor, data e motivo. A marcação original nunca muda.
+- **RN-09** Não há restrição de horário para marcar, marcação automática nem exigência de autorização prévia de sobrejornada.
+- **RN-10** A confirmação só volta ao trabalhador depois da gravação durável; se a gravação falhar, a resposta é erro, nunca sucesso.
+- **RN-11** As marcações existentes migram preservadas: recebem NSR na ordem do tempo, hash encadeado calculado na migração e `origem = MIGRADA`; o CPF pode faltar só nelas.
+
+## Critérios de aceite
+- **CA-01** (RN-01) Dado um estabelecimento com NSR 41, quando duas marcações chegam juntas, então saem NSR 42 e 43, sem lacuna nem repetição (10 rodadas, banco real).
+- **CA-02** (RN-01) Dado dois estabelecimentos, quando cada um recebe marcações, então cada um tem a sua sequência própria começando em 1.
+- **CA-03** (RN-02) Dado uma marcação, quando consultada, então traz os dois instantes com fuso e o da gravação nunca é anterior ao da marcação.
+- **CA-04** (RN-03) Dado um funcionário sem CPF válido, quando se tenta cadastrá-lo, então a resposta é 400; CPF repetido também é recusado.
+- **CA-05** (RN-04) Dado uma cadeia de marcações, quando uma é adulterada ou removida direto no banco, então a verificação da cadeia aponta a primeira divergência.
+- **CA-06** (RN-05) Dado o usuário do banco da aplicação, quando tenta `UPDATE` ou `DELETE` numa marcação, então o banco recusa.
+- **CA-07** (RN-05) Dado qualquer perfil, quando chama a API para alterar ou apagar uma marcação, então não existe rota para isso (404/405).
+- **CA-08** (RN-06) Dado um RH que desativa um funcionário, quando a operação conclui, então a trilha tem o evento com responsável e CPF do afetado, e ele não pode ser apagado.
+- **CA-09** (RN-07) Dado um desvio de relógio acima de 30 s, quando medido, então um alerta é emitido e a marcação continua sendo aceita.
+- **CA-10** (RN-08) Dado uma marcação errada, quando o RH a desconsidera com motivo, então a original continua intacta e o tratamento registra autor, data e motivo.
+- **CA-11** (RN-08) Dado um funcionário comum, quando tenta tratar uma marcação, então recebe 403.
+- **CA-12** (RN-10) Dado uma falha de gravação, quando o funcionário marca, então recebe erro e nenhuma confirmação.
+- **CA-13** (RN-11) Dado as marcações antigas, quando a migração roda, então NSR e hash são preenchidos na ordem do tempo, nenhuma é perdida e o rollback restaura o estado anterior.
+
+## Contrato e dados
+- **API**: só cresce. `/api/ponto/*` ganha `nsr` e os instantes com fuso; `horaMarcacao` e as demais chaves ficam como estão. Nenhuma rota de alteração ou exclusão de marcação é criada.
+- **Tabelas novas**: `estabelecimento` (empregador, CNPJ/CPF, endereço, contador de NSR), `evento_arp` (trilha), `tratamento_marcacao`.
+- **Colunas novas**: `funcionario.cpf`; em `registro_ponto`: `nsr`, `estabelecimento_id`, `cpf`, `instante_marcacao`, `instante_gravacao`, `hash`, `hash_anterior`, `origem`.
+- **Migração** (Flyway, PostgreSQL, #16): expandir, migrar, contrair, cada passo em PR próprio. Backup antes; rollback = restaurar o backup.
+- **Não muda**: as rotas e campos atuais, o login, as permissões existentes.
+
+## Fora de escopo
+Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e atestado técnico (jurídico); marcação offline; geolocalização e LGPD (#39); descarte por prazo de guarda (P3).
+
+## Perguntas em aberto
+| # | Pergunta | Dono | Resposta (data) |
+|---|---|---|---|
+| P1 | REP-P formal ou uso gerencial? (#42) Bloqueia a spec de comprovante e arquivos fiscais, não esta | Kaique, jurídico/RH | 2026-11-20: construir o núcleo agora; decisão do comprovante e arquivos assinados adiada até o jurídico/RH responder |
+| P2 | Base legal para coletar o CPF e como protegê-lo | Jurídico | |
+| P3 | Prazo mínimo de guarda dos registros | Jurídico | |
+| P4 | Quantos estabelecimentos? *Premissa:* o modelo suporta vários; começa com um | Kaique | 2026-11-20: premissa aprovada |
+| P5 | Quem pode tratar marcações? *Premissa:* ADMIN e RH, por permissão nova `TRATAR_MARCACAO` | Kaique | 2026-11-20: premissa aprovada |
+| P6 | A sequência entrada, intervalo e saída conta como "restrição" do art. 74? Hoje recusa entrada em dobro | Jurídico | |
+| P7 | CPF opcional só nas marcações migradas (RN-11)? *Premissa:* sim | Kaique, jurídico | 2026-11-20: premissa aprovada; jurídico confirma junto com P2 |
+
+## Riscos e rollback
+- **Problema**: registro sem valor legal e sem garantia de integridade.
+- **Solução**: NSR sem lacuna por contador com linha bloqueada na mesma transação (sequence do banco deixa buraco ao reverter), hash encadeado, imutabilidade no banco, trilha. Detalhe no ADR-0002.
+- **Impactos**: schema muda e o NSR serializa as marcações por estabelecimento. Combina com o bloqueio já feito em #51.
+- **Riscos**: migração destrutiva dos legados, desempenho do contador, CPF é dado pessoal (nunca em log nem em teste com dado real).
+- **Como testar**: critérios acima, contra PostgreSQL real, com teste paralelo para o NSR.
+- **Rollback**: backup restaurado; migrações aditivas antes das contrações.
+
+## Tarefas
+| # | Tarefa (um PR) | Critérios | Status | PR |
+|---|---|---|---|---|
+| T1 | ADR-0002: modelo da ARP | todos | A fazer | |
+| T2 | Flyway com baseline e `ddl-auto=validate` (#16) | pré-requisito | A fazer | |
+| T3 | Estabelecimento e CPF do funcionário | CA-04 | A fazer | |
+| T4 | Novo formato do registro: instantes com fuso, NSR e hash, com migração dos legados | CA-01 a CA-03, CA-05, CA-12, CA-13 | A fazer | |
+| T5 | Imutabilidade no banco | CA-06, CA-07 | A fazer | |
+| T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
+| T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
+| T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
+| T9 | Backup e restauração testados | RN-10 | A fazer | |
+
+## Rastreabilidade
+Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
