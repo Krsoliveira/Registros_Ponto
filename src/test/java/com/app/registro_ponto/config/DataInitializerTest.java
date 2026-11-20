@@ -1,13 +1,5 @@
 package com.app.registro_ponto.config;
 
-import com.app.registro_ponto.modelo.Usuario;
-import com.app.registro_ponto.repositorio.UsuarioRepositorio;
-import com.app.registro_ponto.servico.PermissaoServico;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -18,6 +10,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import com.app.registro_ponto.servico.PermissaoServico;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 class DataInitializerTest {
 
@@ -55,8 +55,8 @@ class DataInitializerTest {
     void semSenhaEForaDeDevAFalhaEmVezDeUsarSenhaFixa() {
         when(repositorio.existsByLogin("admin")).thenReturn(false);
 
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> inicializador("", false).run());
+        IllegalStateException e =
+                assertThrows(IllegalStateException.class, () -> inicializador("", false).run());
 
         assertTrue(e.getMessage().contains("ADMIN_SENHA_INICIAL"));
         verify(repositorio, never()).save(any());
