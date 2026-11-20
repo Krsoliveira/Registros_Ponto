@@ -4,7 +4,7 @@
 
 Sistema de **registro de ponto** com autenticação JWT, máquina de estados de marcações (entrada → intervalo → saída), banco de horas e painel administrativo.
 
-> Stack: **Java 21 · Spring Boot 4 · Spring Security · JPA · SQL Server · HTML/CSS/JS (PWA-ready)**
+> Stack: **Java 21 · Spring Boot 4 · Spring Security · JPA · PostgreSQL · Flyway · HTML/CSS/JS (PWA-ready)**
 
 ---
 
@@ -22,8 +22,8 @@ Sistema de **registro de ponto** com autenticação JWT, máquina de estados de 
 ### Pré-requisitos
 - JDK **21+**
 - Maven Wrapper (`mvnw` / `mvnw.cmd`) — já no repositório
-- **SQL Server** local com banco `RegistroPonto` (Integrated Security)  
-  Ajuste [`src/main/resources/application.properties`](src/main/resources/application.properties) se necessário
+- **Docker** (Docker Desktop no Windows): em dev o PostgreSQL 17 sobe sozinho pelo [`compose.yaml`](compose.yaml)
+- Um arquivo `.env` na raiz com `DB_PASSWORD` (copie [`.env.example`](.env.example); o `.env` não vai para o Git)
 
 ### Subir a aplicação
 
@@ -35,7 +35,19 @@ Sistema de **registro de ponto** com autenticação JWT, máquina de estados de 
 ./mvnw spring-boot:run
 ```
 
+Na primeira vez o Docker baixa a imagem do PostgreSQL; depois a subida leva alguns segundos. O banco usa
+uma porta aleatória no localhost (não colide com outro PostgreSQL na 5432); para outra ferramenta, descubra
+com `docker compose port postgres 5432`. Os dados ficam no volume `pgdata` entre reinícios; para recomeçar
+do zero, `docker compose down -v`.
+
 Abra: [http://localhost:8080](http://localhost:8080)
+
+### Banco de dados
+
+O schema vem **só das migrações do Flyway** em [`src/main/resources/db/migration`](src/main/resources/db/migration),
+e o Hibernate apenas confere o mapeamento (`ddl-auto=validate`). Migração aplicada nunca é editada: mudança
+nova entra em um arquivo `V2__...sql`, `V3__...sql`. Fora do perfil `dev`, informe `DB_URL`, `DB_USER` e
+`DB_PASSWORD`. O suporte a SQL Server foi removido (continua no histórico do Git).
 
 ### Configuração e primeiro acesso
 
@@ -46,14 +58,14 @@ Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.exa
 | `JWT_SECRET` | Assinatura dos tokens: Base64 de ao menos 32 bytes (`openssl rand -base64 48`) | Fora do perfil `dev` |
 | `ADMIN_SENHA_INICIAL` | Senha do primeiro `admin`, usada só se ele ainda não existir | Fora do perfil `dev` |
 
-- **Perfil `dev` (padrão, H2):** sem as variáveis, a aplicação gera uma chave JWT efêmera e uma senha aleatória para o `admin`, exibida **uma vez** no log de inicialização.
-- **Qualquer outro perfil (ex.: `sqlserver`):** sem `JWT_SECRET`, a aplicação não sobe.
+- **Perfil `dev` (padrão, PostgreSQL pelo Docker Compose):** sem as variáveis, a aplicação gera uma chave JWT efêmera e uma senha aleatória para o `admin`, exibida **uma vez** no log de inicialização.
+- **Qualquer outro perfil:** sem `JWT_SECRET`, a aplicação não sobe.
 - Funcionários cadastrados recebem como senha inicial a própria matrícula (ver pendência de segurança no roadmap).
 
 ### Testes
 
 ```bash
-# Usa H2 em memória (perfil test) — mesmo fluxo do CI
+# Os testes de integração sobem um PostgreSQL de verdade (Testcontainers): o Docker precisa estar rodando
 ./mvnw -B verify
 ```
 
@@ -65,7 +77,7 @@ Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.exa
 Browser (static HTML/JS)
         │  JWT Bearer
         ▼
-Controlador REST  →  Serviço (regras)  →  Repositório JPA  →  SQL Server
+Controlador REST  →  Serviço (regras)  →  Repositório JPA  →  PostgreSQL
 ```
 
 Pastas principais em `src/main/java/com/app/registro_ponto/`:
@@ -111,7 +123,7 @@ Pipeline em [`.github/workflows/ci.yml`](.github/workflows/ci.yml), em todo push
 
 | Job | O que barra |
 |-----|-------------|
-| Build & Test | Checkstyle (erros comuns), Spotless com google-java-format estilo AOSP nos arquivos alterados em relação à `main`, depois `./mvnw -B clean verify` (perfil `test`, H2) |
+| Build & Test | Checkstyle (erros comuns), Spotless com google-java-format estilo AOSP nos arquivos alterados em relação à `main`, depois `./mvnw -B clean verify` (perfil `test`, PostgreSQL via Testcontainers) |
 | Secrets (Gitleaks) | Segredo no histórico inteiro; `.gitleaks-baseline.json` guarda só o segredo JWT antigo, já descartado |
 | SAST (Semgrep) | Regras `p/java` e `p/owasp-top-ten`; actions fixadas por SHA |
 
