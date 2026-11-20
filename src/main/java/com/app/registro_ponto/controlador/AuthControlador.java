@@ -26,9 +26,10 @@ public class AuthControlador {
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDTO request) {
         try {
-            Authentication auth = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getLogin(), request.getSenha())
-            );
+            Authentication auth =
+                    authenticationManager.authenticate(
+                            new UsernamePasswordAuthenticationToken(
+                                    request.getLogin(), request.getSenha()));
             Usuario usuario = (Usuario) auth.getPrincipal();
             String token = jwtUtil.generateToken(usuario);
 
