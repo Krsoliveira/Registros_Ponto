@@ -1,6 +1,6 @@
 # Spec: Registro de ponto imutável e identificável (núcleo do REP-P)
 
-- **Status**: Rascunho
+- **Status**: Aprovada em 2026-11-20 (Kaique), com as premissas P4, P5 e P7
 - **Data**: 2026-11-20
 - **ADRs relacionados**: ADR-0002 (modelo da ARP), a criar na T1
 - **Risco**: **Alto** (migração de schema, dado pessoal, integridade com valor legal)
@@ -59,13 +59,13 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 ## Perguntas em aberto
 | # | Pergunta | Dono | Resposta (data) |
 |---|---|---|---|
-| P1 | REP-P formal ou uso gerencial? (#42) Bloqueia a spec de comprovante e arquivos fiscais, não esta | Kaique, jurídico/RH | |
+| P1 | REP-P formal ou uso gerencial? (#42) Bloqueia a spec de comprovante e arquivos fiscais, não esta | Kaique, jurídico/RH | 2026-11-20: construir o núcleo agora; decisão do comprovante e arquivos assinados adiada até o jurídico/RH responder |
 | P2 | Base legal para coletar o CPF e como protegê-lo | Jurídico | |
 | P3 | Prazo mínimo de guarda dos registros | Jurídico | |
-| P4 | Quantos estabelecimentos? *Premissa:* o modelo suporta vários; começa com um | Kaique | |
-| P5 | Quem pode tratar marcações? *Premissa:* ADMIN e RH, por permissão nova `TRATAR_MARCACAO` | Kaique | |
+| P4 | Quantos estabelecimentos? *Premissa:* o modelo suporta vários; começa com um | Kaique | 2026-11-20: premissa aprovada |
+| P5 | Quem pode tratar marcações? *Premissa:* ADMIN e RH, por permissão nova `TRATAR_MARCACAO` | Kaique | 2026-11-20: premissa aprovada |
 | P6 | A sequência entrada, intervalo e saída conta como "restrição" do art. 74? Hoje recusa entrada em dobro | Jurídico | |
-| P7 | CPF opcional só nas marcações migradas (RN-11)? *Premissa:* sim | Kaique, jurídico | |
+| P7 | CPF opcional só nas marcações migradas (RN-11)? *Premissa:* sim | Kaique, jurídico | 2026-11-20: premissa aprovada; jurídico confirma junto com P2 |
 
 ## Riscos e rollback
 - **Problema**: registro sem valor legal e sem garantia de integridade.

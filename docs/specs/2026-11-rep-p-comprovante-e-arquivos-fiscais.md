@@ -49,7 +49,7 @@ INPI e atestado (jurídico); validação oficial do layout por ferramenta extern
 ## Perguntas em aberto
 | # | Pergunta | Dono | Resposta (data) |
 |---|---|---|---|
-| P1 | REP-P formal ou uso gerencial? Se for gerencial, esta spec vira opcional (só espelho gerencial) | Kaique, jurídico/RH | |
+| P1 | REP-P formal ou uso gerencial? Se for gerencial, esta spec vira opcional (só espelho gerencial) | Kaique, jurídico/RH | 2026-11-20: adiada; segue em Rascunho até o jurídico/RH responder P1, P2 e P3 |
 | P2 | Quem detém o certificado ICP-Brasil: a empresa ou o desenvolvedor? (muda a custódia) | Kaique, jurídico | |
 | P3 | Qual a versão vigente dos layouts de AFD e AEJ no portal gov.br? | Kaique | |
 | P4 | Prazo de guarda dos arquivos gerados (liga com P3 da outra spec) | Jurídico | |
