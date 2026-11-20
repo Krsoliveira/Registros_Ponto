@@ -160,4 +160,37 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<!-- Auditoria de CVEs: ./mvnw -Pauditoria verify (lento; roda no workflow semanal) -->
+		<profile>
+			<id>auditoria</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.owasp</groupId>
+						<artifactId>dependency-check-maven</artifactId>
+						<version>13.0.0</version>
+						<configuration>
+							<failBuildOnCVSS>7</failBuildOnCVSS>
+							<formats>
+								<format>JSON</format>
+								<format>HTML</format>
+							</formats>
+							<!-- Espelho do projeto: baixar a base direto da NVD travou CI por horas -->
+							<nvdDatafeedUrl>https://dependency-check.github.io/DependencyCheck_Builder/nvd_cache/nvdcve-{0}.json.gz</nvdDatafeedUrl>
+							<ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+						</configuration>
+						<executions>
+							<execution>
+								<goals>
+									<goal>check</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

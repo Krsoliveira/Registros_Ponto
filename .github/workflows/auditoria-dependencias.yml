@@ -1,0 +1,55 @@
+name: Auditoria de dependências
+
+# Isolada do CI de PR de propósito: a consulta à base de CVEs é lenta e instável.
+# Roda toda segunda-feira e sob demanda. Reprova com CVSS >= 7 e publica o relatório.
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  owasp-dependency-check:
+    name: OWASP Dependency-Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Dependency-Check
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -Pauditoria -DskipTests -Dspotless.check.skip=true -Dcheckstyle.skip=true verify
+
+      - name: Conferir que a base de CVEs não está velha
+        # Scanner verde com base desatualizada não prova nada
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from datetime import datetime, timezone
+          fontes = json.load(open("target/dependency-check-report.json"))["scanInfo"]["dataSource"]
+          ts = next(f["timestamp"] for f in fontes if f["name"] == "NVD Cache Last Modified")
+          idade = (datetime.now(timezone.utc) - datetime.fromisoformat(ts.replace("Z", "+00:00"))).days
+          print(f"Base da NVD modificada há {idade} dia(s) ({ts})")
+          sys.exit(1 if idade > 7 else 0)
+          PY
+
+      - name: Publicar relatório
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-check-report
+          path: target/dependency-check-report.*
+          if-no-files-found: warn
