@@ -57,7 +57,11 @@ class EscalonamentoDePrivilegioTest extends IntegracaoBase {
         Usuario rh = criarUsuario(Perfil.RH);
 
         int resposta =
-                status(substituir(entrar(rh), "/api/funcionarios/" + idDe(rh), "{\"perfil\":\"ADMIN\"}"));
+                status(
+                        substituir(
+                                entrar(rh),
+                                "/api/funcionarios/" + idDe(rh),
+                                "{\"perfil\":\"ADMIN\"}"));
 
         assertThat(resposta).isEqualTo(403);
         assertThat(usuarios.findByLogin(rh.getLogin()).orElseThrow().getPerfil())
@@ -71,7 +75,9 @@ class EscalonamentoDePrivilegioTest extends IntegracaoBase {
         String rh = entrar(criarUsuario(Perfil.RH));
 
         int resposta =
-                status(substituir(rh, "/api/funcionarios/" + idDe(comum), "{\"perfil\":\"ADMIN\"}"));
+                status(
+                        substituir(
+                                rh, "/api/funcionarios/" + idDe(comum), "{\"perfil\":\"ADMIN\"}"));
 
         assertThat(resposta).isEqualTo(403);
         assertThat(usuarios.findByLogin(comum.getLogin()).orElseThrow().getPerfil())
@@ -153,7 +159,12 @@ class EscalonamentoDePrivilegioTest extends IntegracaoBase {
         String rh = entrar(criarUsuario(Perfil.RH));
         String matricula = matriculaNova();
 
-        assertThat(status(enviar(rh, "/api/funcionarios", novoFuncionario(matricula, "FUNCIONARIO"))))
+        assertThat(
+                        status(
+                                enviar(
+                                        rh,
+                                        "/api/funcionarios",
+                                        novoFuncionario(matricula, "FUNCIONARIO"))))
                 .isEqualTo(200);
         Funcionario criado = funcionarios.findByMatricula(matricula).orElseThrow();
         String caminho = "/api/funcionarios/" + criado.getId();
@@ -198,7 +209,12 @@ class EscalonamentoDePrivilegioTest extends IntegracaoBase {
         String hashAntes = usuarios.findByLogin(outro.getLogin()).orElseThrow().getSenha();
         String caminho = "/api/funcionarios/" + idDe(outro);
 
-        assertThat(status(alterar(admin, caminho + "/senha", "{\"novaSenha\":\"Senha-trocada-1\"}")))
+        assertThat(
+                        status(
+                                alterar(
+                                        admin,
+                                        caminho + "/senha",
+                                        "{\"novaSenha\":\"Senha-trocada-1\"}")))
                 .isEqualTo(200);
         assertThat(usuarios.findByLogin(outro.getLogin()).orElseThrow().getSenha())
                 .isNotEqualTo(hashAntes);

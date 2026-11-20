@@ -45,7 +45,11 @@ class FuncionarioServicoTest {
         permissoes = mock(PermissaoServico.class);
         servico =
                 new FuncionarioServico(
-                        funcionarios, mock(CargoRepositorio.class), usuarios, codificador, permissoes);
+                        funcionarios,
+                        mock(CargoRepositorio.class),
+                        usuarios,
+                        codificador,
+                        permissoes);
         alvo = funcionario(ID_ALVO, "Alvo");
         when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));
         when(funcionarios.save(any(Funcionario.class))).thenAnswer(i -> i.getArgument(0));

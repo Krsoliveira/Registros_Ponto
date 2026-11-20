@@ -9,15 +9,14 @@ import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class FuncionarioServico {
@@ -30,11 +29,12 @@ public class FuncionarioServico {
     private final PasswordEncoder passwordEncoder;
     private final PermissaoServico permissaoServico;
 
-    public FuncionarioServico(FuncionarioRepositorio funcionarioRepositorio,
-                               CargoRepositorio cargoRepositorio,
-                               UsuarioRepositorio usuarioRepositorio,
-                               PasswordEncoder passwordEncoder,
-                               PermissaoServico permissaoServico) {
+    public FuncionarioServico(
+            FuncionarioRepositorio funcionarioRepositorio,
+            CargoRepositorio cargoRepositorio,
+            UsuarioRepositorio usuarioRepositorio,
+            PasswordEncoder passwordEncoder,
+            PermissaoServico permissaoServico) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.cargoRepositorio = cargoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
@@ -56,19 +56,26 @@ public class FuncionarioServico {
         Funcionario f = new Funcionario();
         f.setMatricula(dto.getMatricula());
         f.setNome(dto.getNome());
-        f.setTurno(dto.getTurno() != null && !dto.getTurno().isBlank() ? dto.getTurno() : "Comercial");
-        f.setCargaHorariaSemanal(dto.getCargaHorariaSemanal() != null ? dto.getCargaHorariaSemanal() : 44);
+        f.setTurno(
+                dto.getTurno() != null && !dto.getTurno().isBlank() ? dto.getTurno() : "Comercial");
+        f.setCargaHorariaSemanal(
+                dto.getCargaHorariaSemanal() != null ? dto.getCargaHorariaSemanal() : 44);
         if (dto.getCargoId() != null) {
-            Cargo cargo = cargoRepositorio.findById(dto.getCargoId())
-                    .orElseThrow(() -> new IllegalArgumentException("Cargo não encontrado."));
+            Cargo cargo =
+                    cargoRepositorio
+                            .findById(dto.getCargoId())
+                            .orElseThrow(
+                                    () -> new IllegalArgumentException("Cargo não encontrado."));
             f.setCargo(cargo);
         } else {
             f.setCargo(null);
         }
         f = funcionarioRepositorio.save(f);
 
-        String senhaBruta = (dto.getSenha() != null && !dto.getSenha().isBlank())
-                ? dto.getSenha() : dto.getMatricula();
+        String senhaBruta =
+                (dto.getSenha() != null && !dto.getSenha().isBlank())
+                        ? dto.getSenha()
+                        : dto.getMatricula();
 
         Usuario u = new Usuario();
         u.setLogin(dto.getMatricula());
@@ -83,11 +90,17 @@ public class FuncionarioServico {
 
     @Transactional
     public FuncionarioResumoDTO atualizar(Long id, FuncionarioAtualizacaoDTO dto) {
-        Funcionario f = funcionarioRepositorio.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
-        Usuario u = usuarioRepositorio.findByFuncionarioId(f.getId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Usuário de login não encontrado para este funcionário."));
+        Funcionario f =
+                funcionarioRepositorio
+                        .findById(id)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
+        Usuario u =
+                usuarioRepositorio
+                        .findByFuncionarioId(f.getId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Usuário de login não encontrado para este funcionário."));
         exigirAdminSeAlvoForAdmin(u);
         if (dto.getPerfil() != null && !dto.getPerfil().isBlank()) {
             exigirAdminParaAtribuir(parsePerfil(dto.getPerfil(), u.getPerfil()));
@@ -110,8 +123,11 @@ public class FuncionarioServico {
         if (Boolean.TRUE.equals(dto.getRemoverCargo())) {
             f.setCargo(null);
         } else if (dto.getCargoId() != null) {
-            Cargo cargo = cargoRepositorio.findById(dto.getCargoId())
-                    .orElseThrow(() -> new IllegalArgumentException("Cargo não encontrado."));
+            Cargo cargo =
+                    cargoRepositorio
+                            .findById(dto.getCargoId())
+                            .orElseThrow(
+                                    () -> new IllegalArgumentException("Cargo não encontrado."));
             f.setCargo(cargo);
         }
 
@@ -135,8 +151,11 @@ public class FuncionarioServico {
 
     @Transactional
     public FuncionarioResumoDTO desativar(Long id) {
-        Funcionario f = funcionarioRepositorio.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        Funcionario f =
+                funcionarioRepositorio
+                        .findById(id)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
         exigirAdminSeAlvoForAdmin(usuarioDe(f));
         aplicarAtivo(f, false);
         f = funcionarioRepositorio.save(f);
@@ -145,8 +164,11 @@ public class FuncionarioServico {
 
     @Transactional
     public FuncionarioResumoDTO ativar(Long id) {
-        Funcionario f = funcionarioRepositorio.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        Funcionario f =
+                funcionarioRepositorio
+                        .findById(id)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
         exigirAdminSeAlvoForAdmin(usuarioDe(f));
         aplicarAtivo(f, true);
         f = funcionarioRepositorio.save(f);
@@ -158,24 +180,32 @@ public class FuncionarioServico {
         if (novaSenha == null || novaSenha.isBlank()) {
             throw new IllegalArgumentException("Informe a nova senha.");
         }
-        Funcionario f = funcionarioRepositorio.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        Funcionario f =
+                funcionarioRepositorio
+                        .findById(id)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
         exigirAdminSeAlvoForAdmin(usuarioDe(f));
         redefinirSenha(f, novaSenha.trim());
     }
 
     private void aplicarAtivo(Funcionario f, boolean ativo) {
         f.setAtivo(ativo);
-        usuarioRepositorio.findByFuncionarioId(f.getId()).ifPresent(u -> {
-            u.setAtivo(ativo);
-            usuarioRepositorio.save(u);
-        });
+        usuarioRepositorio
+                .findByFuncionarioId(f.getId())
+                .ifPresent(u -> {
+                    u.setAtivo(ativo);
+                    usuarioRepositorio.save(u);
+                });
     }
 
     private void redefinirSenha(Funcionario f, String novaSenha) {
-        Usuario u = usuarioRepositorio.findByFuncionarioId(f.getId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Usuário de login não encontrado para este funcionário."));
+        Usuario u =
+                usuarioRepositorio
+                        .findByFuncionarioId(f.getId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Usuário de login não encontrado para este funcionário."));
         u.setSenha(passwordEncoder.encode(novaSenha));
         usuarioRepositorio.save(u);
     }
@@ -187,13 +217,17 @@ public class FuncionarioServico {
     }
 
     public FuncionarioResumoDTO buscarPorId(Long id) {
-        Funcionario f = funcionarioRepositorio.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        Funcionario f =
+                funcionarioRepositorio
+                        .findById(id)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
         return toResumo(f);
     }
 
     public Funcionario buscarPorMatricula(String matricula) {
-        return funcionarioRepositorio.findByMatricula(matricula)
+        return funcionarioRepositorio
+                .findByMatricula(matricula)
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
     }
 
@@ -204,8 +238,8 @@ public class FuncionarioServico {
 
     private FuncionarioResumoDTO toResumo(Funcionario f, Usuario u) {
         if (u == null) {
-            return FuncionarioResumoDTO.from(f, Usuario.Perfil.FUNCIONARIO.name(),
-                    Usuario.Perfil.FUNCIONARIO.getLabel());
+            return FuncionarioResumoDTO.from(
+                    f, Usuario.Perfil.FUNCIONARIO.name(), Usuario.Perfil.FUNCIONARIO.getLabel());
         }
         return FuncionarioResumoDTO.from(f, u.getPerfil().name(), u.getPerfil().getLabel());
     }
@@ -216,7 +250,9 @@ public class FuncionarioServico {
 
     /** Só um administrador altera, desativa ou redefine a senha de outro administrador. */
     private void exigirAdminSeAlvoForAdmin(Usuario alvo) {
-        if (alvo != null && alvo.getPerfil() == Usuario.Perfil.ADMIN && !permissaoServico.ehAdmin()) {
+        if (alvo != null
+                && alvo.getPerfil() == Usuario.Perfil.ADMIN
+                && !permissaoServico.ehAdmin()) {
             negar("alterar um usuário administrador");
         }
     }
@@ -230,11 +266,13 @@ public class FuncionarioServico {
 
     /** Quem tem o CRUD sem ser administrador não muda o próprio perfil. */
     private void exigirAdminParaMudarOProprioPerfil(Funcionario alvo) {
-        boolean ehOProprio = permissaoServico.usuarioAtual()
-                .map(Usuario::getFuncionario)
-                .map(Funcionario::getId)
-                .filter(alvo.getId()::equals)
-                .isPresent();
+        boolean ehOProprio =
+                permissaoServico
+                        .usuarioAtual()
+                        .map(Usuario::getFuncionario)
+                        .map(Funcionario::getId)
+                        .filter(alvo.getId()::equals)
+                        .isPresent();
         if (ehOProprio && !permissaoServico.ehAdmin()) {
             negar("alterar o próprio perfil");
         }
