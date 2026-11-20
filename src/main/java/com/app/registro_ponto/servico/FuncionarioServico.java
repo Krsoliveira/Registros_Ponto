@@ -9,6 +9,9 @@ import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,23 +22,30 @@ import java.util.stream.Collectors;
 @Service
 public class FuncionarioServico {
 
+    private static final Logger LOG = LoggerFactory.getLogger(FuncionarioServico.class);
+
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final CargoRepositorio cargoRepositorio;
     private final UsuarioRepositorio usuarioRepositorio;
     private final PasswordEncoder passwordEncoder;
+    private final PermissaoServico permissaoServico;
 
     public FuncionarioServico(FuncionarioRepositorio funcionarioRepositorio,
                                CargoRepositorio cargoRepositorio,
                                UsuarioRepositorio usuarioRepositorio,
-                               PasswordEncoder passwordEncoder) {
+                               PasswordEncoder passwordEncoder,
+                               PermissaoServico permissaoServico) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.cargoRepositorio = cargoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
         this.passwordEncoder = passwordEncoder;
+        this.permissaoServico = permissaoServico;
     }
 
     @Transactional
     public FuncionarioResumoDTO cadastrar(FuncionarioDTO dto) {
+        Usuario.Perfil perfil = parsePerfil(dto.getPerfil(), Usuario.Perfil.FUNCIONARIO);
+        exigirAdminParaAtribuir(perfil);
         if (funcionarioRepositorio.existsByMatricula(dto.getMatricula())) {
             throw new IllegalArgumentException("Matrícula já cadastrada.");
         }
@@ -60,8 +70,6 @@ public class FuncionarioServico {
         String senhaBruta = (dto.getSenha() != null && !dto.getSenha().isBlank())
                 ? dto.getSenha() : dto.getMatricula();
 
-        Usuario.Perfil perfil = parsePerfil(dto.getPerfil(), Usuario.Perfil.FUNCIONARIO);
-
         Usuario u = new Usuario();
         u.setLogin(dto.getMatricula());
         u.setSenha(passwordEncoder.encode(senhaBruta));
@@ -77,6 +85,14 @@ public class FuncionarioServico {
     public FuncionarioResumoDTO atualizar(Long id, FuncionarioAtualizacaoDTO dto) {
         Funcionario f = funcionarioRepositorio.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        Usuario u = usuarioRepositorio.findByFuncionarioId(f.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Usuário de login não encontrado para este funcionário."));
+        exigirAdminSeAlvoForAdmin(u);
+        if (dto.getPerfil() != null && !dto.getPerfil().isBlank()) {
+            exigirAdminParaAtribuir(parsePerfil(dto.getPerfil(), u.getPerfil()));
+            exigirAdminParaMudarOProprioPerfil(f);
+        }
 
         if (dto.getNome() != null && !dto.getNome().isBlank()) {
             f.setNome(dto.getNome().trim());
@@ -103,10 +119,6 @@ public class FuncionarioServico {
             aplicarAtivo(f, dto.getAtivo());
         }
 
-        Usuario u = usuarioRepositorio.findByFuncionarioId(f.getId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Usuário de login não encontrado para este funcionário."));
-
         if (dto.getPerfil() != null && !dto.getPerfil().isBlank()) {
             u.setPerfil(parsePerfil(dto.getPerfil(), u.getPerfil()));
             usuarioRepositorio.save(u);
@@ -125,6 +137,7 @@ public class FuncionarioServico {
     public FuncionarioResumoDTO desativar(Long id) {
         Funcionario f = funcionarioRepositorio.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        exigirAdminSeAlvoForAdmin(usuarioDe(f));
         aplicarAtivo(f, false);
         f = funcionarioRepositorio.save(f);
         return toResumo(f);
@@ -134,6 +147,7 @@ public class FuncionarioServico {
     public FuncionarioResumoDTO ativar(Long id) {
         Funcionario f = funcionarioRepositorio.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        exigirAdminSeAlvoForAdmin(usuarioDe(f));
         aplicarAtivo(f, true);
         f = funcionarioRepositorio.save(f);
         return toResumo(f);
@@ -146,6 +160,7 @@ public class FuncionarioServico {
         }
         Funcionario f = funcionarioRepositorio.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        exigirAdminSeAlvoForAdmin(usuarioDe(f));
         redefinirSenha(f, novaSenha.trim());
     }
 
@@ -193,6 +208,41 @@ public class FuncionarioServico {
                     Usuario.Perfil.FUNCIONARIO.getLabel());
         }
         return FuncionarioResumoDTO.from(f, u.getPerfil().name(), u.getPerfil().getLabel());
+    }
+
+    private Usuario usuarioDe(Funcionario f) {
+        return usuarioRepositorio.findByFuncionarioId(f.getId()).orElse(null);
+    }
+
+    /** Só um administrador altera, desativa ou redefine a senha de outro administrador. */
+    private void exigirAdminSeAlvoForAdmin(Usuario alvo) {
+        if (alvo != null && alvo.getPerfil() == Usuario.Perfil.ADMIN && !permissaoServico.ehAdmin()) {
+            negar("alterar um usuário administrador");
+        }
+    }
+
+    /** Só um administrador concede o perfil ADMIN. */
+    private void exigirAdminParaAtribuir(Usuario.Perfil perfil) {
+        if (perfil == Usuario.Perfil.ADMIN && !permissaoServico.ehAdmin()) {
+            negar("atribuir o perfil de administrador");
+        }
+    }
+
+    /** Quem tem o CRUD sem ser administrador não muda o próprio perfil. */
+    private void exigirAdminParaMudarOProprioPerfil(Funcionario alvo) {
+        boolean ehOProprio = permissaoServico.usuarioAtual()
+                .map(Usuario::getFuncionario)
+                .map(Funcionario::getId)
+                .filter(alvo.getId()::equals)
+                .isPresent();
+        if (ehOProprio && !permissaoServico.ehAdmin()) {
+            negar("alterar o próprio perfil");
+        }
+    }
+
+    private static void negar(String acao) {
+        LOG.warn("Ação negada por falta de permissão: {}", acao);
+        throw new AccessDeniedException("Somente administradores podem " + acao + ".");
     }
 
     private Usuario.Perfil parsePerfil(String codigo, Usuario.Perfil padrao) {

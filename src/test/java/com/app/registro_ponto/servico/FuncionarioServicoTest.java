@@ -1,0 +1,231 @@
+package com.app.registro_ponto.servico;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
+import com.app.registro_ponto.dto.FuncionarioDTO;
+import com.app.registro_ponto.modelo.Funcionario;
+import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.modelo.Usuario.Perfil;
+import com.app.registro_ponto.repositorio.CargoRepositorio;
+import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
+import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+class FuncionarioServicoTest {
+
+    private static final long ID_ALVO = 10L;
+    private static final long ID_DO_CHAMADOR = 20L;
+
+    private FuncionarioRepositorio funcionarios;
+    private UsuarioRepositorio usuarios;
+    private PasswordEncoder codificador;
+    private PermissaoServico permissoes;
+    private FuncionarioServico servico;
+    private Funcionario alvo;
+
+    @BeforeEach
+    void preparar() {
+        funcionarios = mock(FuncionarioRepositorio.class);
+        usuarios = mock(UsuarioRepositorio.class);
+        codificador = mock(PasswordEncoder.class);
+        permissoes = mock(PermissaoServico.class);
+        servico =
+                new FuncionarioServico(
+                        funcionarios, mock(CargoRepositorio.class), usuarios, codificador, permissoes);
+        alvo = funcionario(ID_ALVO, "Alvo");
+        when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));
+        when(funcionarios.save(any(Funcionario.class))).thenAnswer(i -> i.getArgument(0));
+        when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+        when(codificador.encode(anyString())).thenAnswer(i -> "hash(" + i.getArgument(0) + ")");
+    }
+
+    private static Funcionario funcionario(long id, String nome) {
+        Funcionario f = new Funcionario("M" + id, nome, "Comercial", 40);
+        f.setId(id);
+        return f;
+    }
+
+    private Usuario usuarioDoAlvo(Perfil perfil) {
+        Usuario u = new Usuario();
+        u.setLogin(alvo.getMatricula());
+        u.setPerfil(perfil);
+        u.setFuncionario(alvo);
+        when(usuarios.findByFuncionarioId(ID_ALVO)).thenReturn(Optional.of(u));
+        return u;
+    }
+
+    private void chamadorEhAdmin() {
+        when(permissoes.ehAdmin()).thenReturn(true);
+    }
+
+    private void chamadorEhRh(long idDoFuncionarioDoChamador) {
+        when(permissoes.ehAdmin()).thenReturn(false);
+        Usuario rh = new Usuario();
+        rh.setPerfil(Perfil.RH);
+        rh.setFuncionario(funcionario(idDoFuncionarioDoChamador, "RH"));
+        when(permissoes.usuarioAtual()).thenReturn(Optional.of(rh));
+    }
+
+    private static FuncionarioDTO cadastro(String perfil) {
+        FuncionarioDTO dto = new FuncionarioDTO();
+        dto.setMatricula("N001");
+        dto.setNome("Novo");
+        dto.setPerfil(perfil);
+        return dto;
+    }
+
+    private static FuncionarioAtualizacaoDTO atualizacao(String nome, String perfil) {
+        FuncionarioAtualizacaoDTO dto = new FuncionarioAtualizacaoDTO();
+        dto.setNome(nome);
+        dto.setPerfil(perfil);
+        return dto;
+    }
+
+    @Test
+    @DisplayName("quem não é administrador não cadastra administrador e nada é gravado")
+    void naoAdminNaoCadastraAdmin() {
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        assertThatThrownBy(() -> servico.cadastrar(cadastro("ADMIN")))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(funcionarios, never()).save(any());
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("administrador cadastra administrador")
+    void adminCadastraAdmin() {
+        chamadorEhAdmin();
+
+        servico.cadastrar(cadastro("ADMIN"));
+
+        ArgumentCaptor<Usuario> salvo = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarios).save(salvo.capture());
+        assertThat(salvo.getValue().getPerfil()).isEqualTo(Perfil.ADMIN);
+    }
+
+    @Test
+    @DisplayName("sem perfil informado o cadastro feito por RH vira funcionário comum")
+    void semPerfilViraFuncionario() {
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        servico.cadastrar(cadastro(null));
+
+        ArgumentCaptor<Usuario> salvo = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarios).save(salvo.capture());
+        assertThat(salvo.getValue().getPerfil()).isEqualTo(Perfil.FUNCIONARIO);
+    }
+
+    @Test
+    @DisplayName("RH não altera usuário administrador e o nome não muda antes da recusa")
+    void rhNaoAlteraAdmin() {
+        usuarioDoAlvo(Perfil.ADMIN);
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        assertThatThrownBy(() -> servico.atualizar(ID_ALVO, atualizacao("Outro nome", null)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        assertThat(alvo.getNome()).isEqualTo("Alvo");
+        verify(funcionarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RH não promove ninguém a administrador")
+    void rhNaoPromove() {
+        usuarioDoAlvo(Perfil.FUNCIONARIO);
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        assertThatThrownBy(() -> servico.atualizar(ID_ALVO, atualizacao(null, "ADMIN")))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RH não altera o próprio perfil, mesmo para um perfil menor")
+    void rhNaoAlteraOProprioPerfil() {
+        usuarioDoAlvo(Perfil.RH);
+        chamadorEhRh(ID_ALVO);
+
+        assertThatThrownBy(() -> servico.atualizar(ID_ALVO, atualizacao(null, "FUNCIONARIO")))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RH atualiza os dados de um funcionário comum")
+    void rhAtualizaFuncionarioComum() {
+        usuarioDoAlvo(Perfil.FUNCIONARIO);
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        servico.atualizar(ID_ALVO, atualizacao("Nome corrigido", null));
+
+        assertThat(alvo.getNome()).isEqualTo("Nome corrigido");
+        verify(funcionarios).save(alvo);
+    }
+
+    @Test
+    @DisplayName("administrador atualiza outro administrador")
+    void adminAtualizaAdmin() {
+        usuarioDoAlvo(Perfil.ADMIN);
+        chamadorEhAdmin();
+
+        servico.atualizar(ID_ALVO, atualizacao("Nome corrigido", null));
+
+        assertThat(alvo.getNome()).isEqualTo("Nome corrigido");
+    }
+
+    @Test
+    @DisplayName("RH não desativa nem reativa administrador")
+    void rhNaoDesativaAdmin() {
+        Usuario admin = usuarioDoAlvo(Perfil.ADMIN);
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        assertThatThrownBy(() -> servico.desativar(ID_ALVO))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> servico.ativar(ID_ALVO)).isInstanceOf(AccessDeniedException.class);
+
+        assertThat(admin.isAtivo()).isTrue();
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RH não redefine a senha de administrador e a senha nova nem é codificada")
+    void rhNaoRedefineSenhaDeAdmin() {
+        usuarioDoAlvo(Perfil.ADMIN);
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        assertThatThrownBy(() -> servico.redefinirSenha(ID_ALVO, "Tomada-de-conta-1"))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(codificador, never()).encode(anyString());
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RH redefine a senha de funcionário comum")
+    void rhRedefineSenhaDeComum() {
+        Usuario comum = usuarioDoAlvo(Perfil.FUNCIONARIO);
+        chamadorEhRh(ID_DO_CHAMADOR);
+
+        servico.redefinirSenha(ID_ALVO, "Senha-nova-1");
+
+        assertThat(comum.getSenha()).isEqualTo("hash(Senha-nova-1)");
+    }
+}

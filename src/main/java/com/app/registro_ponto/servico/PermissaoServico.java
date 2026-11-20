@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,6 +46,15 @@ public class PermissaoServico {
         }
         return permissaoPerfilRepositorio
                 .existsByRecursoAndPerfilAndPermitidoTrue(recurso, usuario.getPerfil());
+    }
+
+    /** Usuário autenticado na requisição atual, se houver. */
+    public Optional<Usuario> usuarioAtual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof Usuario usuario) {
+            return Optional.of(usuario);
+        }
+        return Optional.empty();
     }
 
     /** Usado pelo SpEL nas telas só de administrador (ex.: configurar permissões). */
