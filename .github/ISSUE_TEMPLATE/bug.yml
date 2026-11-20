@@ -1,0 +1,24 @@
+name: Bug
+description: Comportamento diferente do esperado
+labels: ["bug"]
+body:
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      description: Passos mínimos. Não inclua dados pessoais reais.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Resultado esperado e resultado obtido
+    validations:
+      required: true
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Perfil (dev/sqlserver), navegador, versão ou commit.
+    validations:
+      required: false

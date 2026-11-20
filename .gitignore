@@ -46,3 +46,6 @@ _recover_extract/
 
 # JDBC native auth DLL (baixar localmente)
 lib/auth/
+
+# Variáveis de ambiente locais
+.env
