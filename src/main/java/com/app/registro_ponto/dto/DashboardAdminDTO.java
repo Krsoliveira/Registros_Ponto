@@ -17,13 +17,27 @@ public class DashboardAdminDTO {
         private double horas;
 
         public HorasPorDiaDTO() {}
-        public HorasPorDiaDTO(String dia, double horas) { this.dia = dia; this.horas = horas; }
 
-        public String getDia() { return dia; }
-        public void setDia(String dia) { this.dia = dia; }
+        public HorasPorDiaDTO(String dia, double horas) {
+            this.dia = dia;
+            this.horas = horas;
+        }
 
-        public double getHoras() { return horas; }
-        public void setHoras(double horas) { this.horas = horas; }
+        public String getDia() {
+            return dia;
+        }
+
+        public void setDia(String dia) {
+            this.dia = dia;
+        }
+
+        public double getHoras() {
+            return horas;
+        }
+
+        public void setHoras(double horas) {
+            this.horas = horas;
+        }
     }
 
     public static class FuncionarioResumoDTO {
@@ -32,17 +46,37 @@ public class DashboardAdminDTO {
         private double totalHoras;
         private double horasExtras;
 
-        public String getNome() { return nome; }
-        public void setNome(String nome) { this.nome = nome; }
+        public String getNome() {
+            return nome;
+        }
 
-        public String getMatricula() { return matricula; }
-        public void setMatricula(String matricula) { this.matricula = matricula; }
+        public void setNome(String nome) {
+            this.nome = nome;
+        }
 
-        public double getTotalHoras() { return totalHoras; }
-        public void setTotalHoras(double totalHoras) { this.totalHoras = totalHoras; }
+        public String getMatricula() {
+            return matricula;
+        }
 
-        public double getHorasExtras() { return horasExtras; }
-        public void setHorasExtras(double horasExtras) { this.horasExtras = horasExtras; }
+        public void setMatricula(String matricula) {
+            this.matricula = matricula;
+        }
+
+        public double getTotalHoras() {
+            return totalHoras;
+        }
+
+        public void setTotalHoras(double totalHoras) {
+            this.totalHoras = totalHoras;
+        }
+
+        public double getHorasExtras() {
+            return horasExtras;
+        }
+
+        public void setHorasExtras(double horasExtras) {
+            this.horasExtras = horasExtras;
+        }
     }
 
     public static class RegistroRecenteDTO {
@@ -53,43 +87,108 @@ public class DashboardAdminDTO {
         private String horario;
         private String nomeLocal;
 
-        public String getNomeFuncionario() { return nomeFuncionario; }
-        public void setNomeFuncionario(String nomeFuncionario) { this.nomeFuncionario = nomeFuncionario; }
+        public String getNomeFuncionario() {
+            return nomeFuncionario;
+        }
 
-        public String getMatricula() { return matricula; }
-        public void setMatricula(String matricula) { this.matricula = matricula; }
+        public void setNomeFuncionario(String nomeFuncionario) {
+            this.nomeFuncionario = nomeFuncionario;
+        }
 
-        public String getTipo() { return tipo; }
-        public void setTipo(String tipo) { this.tipo = tipo; }
+        public String getMatricula() {
+            return matricula;
+        }
 
-        public String getTipoLabel() { return tipoLabel; }
-        public void setTipoLabel(String tipoLabel) { this.tipoLabel = tipoLabel; }
+        public void setMatricula(String matricula) {
+            this.matricula = matricula;
+        }
 
-        public String getHorario() { return horario; }
-        public void setHorario(String horario) { this.horario = horario; }
+        public String getTipo() {
+            return tipo;
+        }
 
-        public String getNomeLocal() { return nomeLocal; }
-        public void setNomeLocal(String nomeLocal) { this.nomeLocal = nomeLocal; }
+        public void setTipo(String tipo) {
+            this.tipo = tipo;
+        }
+
+        public String getTipoLabel() {
+            return tipoLabel;
+        }
+
+        public void setTipoLabel(String tipoLabel) {
+            this.tipoLabel = tipoLabel;
+        }
+
+        public String getHorario() {
+            return horario;
+        }
+
+        public void setHorario(String horario) {
+            this.horario = horario;
+        }
+
+        public String getNomeLocal() {
+            return nomeLocal;
+        }
+
+        public void setNomeLocal(String nomeLocal) {
+            this.nomeLocal = nomeLocal;
+        }
     }
 
-    public int getTotalFuncionarios() { return totalFuncionarios; }
-    public void setTotalFuncionarios(int totalFuncionarios) { this.totalFuncionarios = totalFuncionarios; }
+    public int getTotalFuncionarios() {
+        return totalFuncionarios;
+    }
 
-    public long getFuncionariosComPontoAberto() { return funcionariosComPontoAberto; }
-    public void setFuncionariosComPontoAberto(long funcionariosComPontoAberto) { this.funcionariosComPontoAberto = funcionariosComPontoAberto; }
+    public void setTotalFuncionarios(int totalFuncionarios) {
+        this.totalFuncionarios = totalFuncionarios;
+    }
 
-    public double getTotalHorasSemana() { return totalHorasSemana; }
-    public void setTotalHorasSemana(double totalHorasSemana) { this.totalHorasSemana = totalHorasSemana; }
+    public long getFuncionariosComPontoAberto() {
+        return funcionariosComPontoAberto;
+    }
 
-    public double getTotalHorasMes() { return totalHorasMes; }
-    public void setTotalHorasMes(double totalHorasMes) { this.totalHorasMes = totalHorasMes; }
+    public void setFuncionariosComPontoAberto(long funcionariosComPontoAberto) {
+        this.funcionariosComPontoAberto = funcionariosComPontoAberto;
+    }
 
-    public List<HorasPorDiaDTO> getHorasPorDia() { return horasPorDia; }
-    public void setHorasPorDia(List<HorasPorDiaDTO> horasPorDia) { this.horasPorDia = horasPorDia; }
+    public double getTotalHorasSemana() {
+        return totalHorasSemana;
+    }
 
-    public List<FuncionarioResumoDTO> getTopHorasExtras() { return topHorasExtras; }
-    public void setTopHorasExtras(List<FuncionarioResumoDTO> topHorasExtras) { this.topHorasExtras = topHorasExtras; }
+    public void setTotalHorasSemana(double totalHorasSemana) {
+        this.totalHorasSemana = totalHorasSemana;
+    }
 
-    public List<RegistroRecenteDTO> getUltimosRegistros() { return ultimosRegistros; }
-    public void setUltimosRegistros(List<RegistroRecenteDTO> ultimosRegistros) { this.ultimosRegistros = ultimosRegistros; }
+    public double getTotalHorasMes() {
+        return totalHorasMes;
+    }
+
+    public void setTotalHorasMes(double totalHorasMes) {
+        this.totalHorasMes = totalHorasMes;
+    }
+
+    public List<HorasPorDiaDTO> getHorasPorDia() {
+        return horasPorDia;
+    }
+
+    public void setHorasPorDia(List<HorasPorDiaDTO> horasPorDia) {
+        this.horasPorDia = horasPorDia;
+    }
+
+    public List<FuncionarioResumoDTO> getTopHorasExtras() {
+        return topHorasExtras;
+    }
+
+    public void setTopHorasExtras(List<FuncionarioResumoDTO> topHorasExtras) {
+        this.topHorasExtras = topHorasExtras;
+    }
+
+    public List<RegistroRecenteDTO> getUltimosRegistros() {
+        return ultimosRegistros;
+    }
+
+    public void setUltimosRegistros(List<RegistroRecenteDTO> ultimosRegistros) {
+        this.ultimosRegistros = ultimosRegistros;
+    }
 }
