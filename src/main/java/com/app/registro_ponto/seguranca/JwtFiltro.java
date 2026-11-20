@@ -4,6 +4,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,6 +19,8 @@ import java.io.IOException;
 
 @Component
 public class JwtFiltro extends OncePerRequestFilter {
+
+    private static final Logger LOG = LoggerFactory.getLogger(JwtFiltro.class);
 
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
@@ -43,7 +47,7 @@ public class JwtFiltro extends OncePerRequestFilter {
             String username = jwtUtil.extractUsername(token);
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                if (jwtUtil.isTokenValid(token, userDetails)) {
+                if (jwtUtil.isTokenValid(token, userDetails) && contaDisponivel(userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -53,5 +57,17 @@ public class JwtFiltro extends OncePerRequestFilter {
         } catch (Exception ignored) {}
 
         filterChain.doFilter(request, response);
+    }
+
+    /** Token assinado e dentro do prazo não basta: a conta precisa estar ativa agora. */
+    private static boolean contaDisponivel(UserDetails usuario) {
+        boolean disponivel = usuario.isEnabled()
+                && usuario.isAccountNonLocked()
+                && usuario.isAccountNonExpired()
+                && usuario.isCredentialsNonExpired();
+        if (!disponivel) {
+            LOG.warn("Token recusado: conta desativada ou bloqueada.");
+        }
+        return disponivel;
     }
 }
