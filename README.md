@@ -37,10 +37,18 @@ Sistema de **registro de ponto** com autenticação JWT, máquina de estados de 
 
 Abra: [http://localhost:8080](http://localhost:8080)
 
-| Usuário | Senha | Perfil |
-|---------|-------|--------|
-| `admin` | `admin123` | Administrador |
-| *(matrícula)* | *(matrícula, padrão)* | Funcionário (após cadastro) |
+### Configuração e primeiro acesso
+
+Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.example)):
+
+| Variável | Para quê | Obrigatória |
+|----------|----------|-------------|
+| `JWT_SECRET` | Assinatura dos tokens: Base64 de ao menos 32 bytes (`openssl rand -base64 48`) | Fora do perfil `dev` |
+| `ADMIN_SENHA_INICIAL` | Senha do primeiro `admin`, usada só se ele ainda não existir | Fora do perfil `dev` |
+
+- **Perfil `dev` (padrão, H2):** sem as variáveis, a aplicação gera uma chave JWT efêmera e uma senha aleatória para o `admin`, exibida **uma vez** no log de inicialização.
+- **Qualquer outro perfil (ex.: `sqlserver`):** sem `JWT_SECRET`, a aplicação não sobe.
+- Funcionários cadastrados recebem como senha inicial a própria matrícula (ver pendência de segurança no roadmap).
 
 ### Testes
 
@@ -107,6 +115,8 @@ Pipeline em [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 ---
 
 ## Roadmap (próximas ondas)
+
+- [ ] Trocar a senha inicial do funcionário (hoje = matrícula) por troca obrigatória no primeiro acesso
 
 - [ ] Ponto em 1 toque + PWA instalável
 - [ ] Correção de ponto pelo admin com auditoria
