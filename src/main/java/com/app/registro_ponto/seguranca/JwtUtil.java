@@ -1,8 +1,11 @@
 package com.app.registro_ponto.seguranca;
 
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
@@ -14,23 +17,63 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    @Value("${jwt.secret}")
-    private String secret;
+    private static final Logger LOG = LoggerFactory.getLogger(JwtUtil.class);
+    private static final int TAMANHO_MINIMO_CHAVE_BYTES = 32;
 
-    @Value("${jwt.expiration:86400000}")
-    private long expiration;
+    private final SecretKey chaveAssinatura;
+    private final long expiracaoMs;
 
-    private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secret);
-        return Keys.hmacShaKeyFor(keyBytes);
+    public JwtUtil(
+            @Value("${jwt.secret:}") String segredoBase64,
+            @Value("${jwt.expiration:86400000}") long expiracaoMs,
+            @Value("${app.seguranca.segredos-efemeros-permitidos:false}") boolean permitirChaveEfemera) {
+        this.chaveAssinatura = resolverChave(segredoBase64, permitirChaveEfemera);
+        this.expiracaoMs = expiracaoMs;
+    }
+
+    private static SecretKey resolverChave(String segredoBase64, boolean permitirChaveEfemera) {
+        if (segredoBase64 == null || segredoBase64.isBlank()) {
+            return chaveEfemeraOuFalha(permitirChaveEfemera);
+        }
+        return chaveDoSegredo(segredoBase64.trim());
+    }
+
+    private static SecretKey chaveEfemeraOuFalha(boolean permitirChaveEfemera) {
+        if (!permitirChaveEfemera) {
+            throw new IllegalStateException(
+                    "JWT_SECRET não definido. Gere um segredo com 'openssl rand -base64 48' "
+                            + "e informe na variável de ambiente JWT_SECRET.");
+        }
+        LOG.warn("JWT_SECRET não definido: usando chave efêmera (só dev/teste). "
+                + "Os tokens deixam de valer ao reiniciar a aplicação.");
+        return Jwts.SIG.HS256.key().build();
+    }
+
+    private static SecretKey chaveDoSegredo(String segredoBase64) {
+        byte[] bytes = decodificarBase64(segredoBase64);
+        if (bytes.length < TAMANHO_MINIMO_CHAVE_BYTES) {
+            throw new IllegalStateException(
+                    "JWT_SECRET curto demais: precisa de pelo menos " + TAMANHO_MINIMO_CHAVE_BYTES
+                            + " bytes (256 bits) depois de decodificar o Base64.");
+        }
+        return Keys.hmacShaKeyFor(bytes);
+    }
+
+    private static byte[] decodificarBase64(String segredoBase64) {
+        try {
+            return Decoders.BASE64.decode(segredoBase64);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("JWT_SECRET não é um Base64 válido.", e);
+        }
     }
 
     public String generateToken(UserDetails userDetails) {
+        long agora = System.currentTimeMillis();
         return Jwts.builder()
                 .subject(userDetails.getUsername())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSigningKey())
+                .issuedAt(new Date(agora))
+                .expiration(new Date(agora + expiracaoMs))
+                .signWith(chaveAssinatura)
                 .compact();
     }
 
@@ -40,7 +83,7 @@ public class JwtUtil {
 
     public <T> T extractClaim(String token, Function<Claims, T> resolver) {
         Claims claims = Jwts.parser()
-                .verifyWith(getSigningKey())
+                .verifyWith(chaveAssinatura)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
