@@ -37,10 +37,18 @@ Sistema de **registro de ponto** com autenticação JWT, máquina de estados de 
 
 Abra: [http://localhost:8080](http://localhost:8080)
 
-| Usuário | Senha | Perfil |
-|---------|-------|--------|
-| `admin` | `admin123` | Administrador |
-| *(matrícula)* | *(matrícula, padrão)* | Funcionário (após cadastro) |
+### Configuração e primeiro acesso
+
+Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.example)):
+
+| Variável | Para quê | Obrigatória |
+|----------|----------|-------------|
+| `JWT_SECRET` | Assinatura dos tokens: Base64 de ao menos 32 bytes (`openssl rand -base64 48`) | Fora do perfil `dev` |
+| `ADMIN_SENHA_INICIAL` | Senha do primeiro `admin`, usada só se ele ainda não existir | Fora do perfil `dev` |
+
+- **Perfil `dev` (padrão, H2):** sem as variáveis, a aplicação gera uma chave JWT efêmera e uma senha aleatória para o `admin`, exibida **uma vez** no log de inicialização.
+- **Qualquer outro perfil (ex.: `sqlserver`):** sem `JWT_SECRET`, a aplicação não sobe.
+- Funcionários cadastrados recebem como senha inicial a própria matrícula (ver pendência de segurança no roadmap).
 
 ### Testes
 
@@ -97,16 +105,26 @@ Detalhes: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ---
 
-## CI/CD
+## Qualidade e CI/CD
 
-Pipeline em [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
-- Dispara em push/PR para `main`, `developer` e branches `feat/**` / `fix/**` / `chore/**`
-- JDK 21 (Temurin) + Maven Wrapper
-- `./mvnw -B verify` com perfil `test` (H2)
+Pipeline em [`.github/workflows/ci.yml`](.github/workflows/ci.yml), em todo push e PR:
+
+| Job | O que barra |
+|-----|-------------|
+| Build & Test | Checkstyle (erros comuns), Spotless com google-java-format estilo AOSP nos arquivos alterados em relação à `main`, depois `./mvnw -B clean verify` (perfil `test`, H2) |
+| Secrets (Gitleaks) | Segredo no histórico inteiro; `.gitleaks-baseline.json` guarda só o segredo JWT antigo, já descartado |
+| SAST (Semgrep) | Regras `p/java` e `p/owasp-top-ten`; actions fixadas por SHA |
+
+- **Dependências:** workflow semanal [`auditoria-dependencias.yml`](.github/workflows/auditoria-dependencias.yml) (OWASP Dependency-Check, reprova com CVSS ≥ 7) e Dependabot para Maven e Actions.
+- **Hook local (uma vez por clone):** `git config core.hooksPath .githooks`. Roda Gitleaks nos arquivos em commit e `./mvnw validate`. Requer o [gitleaks](https://github.com/gitleaks/gitleaks) instalado.
+- **Formatar antes de commitar:** `./mvnw spotless:apply`.
+- **Limitação conhecida:** o repositório é privado em plano gratuito, então o GitHub não oferece proteção de branch nem code scanning. Os checks acima rodam, mas não são obrigatórios para o merge.
 
 ---
 
 ## Roadmap (próximas ondas)
+
+- [ ] Trocar a senha inicial do funcionário (hoje = matrícula) por troca obrigatória no primeiro acesso
 
 - [ ] Ponto em 1 toque + PWA instalável
 - [ ] Correção de ponto pelo admin com auditoria

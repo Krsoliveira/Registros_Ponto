@@ -1,6 +1,9 @@
 ## Summary
 <!-- O que mudou e por quê (1–3 frases). Foque no valor para o usuário/negócio. -->
 
+## Issue
+<!-- Closes #N (um PR por issue) -->
+
 ## Type of change
 - [ ] `feat` — nova funcionalidade
 - [ ] `fix` — correção de bug
@@ -18,6 +21,6 @@
 
 ## Checklist
 - [ ] Commits seguem Conventional Commits (`feat:`, `fix:`, `chore:`, …)
-- [ ] Branch criada a partir de `developer` (ou `main`, se hotfix)
+- [ ] Branch criada a partir da branch base atualizada (hoje `main`; ver #23) e ligada a uma issue
 - [ ] Sem secrets (`.env`, senhas, connection strings) no diff
 - [ ] README atualizado se o fluxo de uso mudou
