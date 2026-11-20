@@ -3,15 +3,14 @@ package com.app.registro_ponto.config;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import com.app.registro_ponto.servico.PermissaoServico;
+import java.security.SecureRandom;
+import java.util.Base64;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-
-import java.security.SecureRandom;
-import java.util.Base64;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -27,11 +26,13 @@ public class DataInitializer implements CommandLineRunner {
     private final boolean permitirSenhaEfemera;
     private final SecureRandom random = new SecureRandom();
 
-    public DataInitializer(UsuarioRepositorio usuarioRepositorio,
-                           PasswordEncoder passwordEncoder,
-                           PermissaoServico permissaoServico,
-                           @Value("${app.admin.senha-inicial:}") String senhaInicialAdmin,
-                           @Value("${app.seguranca.segredos-efemeros-permitidos:false}") boolean permitirSenhaEfemera) {
+    public DataInitializer(
+            UsuarioRepositorio usuarioRepositorio,
+            PasswordEncoder passwordEncoder,
+            PermissaoServico permissaoServico,
+            @Value("${app.admin.senha-inicial:}") String senhaInicialAdmin,
+            @Value("${app.seguranca.segredos-efemeros-permitidos:false}")
+                    boolean permitirSenhaEfemera) {
         this.usuarioRepositorio = usuarioRepositorio;
         this.passwordEncoder = passwordEncoder;
         this.permissaoServico = permissaoServico;
@@ -72,8 +73,10 @@ public class DataInitializer implements CommandLineRunner {
         byte[] bytes = new byte[BYTES_SENHA_EFEMERA];
         random.nextBytes(bytes);
         String senha = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        LOG.warn("ADMIN_SENHA_INICIAL não definida: senha gerada para '{}' (só dev/teste): {}",
-                LOGIN_ADMIN, senha);
+        LOG.warn(
+                "ADMIN_SENHA_INICIAL não definida: senha gerada para '{}' (só dev/teste): {}",
+                LOGIN_ADMIN,
+                senha);
         return senha;
     }
 }

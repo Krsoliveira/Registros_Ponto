@@ -4,15 +4,14 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.util.Date;
+import java.util.function.Function;
+import javax.crypto.SecretKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
-
-import javax.crypto.SecretKey;
-import java.util.Date;
-import java.util.function.Function;
 
 @Component
 public class JwtUtil {
@@ -26,7 +25,8 @@ public class JwtUtil {
     public JwtUtil(
             @Value("${jwt.secret:}") String segredoBase64,
             @Value("${jwt.expiration:86400000}") long expiracaoMs,
-            @Value("${app.seguranca.segredos-efemeros-permitidos:false}") boolean permitirChaveEfemera) {
+            @Value("${app.seguranca.segredos-efemeros-permitidos:false}")
+                    boolean permitirChaveEfemera) {
         this.chaveAssinatura = resolverChave(segredoBase64, permitirChaveEfemera);
         this.expiracaoMs = expiracaoMs;
     }
@@ -44,8 +44,9 @@ public class JwtUtil {
                     "JWT_SECRET não definido. Gere um segredo com 'openssl rand -base64 48' "
                             + "e informe na variável de ambiente JWT_SECRET.");
         }
-        LOG.warn("JWT_SECRET não definido: usando chave efêmera (só dev/teste). "
-                + "Os tokens deixam de valer ao reiniciar a aplicação.");
+        LOG.warn(
+                "JWT_SECRET não definido: usando chave efêmera (só dev/teste). "
+                        + "Os tokens deixam de valer ao reiniciar a aplicação.");
         return Jwts.SIG.HS256.key().build();
     }
 
@@ -53,7 +54,8 @@ public class JwtUtil {
         byte[] bytes = decodificarBase64(segredoBase64);
         if (bytes.length < TAMANHO_MINIMO_CHAVE_BYTES) {
             throw new IllegalStateException(
-                    "JWT_SECRET curto demais: precisa de pelo menos " + TAMANHO_MINIMO_CHAVE_BYTES
+                    "JWT_SECRET curto demais: precisa de pelo menos "
+                            + TAMANHO_MINIMO_CHAVE_BYTES
                             + " bytes (256 bits) depois de decodificar o Base64.");
         }
         return Keys.hmacShaKeyFor(bytes);
@@ -82,11 +84,12 @@ public class JwtUtil {
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> resolver) {
-        Claims claims = Jwts.parser()
-                .verifyWith(chaveAssinatura)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        Claims claims =
+                Jwts.parser()
+                        .verifyWith(chaveAssinatura)
+                        .build()
+                        .parseSignedClaims(token)
+                        .getPayload();
         return resolver.apply(claims);
     }
 

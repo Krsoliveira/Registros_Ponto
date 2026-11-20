@@ -1,21 +1,21 @@
 package com.app.registro_ponto.seguranca;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-
-import java.security.SecureRandom;
-import java.util.Base64;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+
 class JwtUtilTest {
 
     private static final long UM_DIA_MS = 86_400_000L;
-    private static final UserDetails USUARIO = User.withUsername("maria").password("x").authorities(List.of()).build();
+    private static final UserDetails USUARIO =
+            User.withUsername("maria").password("x").authorities(List.of()).build();
 
     private static String segredoAleatorio(int bytes) {
         byte[] b = new byte[bytes];
@@ -35,8 +35,8 @@ class JwtUtilTest {
 
     @Test
     void semSegredoENaoPermitidoEfemeroASubidaFalha() {
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> new JwtUtil("", UM_DIA_MS, false));
+        IllegalStateException e =
+                assertThrows(IllegalStateException.class, () -> new JwtUtil("", UM_DIA_MS, false));
 
         assertTrue(e.getMessage().contains("JWT_SECRET"));
     }
@@ -48,12 +48,16 @@ class JwtUtilTest {
 
     @Test
     void segredoCurtoDemaisFalha() {
-        assertThrows(IllegalStateException.class, () -> new JwtUtil(segredoAleatorio(16), UM_DIA_MS, false));
+        assertThrows(
+                IllegalStateException.class,
+                () -> new JwtUtil(segredoAleatorio(16), UM_DIA_MS, false));
     }
 
     @Test
     void segredoQueNaoEBase64Falha() {
-        assertThrows(IllegalStateException.class, () -> new JwtUtil("isto não é base64!!", UM_DIA_MS, false));
+        assertThrows(
+                IllegalStateException.class,
+                () -> new JwtUtil("isto não é base64!!", UM_DIA_MS, false));
     }
 
     @Test
@@ -70,7 +74,8 @@ class JwtUtilTest {
 
         String token = emissor.generateToken(USUARIO);
 
-        assertThrows(io.jsonwebtoken.JwtException.class, () -> outraInstancia.extractUsername(token));
+        assertThrows(
+                io.jsonwebtoken.JwtException.class, () -> outraInstancia.extractUsername(token));
     }
 
     @Test
@@ -79,6 +84,7 @@ class JwtUtilTest {
 
         String token = jwt.generateToken(USUARIO);
 
-        assertThrows(io.jsonwebtoken.ExpiredJwtException.class, () -> jwt.isTokenValid(token, USUARIO));
+        assertThrows(
+                io.jsonwebtoken.ExpiredJwtException.class, () -> jwt.isTokenValid(token, USUARIO));
     }
 }
