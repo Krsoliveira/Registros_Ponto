@@ -3,6 +3,7 @@ package com.app.registro_ponto.dto;
 import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Funcionario;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 public class FuncionarioResumoDTO {
     private Long id;
@@ -19,6 +20,10 @@ public class FuncionarioResumoDTO {
     private String cpfMascarado;
 
     private Long estabelecimentoId;
+
+    /** Só aparece na resposta do cadastro, uma única vez, e só se foi gerada pelo sistema. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String senhaProvisoria;
 
     public static FuncionarioResumoDTO from(Funcionario f, String perfil, String perfilLabel) {
         FuncionarioResumoDTO dto = new FuncionarioResumoDTO();
@@ -115,6 +120,14 @@ public class FuncionarioResumoDTO {
 
     public void setCpfMascarado(String cpfMascarado) {
         this.cpfMascarado = cpfMascarado;
+    }
+
+    public String getSenhaProvisoria() {
+        return senhaProvisoria;
+    }
+
+    public void setSenhaProvisoria(String senhaProvisoria) {
+        this.senhaProvisoria = senhaProvisoria;
     }
 
     public Long getEstabelecimentoId() {

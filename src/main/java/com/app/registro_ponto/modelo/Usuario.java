@@ -2,12 +2,12 @@ package com.app.registro_ponto.modelo;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-
-import java.util.Collection;
-import java.util.List;
 
 @Entity
 @Table(name = "usuarios")
@@ -49,6 +49,14 @@ public class Usuario implements UserDetails {
     @Column(nullable = false)
     private boolean ativo = true;
 
+    /** Verdadeiro até o próprio usuário trocar a senha que outra pessoa definiu. */
+    @Column(name = "senha_provisoria", nullable = false)
+    private boolean senhaProvisoria = true;
+
+    /** Tokens emitidos antes deste instante deixam de valer. */
+    @Column(name = "senha_alterada_em")
+    private Instant senhaAlteradaEm;
+
     public Usuario() {}
 
     @Override
@@ -56,28 +64,104 @@ public class Usuario implements UserDetails {
         return List.of(new SimpleGrantedAuthority("ROLE_" + perfil.name()));
     }
 
-    @Override public String getPassword() { return senha; }
-    @Override public String getUsername() { return login; }
-    @Override public boolean isAccountNonExpired() { return true; }
-    @Override public boolean isAccountNonLocked() { return ativo; }
-    @Override public boolean isCredentialsNonExpired() { return true; }
-    @Override public boolean isEnabled() { return ativo; }
+    @Override
+    public String getPassword() {
+        return senha;
+    }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    @Override
+    public String getUsername() {
+        return login;
+    }
 
-    public String getLogin() { return login; }
-    public void setLogin(String login) { this.login = login; }
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
 
-    public String getSenha() { return senha; }
-    public void setSenha(String senha) { this.senha = senha; }
+    @Override
+    public boolean isAccountNonLocked() {
+        return ativo;
+    }
 
-    public Perfil getPerfil() { return perfil; }
-    public void setPerfil(Perfil perfil) { this.perfil = perfil; }
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
 
-    public Funcionario getFuncionario() { return funcionario; }
-    public void setFuncionario(Funcionario funcionario) { this.funcionario = funcionario; }
+    @Override
+    public boolean isEnabled() {
+        return ativo;
+    }
 
-    public boolean isAtivo() { return ativo; }
-    public void setAtivo(boolean ativo) { this.ativo = ativo; }
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getLogin() {
+        return login;
+    }
+
+    public void setLogin(String login) {
+        this.login = login;
+    }
+
+    public String getSenha() {
+        return senha;
+    }
+
+    public void setSenha(String senha) {
+        this.senha = senha;
+    }
+
+    public Perfil getPerfil() {
+        return perfil;
+    }
+
+    public void setPerfil(Perfil perfil) {
+        this.perfil = perfil;
+    }
+
+    public Funcionario getFuncionario() {
+        return funcionario;
+    }
+
+    public void setFuncionario(Funcionario funcionario) {
+        this.funcionario = funcionario;
+    }
+
+    public boolean isSenhaProvisoria() {
+        return senhaProvisoria;
+    }
+
+    public void setSenhaProvisoria(boolean senhaProvisoria) {
+        this.senhaProvisoria = senhaProvisoria;
+    }
+
+    public Instant getSenhaAlteradaEm() {
+        return senhaAlteradaEm;
+    }
+
+    public void setSenhaAlteradaEm(Instant senhaAlteradaEm) {
+        this.senhaAlteradaEm = senhaAlteradaEm;
+    }
+
+    /** Grava o hash da senha e marca quando mudou, o que derruba os tokens anteriores. */
+    public void definirSenha(String hash, boolean provisoria, Instant quando) {
+        this.senha = hash;
+        this.senhaProvisoria = provisoria;
+        this.senhaAlteradaEm = quando;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
+    }
 }

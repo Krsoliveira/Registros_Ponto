@@ -51,7 +51,9 @@ public class DataInitializer implements CommandLineRunner {
     private void criarAdmin() {
         Usuario admin = new Usuario();
         admin.setLogin(LOGIN_ADMIN);
+        // Senha vinda do ambiente (ou gerada): provisória, o admin a troca no primeiro acesso.
         admin.setSenha(passwordEncoder.encode(resolverSenhaInicial()));
+        admin.setSenhaProvisoria(true);
         admin.setPerfil(Usuario.Perfil.ADMIN);
         usuarioRepositorio.save(admin);
         LOG.info("Usuário '{}' criado.", LOGIN_ADMIN);

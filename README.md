@@ -63,7 +63,7 @@ Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.exa
 
 - **`./mvnw spring-boot:run` (perfil `dev`):** PostgreSQL pelo Docker Compose; sem as variáveis, a aplicação gera uma chave JWT efêmera e uma senha aleatória para o `admin`, exibida **uma vez** no log de inicialização.
 - **Produção (`java -jar` sem perfil, ou qualquer perfil que não seja `dev`):** não existe perfil padrão. Sem `JWT_SECRET`, `ADMIN_SENHA_INICIAL` (no primeiro uso) e `DB_URL`/`DB_USER`/`DB_PASSWORD`, a aplicação não sobe; nenhum atalho de desenvolvimento vale.
-- Funcionários cadastrados recebem como senha inicial a própria matrícula (ver pendência de segurança no roadmap).
+- **Senha inicial:** sem senha informada, o cadastro gera uma provisória aleatória (12 caracteres), mostrada ao RH **uma única vez**; o funcionário a troca no primeiro acesso (a API recusa tudo até a troca). Redefinição pelo RH também gera senha provisória e derruba os tokens da conta. Política da senha: mínimo de 10 caracteres, máximo de 72 bytes, diferente do login e da matrícula, fora de uma lista de senhas comuns; sem regras de composição.
 
 ### Testes
 

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6366f1">
+    <title>Registro de Ponto — Trocar senha</title>
+    <link rel="icon" href="/favicon.ico">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-page">
+    <div class="bg-shapes">
+        <div class="shape s1"></div>
+        <div class="shape s2"></div>
+        <div class="shape s3"></div>
+    </div>
+
+    <div class="login-card glass">
+        <div class="login-header">
+            <div class="login-icon">🔑</div>
+            <h1>Crie sua <span class="accent">senha</span></h1>
+            <p class="login-subtitle">A senha que você recebeu é provisória. Escolha uma nova para continuar.</p>
+        </div>
+
+        <form id="trocaForm">
+            <div class="field-group">
+                <label for="senhaAtual">Senha atual (a provisória)</label>
+                <input type="password" id="senhaAtual" autocomplete="current-password" required>
+            </div>
+            <div class="field-group">
+                <label for="novaSenha">Nova senha</label>
+                <input type="password" id="novaSenha" autocomplete="new-password" minlength="10" required>
+            </div>
+            <div class="field-group">
+                <label for="confirmacao">Repita a nova senha</label>
+                <input type="password" id="confirmacao" autocomplete="new-password" minlength="10" required>
+            </div>
+            <div id="trocaMsg" class="msg-error" style="display:none;" role="alert"></div>
+            <button type="submit" class="btn-full" id="trocaBtn">Salvar nova senha</button>
+        </form>
+
+        <p class="login-hint">
+            Use ao menos 10 caracteres. Uma frase longa é melhor que uma senha curta e cheia de símbolos.
+            Não use a matrícula nem senhas comuns como 1234567890.
+        </p>
+        <p class="login-hint"><a href="#" id="sair">Sair</a></p>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/trocar-senha.js"></script>
+</body>
+</html>

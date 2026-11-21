@@ -564,15 +564,39 @@
                 </div>
                 <div class="field-group">
                   <label
-                    >Senha Inicial <small>(padrão: matrícula)</small></label
+                    >Senha provisória
+                    <small>(opcional — em branco, o sistema gera)</small></label
                   >
                   <input
                     type="password"
                     id="c-senha"
-                    placeholder="Deixe em branco para usar matrícula"
+                    autocomplete="new-password"
+                    placeholder="Deixe em branco para gerar uma senha aleatória"
                   />
                 </div>
                 <div id="cadastroMsg" class="ponto-msg"></div>
+                <div
+                  id="senhaGeradaBox"
+                  class="ponto-msg success"
+                  style="display: none"
+                  role="status"
+                >
+                  <strong>Senha provisória de <span id="senhaGeradaQuem"></span>:</strong>
+                  <code id="senhaGeradaValor" style="font-size: 1.1rem"></code>
+                  <div>
+                    <button type="button" class="btn-sm" id="btnCopiarSenha">
+                      <i class="bi bi-clipboard"></i> Copiar
+                    </button>
+                    <button type="button" class="btn-sm" id="btnOcultarSenha">
+                      Ocultar
+                    </button>
+                  </div>
+                  <small
+                    >Aparece só agora e não pode ser consultada depois. Entregue
+                    ao funcionário: ele cria a própria senha no primeiro
+                    acesso.</small
+                  >
+                </div>
                 <button type="submit" class="btn-full">
                   Cadastrar Funcionário
                 </button>

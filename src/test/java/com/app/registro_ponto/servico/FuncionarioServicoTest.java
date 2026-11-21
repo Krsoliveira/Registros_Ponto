@@ -18,6 +18,7 @@ import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import java.time.Clock;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -59,7 +60,9 @@ class FuncionarioServicoTest {
                         usuarios,
                         codificador,
                         permissoes,
-                        estabelecimentos);
+                        estabelecimentos,
+                        new GeradorDeSenhaProvisoria(),
+                        Clock.systemUTC());
         alvo = funcionario(ID_ALVO, "Alvo");
         when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));
         when(funcionarios.save(any(Funcionario.class))).thenAnswer(i -> i.getArgument(0));

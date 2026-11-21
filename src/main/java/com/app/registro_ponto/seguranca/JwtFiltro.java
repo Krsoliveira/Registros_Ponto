@@ -1,5 +1,6 @@
 package com.app.registro_ponto.seguranca;
 
+import com.app.registro_ponto.modelo.Usuario;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -51,6 +52,10 @@ public class JwtFiltro extends OncePerRequestFilter {
                     && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                 if (jwtUtil.isTokenValid(token, userDetails) && contaDisponivel(userDetails)) {
+                    if (exigeTrocaDeSenha(userDetails, request)) {
+                        responderTrocaDeSenhaObrigatoria(response);
+                        return;
+                    }
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails, null, userDetails.getAuthorities());
@@ -66,6 +71,30 @@ public class JwtFiltro extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Com senha provisória a API só aceita a troca da senha (e o login). O front leva o usuário à
+     * tela de troca, mas a trava é aqui: o front nunca é a única barreira.
+     */
+    private static boolean exigeTrocaDeSenha(UserDetails userDetails, HttpServletRequest request) {
+        if (!(userDetails instanceof Usuario usuario) || !usuario.isSenhaProvisoria()) {
+            return false;
+        }
+        String caminho = request.getRequestURI();
+        return caminho.startsWith("/api/")
+                && !caminho.equals("/api/auth/trocar-senha")
+                && !caminho.equals("/api/auth/login");
+    }
+
+    private static void responderTrocaDeSenhaObrigatoria(HttpServletResponse response)
+            throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter()
+                .write(
+                        "{\"codigo\":\"SENHA_PROVISORIA\","
+                                + "\"mensagem\":\"Troque a senha provisória para continuar.\"}");
     }
 
     /** Token assinado e dentro do prazo não basta: a conta precisa estar ativa agora. */

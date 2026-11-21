@@ -2,9 +2,12 @@ package com.app.registro_ponto.controlador;
 
 import com.app.registro_ponto.dto.LoginRequestDTO;
 import com.app.registro_ponto.dto.LoginResponseDTO;
+import com.app.registro_ponto.dto.TrocaDeSenhaDTO;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.seguranca.ControleDeTentativas;
 import com.app.registro_ponto.seguranca.JwtUtil;
+import com.app.registro_ponto.servico.ContaServico;
+import com.app.registro_ponto.servico.SenhaAtualIncorretaException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +15,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,11 +25,14 @@ public class AuthControlador {
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
     private final ControleDeTentativas tentativas;
+    private final ContaServico conta;
 
     public AuthControlador(
             AuthenticationManager authenticationManager,
             JwtUtil jwtUtil,
-            ControleDeTentativas tentativas) {
+            ControleDeTentativas tentativas,
+            ContaServico conta) {
+        this.conta = conta;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.tentativas = tentativas;
@@ -46,29 +53,57 @@ public class AuthControlador {
                             new UsernamePasswordAuthenticationToken(
                                     request.getLogin(), request.getSenha()));
             tentativas.registrarSucesso(request.getLogin(), ip);
-            Usuario usuario = (Usuario) auth.getPrincipal();
-            String token = jwtUtil.generateToken(usuario);
-
-            LoginResponseDTO response = new LoginResponseDTO();
-            response.setToken(token);
-            response.setLogin(usuario.getLogin());
-            response.setPerfil(usuario.getPerfil().name());
-
-            if (usuario.getFuncionario() != null) {
-                response.setFuncionarioId(usuario.getFuncionario().getId());
-                response.setNomeFuncionario(usuario.getFuncionario().getNome());
-                response.setMatricula(usuario.getFuncionario().getMatricula());
-            } else {
-                response.setNomeFuncionario(usuario.getLogin());
-            }
-
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(respostaDeLogin((Usuario) auth.getPrincipal()));
         } catch (AuthenticationException e) {
             tentativas.registrarFalha(request.getLogin(), ip);
             // Senha errada, usuário inexistente, conta desativada ou bloqueada: a mesma resposta,
             // para não revelar se a conta existe nem em que estado está.
             return ResponseEntity.status(401).body("Login ou senha incorretos.");
         }
+    }
+
+    /**
+     * Troca a senha de quem está logado (inclusive com senha provisória, a única chamada que ela
+     * permite). A senha atual errada conta no limite de tentativas, como no login. Devolve um token
+     * novo: os anteriores deixam de valer com a troca.
+     */
+    @PostMapping("/trocar-senha")
+    public ResponseEntity<?> trocarSenha(
+            @AuthenticationPrincipal Usuario logado,
+            @RequestBody TrocaDeSenhaDTO dto,
+            HttpServletRequest requisicao) {
+        String ip = requisicao.getRemoteAddr();
+        Duration espera = tentativas.bloqueadoPor(logado.getLogin(), ip);
+        if (!espera.isZero()) {
+            return respostaDeBloqueio(espera);
+        }
+        try {
+            Usuario atualizado =
+                    conta.trocarSenha(logado.getLogin(), dto.getSenhaAtual(), dto.getNovaSenha());
+            tentativas.registrarSucesso(logado.getLogin(), ip);
+            return ResponseEntity.ok(respostaDeLogin(atualizado));
+        } catch (SenhaAtualIncorretaException e) {
+            tentativas.registrarFalha(logado.getLogin(), ip);
+            // 400 e não 401: o front trata 401 como sessão expirada e deslogaria quem só errou a
+            // senha.
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    private LoginResponseDTO respostaDeLogin(Usuario usuario) {
+        LoginResponseDTO response = new LoginResponseDTO();
+        response.setToken(jwtUtil.generateToken(usuario));
+        response.setLogin(usuario.getLogin());
+        response.setPerfil(usuario.getPerfil().name());
+        response.setPrecisaTrocarSenha(usuario.isSenhaProvisoria());
+        if (usuario.getFuncionario() != null) {
+            response.setFuncionarioId(usuario.getFuncionario().getId());
+            response.setNomeFuncionario(usuario.getFuncionario().getNome());
+            response.setMatricula(usuario.getFuncionario().getMatricula());
+        } else {
+            response.setNomeFuncionario(usuario.getLogin());
+        }
+        return response;
     }
 
     /** Mesma resposta para conta existente ou não: o limite não revela quem tem conta. */
