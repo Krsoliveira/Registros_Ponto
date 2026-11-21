@@ -55,7 +55,7 @@ public class EstabelecimentoControlador {
 
     /** Confere a cadeia de marcações e aponta a primeira divergência (NSR, hash e contador). */
     @GetMapping("/{id}/verificacao-da-cadeia")
-    @PreAuthorize("@permissaoServico.ehAdmin()")
+    @PreAuthorize("@permissaoServico.ehAdmin() or hasAuthority('ROLE_AUDITOR')")
     public ResponseEntity<VerificacaoCadeiaDTO> verificarCadeia(@PathVariable Long id) {
         return ResponseEntity.ok(verificacao.verificar(id));
     }

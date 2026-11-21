@@ -98,8 +98,12 @@ public class RegistroPontoControlador {
         }
 
         double saldo = bancoHorasServico.getSaldoAtual(matriculaAlvo);
+        // Só o próprio funcionário e o auditor veem a coordenada: o administrador, nas marcações de
+        // outra pessoa, recebe o resumo sem ela.
+        boolean ocultarLocalizacao = !matriculaAlvo.equals(resolverMatricula(usuario));
         return ResponseEntity.ok(
-                registroPontoServico.gerarResumo(matriculaAlvo, inicio, fim, saldo));
+                registroPontoServico.gerarResumo(
+                        matriculaAlvo, inicio, fim, saldo, ocultarLocalizacao));
     }
 
     private String resolverMatricula(Usuario usuario) {

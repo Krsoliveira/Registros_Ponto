@@ -301,7 +301,7 @@ function renderUltimosRegistros(lista) {
             <td><strong>${escapeHtml(r.nomeFuncionario)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(r.matricula)}</small></td>
             <td><span class="badge ${tipoColors[r.tipo] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
             <td>${escapeHtml(r.horario)}</td>
-            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude)}</td>
+            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
     .join('');
@@ -407,7 +407,7 @@ function renderHistorico(lista) {
         <tr>
             <td><strong>${escapeHtml(r.data)}</strong> ${escapeHtml(r.hora)}</td>
             <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
-            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude)}</td>
+            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
     .join('');
@@ -415,8 +415,10 @@ function renderHistorico(lista) {
 
 // Local da marcação: o nome digitado e, para conferência posterior, a coordenada com link para o mapa.
 // Os números são validados antes de entrar na URL; o nome sempre passa por escapeHtml (é texto livre do usuário).
-function celulaDeLocal(nomeLocal, latitude, longitude) {
+function celulaDeLocal(nomeLocal, latitude, longitude, restrita) {
   const nome = escapeHtml(nomeLocal) || '--';
+  // O administrador não vê a coordenada de outros: é do funcionário e do auditor.
+  if (restrita) return `${nome}<br><small>localização restrita à auditoria</small>`;
   const lat = Number(latitude);
   const lon = Number(longitude);
   const temCoordenadas =
@@ -1472,7 +1474,7 @@ async function buscarRelatorio() {
                 <td>${relatorioEscapeHtml(r.data)}</td>
                 <td>${relatorioEscapeHtml(r.hora)}</td>
                 <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span></td>
-                <td style="color:var(--text-muted)">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude)}</td>
+                <td style="color:var(--text-muted)">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
             </tr>`
       )
       .join('');

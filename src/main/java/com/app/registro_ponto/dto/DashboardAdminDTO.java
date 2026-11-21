@@ -88,6 +88,15 @@ public class DashboardAdminDTO {
         private String nomeLocal;
         private Double latitude;
         private Double longitude;
+        private boolean localizacaoRestrita;
+
+        public boolean isLocalizacaoRestrita() {
+            return localizacaoRestrita;
+        }
+
+        public void setLocalizacaoRestrita(boolean localizacaoRestrita) {
+            this.localizacaoRestrita = localizacaoRestrita;
+        }
 
         public Double getLatitude() {
             return latitude;

@@ -40,15 +40,59 @@ class LocalizacaoDaMarcacaoApiTest extends IntegracaoBase {
     }
 
     @Test
-    @DisplayName("o administrador vê a coordenada nos últimos registros do painel")
-    void adminVeNosUltimosRegistros() throws Exception {
+    @DisplayName("o administrador NÃO vê a coordenada nos últimos registros: ela é da auditoria")
+    void adminNaoVeNosUltimosRegistros() throws Exception {
         Usuario u = criarUsuario(Perfil.FUNCIONARIO);
         marcarComLocalizacao(u);
 
         String painel =
                 texto(consultar(entrar(criarUsuario(Perfil.ADMIN)), "/api/dashboard/admin"));
 
-        assertThat(painel).contains("\"latitude\":-23.55052").contains("\"longitude\":-46.63331");
+        assertThat(painel).doesNotContain("-23.55052").doesNotContain("-46.63331");
+        assertThat(painel).contains("\"localizacaoRestrita\":true");
+    }
+
+    @Test
+    @DisplayName("o administrador também não vê a coordenada no relatório de outro funcionário")
+    void adminNaoVeNoRelatorioDeOutro() throws Exception {
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO);
+        marcarComLocalizacao(u);
+        String admin = entrar(criarUsuario(Perfil.ADMIN));
+
+        String resumo =
+                texto(consultar(admin, "/api/ponto/resumo?filtro=month&matricula=" + u.getLogin()));
+
+        assertThat(resumo)
+                .contains("Matriz")
+                .doesNotContain("-23.55052")
+                .doesNotContain("-46.63331");
+        assertThat(resumo).contains("\"localizacaoRestrita\":true");
+    }
+
+    @Test
+    @DisplayName("o funcionário continua vendo a coordenada no próprio relatório")
+    void funcionarioVeNoProprioRelatorio() throws Exception {
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO);
+        marcarComLocalizacao(u);
+
+        String resumo = texto(consultar(entrar(u), "/api/ponto/resumo?filtro=month"));
+
+        assertThat(resumo).contains("-23.55052").contains("\"localizacaoRestrita\":false");
+    }
+
+    @Test
+    @DisplayName("o administrador, nas próprias marcações, vê a própria coordenada")
+    void adminVeAPropria() throws Exception {
+        Usuario admin = criarUsuario(Perfil.ADMIN);
+        marcarComLocalizacao(admin);
+
+        String resumo =
+                texto(
+                        consultar(
+                                entrar(admin),
+                                "/api/ponto/resumo?filtro=month&matricula=" + admin.getLogin()));
+
+        assertThat(resumo).contains("-23.55052");
     }
 
     @Test

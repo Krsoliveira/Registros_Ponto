@@ -21,6 +21,12 @@ public class RegistroPontoDTO {
 
     private String instanteGravacao;
 
+    /**
+     * Verdadeiro quando a coordenada existe mas quem consulta não pode vê-la (só o próprio
+     * funcionário e o auditor veem). Não diz se havia coordenada.
+     */
+    private boolean localizacaoRestrita;
+
     public RegistroPontoDTO() {}
 
     public RegistroPontoDTO(
@@ -40,6 +46,14 @@ public class RegistroPontoDTO {
         this.nomeLocal = nomeLocal;
         this.latitude = latitude;
         this.longitude = longitude;
+    }
+
+    public boolean isLocalizacaoRestrita() {
+        return localizacaoRestrita;
+    }
+
+    public void setLocalizacaoRestrita(boolean localizacaoRestrita) {
+        this.localizacaoRestrita = localizacaoRestrita;
     }
 
     public Long getNsr() {
