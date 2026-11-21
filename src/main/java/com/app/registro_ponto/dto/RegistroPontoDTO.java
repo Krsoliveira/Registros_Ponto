@@ -10,10 +10,28 @@ public class RegistroPontoDTO {
     private Double latitude;
     private Double longitude;
 
+    /** NSR do estabelecimento; nulo nas marcações anteriores à T4. */
+    private Long nsr;
+
+    /**
+     * Instantes com o fuso da marcação (ISO-8601 com deslocamento, ex.:
+     * 2026-11-21T09:30:15.123456-03:00).
+     */
+    private String instanteMarcacao;
+
+    private String instanteGravacao;
+
     public RegistroPontoDTO() {}
 
-    public RegistroPontoDTO(Long id, String data, String hora, String tipoMarcacao,
-                             String tipoLabel, String nomeLocal, Double latitude, Double longitude) {
+    public RegistroPontoDTO(
+            Long id,
+            String data,
+            String hora,
+            String tipoMarcacao,
+            String tipoLabel,
+            String nomeLocal,
+            Double latitude,
+            Double longitude) {
         this.id = id;
         this.data = data;
         this.hora = hora;
@@ -24,27 +42,91 @@ public class RegistroPontoDTO {
         this.longitude = longitude;
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getNsr() {
+        return nsr;
+    }
 
-    public String getData() { return data; }
-    public void setData(String data) { this.data = data; }
+    public void setNsr(Long nsr) {
+        this.nsr = nsr;
+    }
 
-    public String getHora() { return hora; }
-    public void setHora(String hora) { this.hora = hora; }
+    public String getInstanteMarcacao() {
+        return instanteMarcacao;
+    }
 
-    public String getTipoMarcacao() { return tipoMarcacao; }
-    public void setTipoMarcacao(String tipoMarcacao) { this.tipoMarcacao = tipoMarcacao; }
+    public void setInstanteMarcacao(String instanteMarcacao) {
+        this.instanteMarcacao = instanteMarcacao;
+    }
 
-    public String getTipoLabel() { return tipoLabel; }
-    public void setTipoLabel(String tipoLabel) { this.tipoLabel = tipoLabel; }
+    public String getInstanteGravacao() {
+        return instanteGravacao;
+    }
 
-    public String getNomeLocal() { return nomeLocal; }
-    public void setNomeLocal(String nomeLocal) { this.nomeLocal = nomeLocal; }
+    public void setInstanteGravacao(String instanteGravacao) {
+        this.instanteGravacao = instanteGravacao;
+    }
 
-    public Double getLatitude() { return latitude; }
-    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public Long getId() {
+        return id;
+    }
 
-    public Double getLongitude() { return longitude; }
-    public void setLongitude(Double longitude) { this.longitude = longitude; }
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getData() {
+        return data;
+    }
+
+    public void setData(String data) {
+        this.data = data;
+    }
+
+    public String getHora() {
+        return hora;
+    }
+
+    public void setHora(String hora) {
+        this.hora = hora;
+    }
+
+    public String getTipoMarcacao() {
+        return tipoMarcacao;
+    }
+
+    public void setTipoMarcacao(String tipoMarcacao) {
+        this.tipoMarcacao = tipoMarcacao;
+    }
+
+    public String getTipoLabel() {
+        return tipoLabel;
+    }
+
+    public void setTipoLabel(String tipoLabel) {
+        this.tipoLabel = tipoLabel;
+    }
+
+    public String getNomeLocal() {
+        return nomeLocal;
+    }
+
+    public void setNomeLocal(String nomeLocal) {
+        this.nomeLocal = nomeLocal;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
+    }
 }

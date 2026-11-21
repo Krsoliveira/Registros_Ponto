@@ -1,7 +1,9 @@
 package com.app.registro_ponto.controlador;
 
 import com.app.registro_ponto.dto.EstabelecimentoDTO;
+import com.app.registro_ponto.dto.VerificacaoCadeiaDTO;
 import com.app.registro_ponto.servico.EstabelecimentoServico;
+import com.app.registro_ponto.servico.VerificacaoCadeiaServico;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,9 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class EstabelecimentoControlador {
 
     private final EstabelecimentoServico servico;
+    private final VerificacaoCadeiaServico verificacao;
 
-    public EstabelecimentoControlador(EstabelecimentoServico servico) {
+    public EstabelecimentoControlador(
+            EstabelecimentoServico servico, VerificacaoCadeiaServico verificacao) {
         this.servico = servico;
+        this.verificacao = verificacao;
     }
 
     @PostMapping
@@ -38,6 +43,13 @@ public class EstabelecimentoControlador {
             @RequestParam(defaultValue = "" + EstabelecimentoServico.TAMANHO_PADRAO_DA_PAGINA)
                     int tamanho) {
         return ResponseEntity.ok(servico.listar(pagina, tamanho));
+    }
+
+    /** Confere a cadeia de marcações e aponta a primeira divergência (NSR, hash e contador). */
+    @GetMapping("/{id}/verificacao-da-cadeia")
+    @PreAuthorize("@permissaoServico.ehAdmin()")
+    public ResponseEntity<VerificacaoCadeiaDTO> verificarCadeia(@PathVariable Long id) {
+        return ResponseEntity.ok(verificacao.verificar(id));
     }
 
     @PutMapping("/{id}")

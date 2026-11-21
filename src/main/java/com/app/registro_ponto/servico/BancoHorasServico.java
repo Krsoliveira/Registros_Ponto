@@ -27,16 +27,19 @@ public class BancoHorasServico {
     private final RegistroPontoRepositorio registroPontoRepositorio;
     private final CompensacaoRepositorio compensacaoRepositorio;
     private final RegistroPontoServico registroPontoServico;
+    private final Clock relogio;
 
     public BancoHorasServico(
             FuncionarioRepositorio funcionarioRepositorio,
             RegistroPontoRepositorio registroPontoRepositorio,
             CompensacaoRepositorio compensacaoRepositorio,
-            RegistroPontoServico registroPontoServico) {
+            RegistroPontoServico registroPontoServico,
+            Clock relogio) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.registroPontoRepositorio = registroPontoRepositorio;
         this.compensacaoRepositorio = compensacaoRepositorio;
         this.registroPontoServico = registroPontoServico;
+        this.relogio = relogio;
     }
 
     @Transactional(readOnly = true)
@@ -47,7 +50,7 @@ public class BancoHorasServico {
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
 
-        LocalDateTime fim = LocalDateTime.now();
+        LocalDateTime fim = LocalDateTime.now(relogio);
 
         // Busca o primeiro registro de ponto do funcionário (qualquer data)
         List<RegistroPonto> todosRegistros =

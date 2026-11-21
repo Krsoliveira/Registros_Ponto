@@ -12,14 +12,20 @@ import static org.mockito.Mockito.when;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
 import com.app.registro_ponto.dto.ResumoDTO;
 import com.app.registro_ponto.dto.TiposDisponiveisDTO;
+import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
+import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
+import jakarta.persistence.EntityManager;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,15 +43,32 @@ class RegistroPontoServicoTest {
     private FuncionarioRepositorio funcionarios;
     private RegistroPontoRepositorio registros;
     private RegistroPontoServico servico;
+    private EstabelecimentoRepositorio estabelecimentos;
     private Funcionario funcionario;
 
     @BeforeEach
     void preparar() {
         funcionarios = mock(FuncionarioRepositorio.class);
         registros = mock(RegistroPontoRepositorio.class);
-        servico = new RegistroPontoServico(funcionarios, registros);
+        estabelecimentos = mock(EstabelecimentoRepositorio.class);
+        Clock relogio =
+                Clock.fixed(Instant.parse("2026-03-02T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+        servico =
+                new RegistroPontoServico(
+                        funcionarios,
+                        registros,
+                        estabelecimentos,
+                        relogio,
+                        mock(EntityManager.class));
         funcionario = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         funcionario.setId(ID);
+        funcionario.setCpf("52998224725");
+        Estabelecimento estabelecimento = new Estabelecimento();
+        estabelecimento.setId(7L);
+        estabelecimento.setDocumento("11222333000181");
+        estabelecimento.setFuso("America/Sao_Paulo");
+        funcionario.setEstabelecimento(estabelecimento);
+        when(estabelecimentos.findByIdParaMarcar(7L)).thenReturn(Optional.of(estabelecimento));
         when(funcionarios.findByMatricula(MATRICULA)).thenReturn(Optional.of(funcionario));
         when(funcionarios.findByMatriculaParaMarcar(MATRICULA))
                 .thenReturn(Optional.of(funcionario));

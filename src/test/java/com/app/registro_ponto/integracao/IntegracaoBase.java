@@ -5,9 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
+import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
+import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import jakarta.servlet.Filter;
@@ -39,6 +41,7 @@ abstract class IntegracaoBase {
     protected static final String SENHA = "Senha-de-teste-1";
     private static final Pattern TOKEN = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"");
     private static final AtomicInteger SEQUENCIA = new AtomicInteger();
+    private static Long estabelecimentoPadraoId;
 
     @Autowired private WebApplicationContext contexto;
 
@@ -49,6 +52,7 @@ abstract class IntegracaoBase {
     @Autowired private PasswordEncoder codificador;
     @Autowired protected UsuarioRepositorio usuarios;
     @Autowired protected FuncionarioRepositorio funcionarios;
+    @Autowired protected EstabelecimentoRepositorio estabelecimentos;
 
     protected MockMvc mvc;
 
@@ -59,10 +63,28 @@ abstract class IntegracaoBase {
 
     /** Cria funcionário e usuário com matrícula própria, para nenhum teste depender de outro. */
     protected Usuario criarUsuario(Perfil perfil) {
+        return criarUsuarioCom(perfil, CpfsDeTeste.proximo(), estabelecimentoPadrao());
+    }
+
+    protected Usuario criarUsuario(Perfil perfil, Estabelecimento estabelecimento) {
+        return criarUsuarioCom(perfil, CpfsDeTeste.proximo(), estabelecimento);
+    }
+
+    /** Funcionário como os anteriores à T3: sem CPF e sem estabelecimento, que ainda não marca. */
+    protected Usuario criarUsuarioSemCpf(Perfil perfil) {
+        return criarUsuarioCom(perfil, null, null);
+    }
+
+    protected Usuario criarUsuarioSemEstabelecimento(Perfil perfil) {
+        return criarUsuarioCom(perfil, CpfsDeTeste.proximo(), null);
+    }
+
+    private Usuario criarUsuarioCom(Perfil perfil, String cpf, Estabelecimento estabelecimento) {
         String matricula = "IT" + SEQUENCIA.incrementAndGet();
-        Funcionario f =
-                funcionarios.save(
-                        new Funcionario(matricula, "Teste " + matricula, "Comercial", 40));
+        Funcionario novo = new Funcionario(matricula, "Teste " + matricula, "Comercial", 40);
+        novo.setCpf(cpf);
+        novo.setEstabelecimento(estabelecimento);
+        Funcionario f = funcionarios.save(novo);
         Usuario u = new Usuario();
         u.setLogin(matricula);
         u.setSenha(codificador.encode(SENHA));
@@ -70,6 +92,23 @@ abstract class IntegracaoBase {
         u.setFuncionario(f);
         u.setAtivo(true);
         return usuarios.save(u);
+    }
+
+    /** Estabelecimento novo, com NSR zerado, para o teste controlar a sequência. */
+    protected Estabelecimento criarEstabelecimento() {
+        Estabelecimento e = new Estabelecimento();
+        e.setNome("Estabelecimento de teste");
+        e.setDocumento(CnpjsDeTeste.proximo());
+        e.setFuso("America/Sao_Paulo");
+        return estabelecimentos.save(e);
+    }
+
+    /** Um estabelecimento compartilhado pelos testes que só precisam de um funcionário completo. */
+    protected synchronized Estabelecimento estabelecimentoPadrao() {
+        if (estabelecimentoPadraoId == null) {
+            estabelecimentoPadraoId = criarEstabelecimento().getId();
+        }
+        return estabelecimentos.findById(estabelecimentoPadraoId).orElseThrow();
     }
 
     protected String entrar(Usuario usuario) throws Exception {

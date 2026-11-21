@@ -5,6 +5,9 @@ import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.dto.EstabelecimentoDTO;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
+import java.time.Clock;
+import java.time.DateTimeException;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.PageRequest;
@@ -20,9 +23,11 @@ public class EstabelecimentoServico {
     private static final int TAMANHO_MAXIMO_DO_ENDERECO = 255;
 
     private final EstabelecimentoRepositorio estabelecimentos;
+    private final Clock relogio;
 
-    public EstabelecimentoServico(EstabelecimentoRepositorio estabelecimentos) {
+    public EstabelecimentoServico(EstabelecimentoRepositorio estabelecimentos, Clock relogio) {
         this.estabelecimentos = estabelecimentos;
+        this.relogio = relogio;
     }
 
     @Transactional
@@ -36,6 +41,7 @@ public class EstabelecimentoServico {
         e.setNome(nome);
         e.setDocumento(documento);
         e.setEndereco(enderecoValido(dto.getEndereco()));
+        e.setFuso(fusoValido(dto.getFuso()));
         return EstabelecimentoDTO.de(estabelecimentos.save(e));
     }
 
@@ -60,6 +66,9 @@ public class EstabelecimentoServico {
         if (dto.getEndereco() != null) {
             e.setEndereco(enderecoValido(dto.getEndereco()));
         }
+        if (dto.getFuso() != null) {
+            e.setFuso(fusoValido(dto.getFuso()));
+        }
         if (dto.getAtivo() != null) {
             e.setAtivo(dto.getAtivo());
         }
@@ -74,6 +83,26 @@ public class EstabelecimentoServico {
                 .stream()
                 .map(EstabelecimentoDTO::de)
                 .toList();
+    }
+
+    /**
+     * Nesta versão o estabelecimento só aceita a zona de negócio da aplicação: gravar outra zona
+     * deixaria a hora local da marcação e o "hoje" do banco de horas em zonas diferentes.
+     */
+    private String fusoValido(String informado) {
+        String zonaDeNegocio = relogio.getZone().getId();
+        if (informado == null || informado.isBlank()) {
+            return zonaDeNegocio;
+        }
+        try {
+            if (ZoneId.of(informado.trim()).equals(relogio.getZone())) {
+                return zonaDeNegocio;
+            }
+        } catch (DateTimeException e) {
+            throw new IllegalArgumentException("Fuso inválido.");
+        }
+        throw new IllegalArgumentException(
+                "Nesta versão o fuso do estabelecimento precisa ser " + zonaDeNegocio + ".");
     }
 
     private static String nomeValido(String nome) {

@@ -1,14 +1,18 @@
 package com.app.registro_ponto.servico;
 
+import com.app.registro_ponto.dominio.HashMarcacao;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.dto.ResumoDTO;
 import com.app.registro_ponto.dto.TiposDisponiveisDTO;
+import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
+import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
+import jakarta.persistence.EntityManager;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -27,12 +31,21 @@ public class RegistroPontoServico {
 
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final RegistroPontoRepositorio registroPontoRepositorio;
+    private final EstabelecimentoRepositorio estabelecimentoRepositorio;
+    private final Clock relogio;
+    private final EntityManager entityManager;
 
     public RegistroPontoServico(
             FuncionarioRepositorio funcionarioRepositorio,
-            RegistroPontoRepositorio registroPontoRepositorio) {
+            RegistroPontoRepositorio registroPontoRepositorio,
+            EstabelecimentoRepositorio estabelecimentoRepositorio,
+            Clock relogio,
+            EntityManager entityManager) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.registroPontoRepositorio = registroPontoRepositorio;
+        this.estabelecimentoRepositorio = estabelecimentoRepositorio;
+        this.relogio = relogio;
+        this.entityManager = entityManager;
     }
 
     // ── TIPOS DISPONÍVEIS ──────────────────────────────────────
@@ -119,6 +132,7 @@ public class RegistroPontoServico {
     @Transactional
     public String baterPonto(String matricula, BaterPontoRequestDTO req) {
         Funcionario f = buscarFuncionarioBloqueado(matricula);
+        exigirCadastroCompleto(f);
         TiposDisponiveisDTO disponiveis = getTiposDisponiveis(matricula);
 
         TipoMarcacao tipo;
@@ -136,15 +150,11 @@ public class RegistroPontoServico {
                     "Marcação '" + tipo.getLabel() + "' não permitida neste momento.");
         }
 
-        RegistroPonto registro =
-                new RegistroPonto(
-                        f,
-                        LocalDateTime.now(),
-                        tipo,
-                        req.getNomeLocal(),
-                        req.getLatitude(),
-                        req.getLongitude());
+        Instant instanteMarcacao = HashMarcacao.emMicrossegundos(relogio.instant());
+        Estabelecimento estabelecimento = bloquearEstabelecimento(f);
+        RegistroPonto registro = montarRegistro(f, estabelecimento, tipo, req, instanteMarcacao);
         registroPontoRepositorio.save(registro);
+        estabelecimento.avancarCadeia(registro.getNsr(), registro.getHash());
 
         return tipo.getLabel()
                 + " registrada para "
@@ -223,11 +233,90 @@ public class RegistroPontoServico {
     // ── HELPERS ────────────────────────────────────────────────
 
     private List<RegistroPonto> getMarcacoesHoje(Long funcionarioId) {
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
+        LocalDateTime inicioDia = LocalDate.now(relogio).atStartOfDay();
         LocalDateTime fimDia = inicioDia.plusDays(1);
         return registroPontoRepositorio
                 .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
                         funcionarioId, inicioDia, fimDia);
+    }
+
+    /**
+     * Marcar identifica o trabalhador (CPF) e o empregador (estabelecimento): sem isso não há
+     * registro válido.
+     */
+    private void exigirCadastroCompleto(Funcionario f) {
+        if (f.getCpf() == null) {
+            throw new IllegalArgumentException("Cadastro incompleto: o funcionário não tem CPF.");
+        }
+        if (f.getEstabelecimento() == null || !f.getEstabelecimento().isAtivo()) {
+            throw new IllegalArgumentException(
+                    "Cadastro incompleto: o funcionário não está vinculado a um estabelecimento ativo.");
+        }
+    }
+
+    /**
+     * Bloqueia o estabelecimento (depois do funcionário, sempre nessa ordem): é o que serializa o
+     * NSR.
+     */
+    private Estabelecimento bloquearEstabelecimento(Funcionario f) {
+        Estabelecimento estabelecimento =
+                estabelecimentoRepositorio
+                        .findByIdParaMarcar(f.getEstabelecimento().getId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException("Estabelecimento não encontrado."));
+        // O SELECT ... FOR UPDATE devolve a instância que a sessão já carregou (ao checar se o
+        // estabelecimento está ativo) SEM atualizar o estado com a linha bloqueada: o contador
+        // viria
+        // velho e duas marcações calculariam o mesmo NSR. Recarregar, já com a linha bloqueada,
+        // garante o contador e o último hash atuais.
+        entityManager.refresh(estabelecimento);
+        return estabelecimento;
+    }
+
+    private RegistroPonto montarRegistro(
+            Funcionario f,
+            Estabelecimento estabelecimento,
+            TipoMarcacao tipo,
+            BaterPontoRequestDTO req,
+            Instant instanteMarcacao) {
+        ZoneId zona = relogio.getZone();
+        int fusoMinutos = zona.getRules().getOffset(instanteMarcacao).getTotalSeconds() / 60;
+        long nsr = estabelecimento.getNsrAtual() + 1;
+        Instant instanteGravacao = HashMarcacao.emMicrossegundos(relogio.instant());
+        if (instanteGravacao.isBefore(instanteMarcacao)) {
+            instanteGravacao = instanteMarcacao;
+        }
+        String hashAnterior = estabelecimento.getUltimoHash();
+        String hash =
+                HashMarcacao.calcular(
+                        new HashMarcacao.Dados(
+                                nsr,
+                                f.getCpf(),
+                                instanteMarcacao,
+                                fusoMinutos,
+                                instanteGravacao,
+                                tipo.name(),
+                                estabelecimento.getDocumento(),
+                                hashAnterior));
+        RegistroPonto registro =
+                new RegistroPonto(
+                        f,
+                        LocalDateTime.ofInstant(instanteMarcacao, zona),
+                        tipo,
+                        req.getNomeLocal(),
+                        req.getLatitude(),
+                        req.getLongitude());
+        registro.setNsr(nsr);
+        registro.setEstabelecimento(estabelecimento);
+        registro.setCpf(f.getCpf());
+        registro.setInstanteMarcacao(instanteMarcacao);
+        registro.setInstanteGravacao(instanteGravacao);
+        registro.setFusoMinutos((short) fusoMinutos);
+        registro.setHash(hash);
+        registro.setHashAnterior(hashAnterior);
+        registro.setVersaoHash((short) HashMarcacao.VERSAO);
+        registro.setOrigem(RegistroPonto.Origem.NOVA);
+        return registro;
     }
 
     /** Segura a linha do funcionário até o fim da transação: uma marcação por vez. */
@@ -244,17 +333,28 @@ public class RegistroPontoServico {
     }
 
     public List<RegistroPontoDTO> toDTO(List<RegistroPonto> lista) {
-        return lista.stream()
-                .map(r ->
-                        new RegistroPontoDTO(
-                                r.getId(),
-                                r.getHoraMarcacao().format(FMT_DATA),
-                                r.getHoraMarcacao().format(FMT_HORA),
-                                r.getTipoMarcacao().name(),
-                                r.getTipoMarcacao().getLabel(),
-                                r.getNomeLocal(),
-                                r.getLatitude(),
-                                r.getLongitude()))
-                .collect(Collectors.toList());
+        return lista.stream().map(this::paraDTO).collect(Collectors.toList());
+    }
+
+    private RegistroPontoDTO paraDTO(RegistroPonto r) {
+        RegistroPontoDTO dto =
+                new RegistroPontoDTO(
+                        r.getId(),
+                        r.getHoraMarcacao().format(FMT_DATA),
+                        r.getHoraMarcacao().format(FMT_HORA),
+                        r.getTipoMarcacao().name(),
+                        r.getTipoMarcacao().getLabel(),
+                        r.getNomeLocal(),
+                        r.getLatitude(),
+                        r.getLongitude());
+        dto.setNsr(r.getNsr());
+        if (r.getInstanteMarcacao() != null && r.getFusoMinutos() != null) {
+            ZoneOffset deslocamento = ZoneOffset.ofTotalSeconds(r.getFusoMinutos() * 60);
+            dto.setInstanteMarcacao(r.getInstanteMarcacao().atOffset(deslocamento).toString());
+            if (r.getInstanteGravacao() != null) {
+                dto.setInstanteGravacao(r.getInstanteGravacao().atOffset(deslocamento).toString());
+            }
+        }
+        return dto;
     }
 }
