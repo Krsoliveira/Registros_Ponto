@@ -2,7 +2,7 @@
 
 - **Status**: Rascunho, **condicionada à P1** (REP-P formal ou uso gerencial)
 - **Data**: 2026-11-20
-- **ADRs relacionados**: ADR-0003 (assinatura e custódia do certificado), a criar
+- **ADRs relacionados**: ADR-0007 (assinatura e custódia do certificado), a criar
 - **Risco**: **Alto** (valor legal, chave privada, contrato novo de API, dado pessoal)
 - **Issues**: #31 a #34, #37, #41 (epic #43). Depende de [registro imutável](2026-11-rep-p-registro-imutavel.md).
 - **Fonte das regras**: Portaria MTP 671/2021, arts. 79 a 91 e Anexo IX, lidos em portal não oficial. Os layouts oficiais do AFD e do AEJ estão no portal gov.br e **não foram lidos**; ACJEF não apareceu nos trechos lidos.
@@ -57,7 +57,7 @@ INPI e atestado (jurídico); validação oficial do layout por ferramenta extern
 
 ## Riscos e rollback
 - **Problema**: assinatura inválida ou chave exposta tira o valor legal.
-- **Solução**: assinatura com biblioteca consolidada (nada de criptografia própria), chave em cofre, ADR-0003.
+- **Solução**: assinatura com biblioteca consolidada (nada de criptografia própria), chave em cofre, ADR-0007.
 - **Impactos**: dependência nova de assinatura PDF e CMS, a justificar com verificação de CVEs; rotas novas.
 - **Riscos**: vazamento da chave, layout desatualizado, custo e prazo do certificado.
 - **Como testar**: validar as assinaturas com verificador independente; teste de adulteração; teste de permissão por objeto.
@@ -66,7 +66,7 @@ INPI e atestado (jurídico); validação oficial do layout por ferramenta extern
 ## Tarefas
 | # | Tarefa (um PR) | Critérios | Status | PR |
 |---|---|---|---|---|
-| T1 | ADR-0003: assinatura e custódia do certificado | RN-07 | A fazer | |
+| T1 | ADR-0007: assinatura e custódia do certificado | RN-07 | A fazer | |
 | T2 | Comprovante em PDF assinado | CA-01 a CA-04 | A fazer | |
 | T3 | AFD por intervalo, assinado | CA-05 | A fazer | |
 | T4 | Espelho de ponto mensal | CA-06 | A fazer | |

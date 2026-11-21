@@ -53,4 +53,4 @@ A migração que dá NSR e hash às marcações existentes é uma migração Jav
 - **Positivas**: NSR sem buraco, adulteração detectável, imutabilidade verificável por teste, uma só fórmula de hash.
 - **Custos**: as marcações do mesmo estabelecimento passam a ser serializadas (com 30 pessoas é folgado; revisar se o volume crescer duas ordens de grandeza); dois papéis de banco para operar e testar (os testes de integração sobem os dois no Testcontainers); mudar a fórmula do hash exige nova `versao_hash`.
 - **Riscos**: migração dos legados é destrutiva se mal feita, por isso vai em PR próprio, com backup e rollback ensaiado; ordem de bloqueio errada gera deadlock, coberta por teste paralelo.
-- **Fora desta decisão**: assinatura digital e custódia do certificado (ADR-0003, depende da P1 da spec de arquivos fiscais).
+- **Fora desta decisão**: assinatura digital e custódia do certificado (ADR-0007, depende da P1 da spec de arquivos fiscais).
