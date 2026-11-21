@@ -42,6 +42,7 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
             Pattern.compile("\"instanteGravacao\":\"([^\"]+)\"");
 
     @Autowired private DataSource dataSource;
+    @Autowired private ConexaoDoDono dono;
     @Autowired private RegistroPontoRepositorio registros;
 
     private JdbcTemplate jdbc() {
@@ -54,8 +55,9 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
      * a imutabilidade deveria ter impedido (defesa em profundidade).
      */
     private void adulterar(String sql, Object... argumentos) {
-        JdbcTemplate banco = jdbc();
-        new TransactionTemplate(new DataSourceTransactionManager(dataSource))
+        DataSource donoDoBanco = dono.dataSource();
+        JdbcTemplate banco = new JdbcTemplate(donoDoBanco);
+        new TransactionTemplate(new DataSourceTransactionManager(donoDoBanco))
                 .executeWithoutResult(status -> {
                     banco.execute(
                             "ALTER TABLE registros_ponto DISABLE TRIGGER trg_registros_ponto_sem_alteracao");

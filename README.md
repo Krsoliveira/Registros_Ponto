@@ -47,7 +47,10 @@ Abra: [http://localhost:8080](http://localhost:8080)
 O schema vem **só das migrações do Flyway** em [`src/main/resources/db/migration`](src/main/resources/db/migration),
 e o Hibernate apenas confere o mapeamento (`ddl-auto=validate`). Migração aplicada nunca é editada: mudança
 nova entra em um arquivo `V2__...sql`, `V3__...sql`. Fora do perfil `dev`, informe `DB_URL`, `DB_USER` e
-`DB_PASSWORD`. O suporte a SQL Server foi removido (continua no histórico do Git).
+`DB_PASSWORD` (papel restrito `registro_ponto_app`) e `DB_OWNER_USER`/`DB_OWNER_PASSWORD` (dono, só para o
+Flyway); sem o papel restrito a aplicação **recusa subir**. Ver
+[`docs/operacao/papeis-do-banco.md`](docs/operacao/papeis-do-banco.md). O suporte a SQL Server foi removido
+(continua no histórico do Git).
 
 ### Configuração e primeiro acesso
 

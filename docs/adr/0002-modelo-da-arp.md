@@ -87,3 +87,12 @@ O resultado é o SHA-256 em 64 hexadecimais minúsculos. Nenhum campo pode conte
 - `hora_marcacao` continua sendo a **hora local** (espelho), igual ao instante UTC mais `fuso_minutos` (a T4c impõe isso por restrição). O deslocamento é gravado por marcação, nunca derivado depois.
 - Nesta etapa o estabelecimento só aceita `fuso` igual à zona de negócio. Vários fusos ficam fora do escopo (premissa P4: um estabelecimento no início).
 - Imutabilidade no banco continua sendo a T5.
+
+## Adendo (2026-11-21): imutabilidade no banco (T5)
+Detalha a decisão 3. Plano aprovado por Kaique em 2026-11-21.
+
+- **Gatilho (V6)**: a função genérica `bloquear_alteracao()` e dois gatilhos em `registros_ponto` (`UPDATE`/`DELETE` por linha e `TRUNCATE`), que disparam até para o dono e para superusuário.
+- **Dois papéis (V7)**: o dono roda o Flyway; a aplicação usa `registro_ponto_app`, sem `UPDATE`, `DELETE` nem `TRUNCATE` em `registros_ponto`. A V7 só concede se o papel já existe (criar papel exige senha, que não vai ao repositório). Procedimento em `docs/operacao/papeis-do-banco.md`.
+- **Guarda na subida**: `PapelDoBancoGuarda` consulta as permissões do papel em uso e **recusa subir** se ele for superusuário ou puder `UPDATE`, `DELETE` ou `TRUNCATE` nas marcações. Só o perfil `dev` apenas avisa, porque a integração do Spring com o Compose impõe as credenciais do dono do contêiner.
+- **Consequência**: configurar a aplicação com o dono do banco, ou conceder permissão por engano, deixa de ser silencioso.
+- **Em aberto**: descarte da coordenada após 7 anos (#81). O gatilho hoje bloqueia tudo; uma exceção estreita (papel de retenção anulando só latitude e longitude) depende dessa decisão.
