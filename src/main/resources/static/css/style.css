@@ -494,6 +494,14 @@ select option {
   margin-bottom: 16px;
 }
 
+/* Painel único em largura total (tabelas com muitas colunas) e lista maior que o formulário. */
+.content-row.linha-unica {
+  grid-template-columns: 1fr;
+}
+.content-row.lista-larga {
+  grid-template-columns: 1fr 1.6fr;
+}
+
 /* --- PANELS --- */
 .panel {
   background: var(--glass);
@@ -1062,7 +1070,9 @@ select option {
    RESPONSIVE
    ============================================================ */
 @media (max-width: 900px) {
-  .content-row {
+  .content-row,
+  .content-row.linha-unica,
+  .content-row.lista-larga {
     grid-template-columns: 1fr;
   }
 }

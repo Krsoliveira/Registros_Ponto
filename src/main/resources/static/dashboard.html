@@ -68,6 +68,13 @@
         </a>
         <a
           class="nav-item admin-only"
+          data-view="estabelecimentos"
+          onclick="showView('estabelecimentos', this)"
+        >
+          <i class="bi bi-building"></i><span>Estabelecimentos</span>
+        </a>
+        <a
+          class="nav-item admin-only"
           data-view="permissoes"
           onclick="showView('permissoes', this)"
         >
@@ -306,6 +313,13 @@
             <span id="statusTextPonto">Verificando...</span>
           </div>
 
+          <div
+            id="avisoCadastro"
+            class="ponto-msg error"
+            role="alert"
+            style="display: none"
+          ></div>
+
           <!-- Seleção de tipo -->
           <div id="tiposContainer">
             <p class="tipos-title">Selecione o tipo de marcação:</p>
@@ -505,6 +519,12 @@
                     />
                   </div>
                 </div>
+                <div class="field-group">
+                  <label>Estabelecimento (empregador)</label>
+                  <select id="c-estabelecimento" class="styled-select" required>
+                    <option value="">— Selecione —</option>
+                  </select>
+                </div>
                 <div class="field-row">
                   <div class="field-group">
                     <label>Turno / Escala</label
@@ -554,6 +574,8 @@
               </form>
             </div>
           </div>
+        </div>
+        <div class="content-row linha-unica">
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-people"></i> Cadastrados</h3>
@@ -569,7 +591,173 @@
                     <th>Nome</th>
                     <th>Cargo</th>
                     <th>Turno</th>
-                    <th>Carga</th>
+                    <th>Estabelecimento</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="content-row linha-unica" id="painelPendencias" style="display: none">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-exclamation-triangle"></i> Cadastros pendentes
+                <span class="badge badge-warn" id="pendenciasTotal">0</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <p class="tipos-title">
+                Quem não tem CPF ou estabelecimento ativo não consegue marcar
+                ponto.
+              </p>
+              <table class="data-table" id="tablePendencias">
+                <thead>
+                  <tr>
+                    <th>
+                      <input
+                        type="checkbox"
+                        id="pendenciasTodos"
+                        aria-label="Selecionar todos sem estabelecimento"
+                      />
+                    </th>
+                    <th>Nome</th>
+                    <th>Falta</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div class="field-row mt-16">
+                <div class="field-group">
+                  <label>Vincular os selecionados ao estabelecimento</label>
+                  <select id="lote-estabelecimento" class="styled-select">
+                    <option value="">— Selecione —</option>
+                  </select>
+                </div>
+              </div>
+              <div id="loteMsg" class="ponto-msg"></div>
+              <button type="button" class="btn-full" id="btnVincularLote">
+                Vincular selecionados
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="content-row linha-unica" id="painelEdicaoFuncionario" style="display: none">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-pencil-square"></i> Completar cadastro:
+                <span id="edicaoNome"></span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <form id="formEdicaoFuncionario">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label>CPF</label>
+                    <input
+                      type="text"
+                      id="e-cpf"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      maxlength="14"
+                      placeholder="000.000.000-00"
+                    />
+                    <small id="e-cpf-dica"></small>
+                  </div>
+                  <div class="field-group">
+                    <label>Estabelecimento (empregador)</label>
+                    <select id="e-estabelecimento" class="styled-select">
+                      <option value="">— Selecione —</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="edicaoMsg" class="ponto-msg"></div>
+                <button type="submit" class="btn-full">Salvar</button>
+                <button type="button" class="btn-cancelar" id="btnCancelarEdicao">
+                  Cancelar
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── ESTABELECIMENTOS (ADMIN) ─────────────────────────── -->
+      <section
+        id="view-estabelecimentos"
+        class="view admin-only"
+        style="display: none"
+      >
+        <div class="content-row lista-larga">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-building"></i>
+                <span id="estabFormTitulo">Novo estabelecimento</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <form id="formEstabelecimento">
+                <div class="field-group">
+                  <label>Nome</label>
+                  <input
+                    type="text"
+                    id="est-nome"
+                    maxlength="160"
+                    placeholder="Ex: Matriz"
+                    required
+                  />
+                </div>
+                <div class="field-group">
+                  <label>CNPJ ou CPF do empregador</label>
+                  <input
+                    type="text"
+                    id="est-documento"
+                    autocomplete="off"
+                    maxlength="18"
+                    placeholder="00.000.000/0000-00"
+                    required
+                  />
+                </div>
+                <div class="field-group">
+                  <label>Endereço <small>(opcional)</small></label>
+                  <input type="text" id="est-endereco" maxlength="255" />
+                </div>
+                <div id="estabMsg" class="ponto-msg"></div>
+                <button type="submit" class="btn-full" id="btnSalvarEstab">
+                  Cadastrar estabelecimento
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  id="btnCancelarEstab"
+                  style="display: none"
+                >
+                  Cancelar edição
+                </button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-list-ul"></i> Cadastrados</h3>
+              <button class="btn-sm" onclick="carregarEstabelecimentos()">
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+            <div class="panel-body">
+              <table class="data-table" id="tableEstabelecimentos">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Situação</th>
+                    <th>Marcações</th>
+                    <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
