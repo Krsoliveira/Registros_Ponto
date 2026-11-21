@@ -82,7 +82,10 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T1 | ADR-0002: modelo da ARP | todos | Feita (ADR aceito em 2026-11-20) | #61 |
 | T2 | Flyway com baseline e `ddl-auto=validate` (#16) | pré-requisito | Em revisão | #62 |
 | T3 | Estabelecimento e CPF do funcionário (API do estabelecimento só para ADMIN; tela do estabelecimento fica para a T4) | CA-04 | Em revisão | #71 |
-| T4 | Novo formato do registro: instantes com fuso, NSR e hash, com migração dos legados | CA-01 a CA-03, CA-05, CA-12, CA-13 | A fazer | |
+| T4a | Expandir e gravar no formato novo: V3 aditiva, NSR por contador bloqueado, hash v1 encadeado, instantes com fuso, verificação da cadeia, `Clock` na zona de negócio; marcar exige CPF e estabelecimento | CA-01 a CA-03, CA-05, CA-12 | Em revisão | #PR4a |
+| T4b | Migrar os legados: migração Java (V4) com cópia congelada do hash v1; recusa se faltar estabelecimento | CA-13 | A fazer | |
+| T4c | Contrair: `NOT NULL`, `CHECK` da hora local, CPF nulo só em `MIGRADA` (V5), só depois de backup com restauração conferida | CA-03 | A fazer | |
+| T4d | Telas: estabelecimentos (ADMIN), edição de funcionário (CPF e estabelecimento), vínculo em lote, lista de pendências, aviso antes de marcar com cadastro incompleto | RN-03 | A fazer | |
 | T5 | Imutabilidade no banco | CA-06, CA-07 | A fazer | |
 | T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
@@ -95,5 +98,10 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | Tarefa | Teste |
 |---|---|
 | T2 | `SchemaFlywayTest` (migrações aplicadas e não editadas, `ddl-auto=validate`, índices) |
+| CA-01 | `RegistroComNsrEHashTest.nsrConsecutivoComConcorrencia` (10 rodadas), `doisEstabelecimentosEmParalelo` |
+| CA-02 | `RegistroComNsrEHashTest.sequenciasIndependentes` |
+| CA-03 | `RegistroComNsrEHashTest.instantesComFuso`, `horaLocalEspelhaOInstante`; `RegistroPontoNsrEHashTest.instantesComFuso`, `gravacaoNuncaAntesDaMarcacao` |
+| CA-05 | `RegistroComNsrEHashTest.cadeiaIntegra`, `marcacaoAlterada`, `cpfAlterado`, `marcacaoRemovida`, `ultimaMarcacaoRemovida`, `hashTrocado`; `HashMarcacaoTest` (vetores calculados em Python) |
+| CA-12 | `RegistroComNsrEHashTest.falhaNaGravacaoNaoConsomeONsr`; `RegistroPontoNsrEHashTest.falhaNaGravacaoNaoConsomeONsr` |
 | CA-04 | `CadastroComCpfTest.semCpf`, `cpfInvalido`, `cpfRepetido`, `corridaPorCpfRepetido`; `CpfTest`; `FuncionarioServicoTest` |
 | T3 (LGPD) | `CadastroComCpfTest.cpfNaoVaiParaOLog`, `cadastroValido`, `listagemMascarada`; `EstabelecimentoApiTest` (só ADMIN) |
