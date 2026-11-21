@@ -64,39 +64,38 @@ public class RegistroPonto {
 
     @Column private Double longitude;
 
-    /**
-     * Número sequencial por estabelecimento, sem lacunas. Nulo só nas marcações anteriores à T4.
-     */
-    @Column private Long nsr;
+    /** Número sequencial por estabelecimento, sem lacunas. */
+    @Column(nullable = false)
+    private Long nsr;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "estabelecimento_id")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "estabelecimento_id", nullable = false)
     private Estabelecimento estabelecimento;
 
     /** Cópia do CPF no momento da marcação: identifica o trabalhador historicamente. */
     @Column(length = 11)
     private String cpf;
 
-    @Column(name = "instante_marcacao")
+    @Column(name = "instante_marcacao", nullable = false)
     private Instant instanteMarcacao;
 
-    @Column(name = "instante_gravacao")
+    @Column(name = "instante_gravacao", nullable = false)
     private Instant instanteGravacao;
 
-    @Column(name = "fuso_minutos")
+    @Column(name = "fuso_minutos", nullable = false)
     private Short fusoMinutos;
 
-    @Column(length = 64)
+    @Column(length = 64, nullable = false)
     private String hash;
 
-    @Column(name = "hash_anterior", length = 64)
+    @Column(name = "hash_anterior", length = 64, nullable = false)
     private String hashAnterior;
 
-    @Column(name = "versao_hash")
+    @Column(name = "versao_hash", nullable = false)
     private Short versaoHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 10)
+    @Column(length = 10, nullable = false)
     private Origem origem;
 
     public RegistroPonto() {}

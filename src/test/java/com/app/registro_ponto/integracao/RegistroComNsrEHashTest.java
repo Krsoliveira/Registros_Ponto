@@ -7,6 +7,7 @@ import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -351,10 +352,10 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
     }
 
     @Test
-    @DisplayName("marcação antiga, sem NSR nem hash, continua aparecendo na lista sem erro")
-    void marcacaoLegadaNaLista() throws Exception {
-        Usuario u = criarUsuario(Perfil.FUNCIONARIO);
-        RegistroPonto antiga =
+    @DisplayName("marcação migrada, sem CPF, aparece na lista com NSR e instantes")
+    void marcacaoMigradaNaLista() throws Exception {
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, criarEstabelecimento());
+        RegistroPonto migrada =
                 new RegistroPonto(
                         u.getFuncionario(),
                         LocalDateTime.of(2026, 1, 5, 8, 0),
@@ -362,11 +363,20 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
                         null,
                         null,
                         null);
-        registros.save(antiga);
+        migrada.setEstabelecimento(u.getFuncionario().getEstabelecimento());
+        migrada.setNsr(1L);
+        migrada.setInstanteMarcacao(Instant.parse("2026-01-05T11:00:00Z"));
+        migrada.setInstanteGravacao(Instant.parse("2026-01-05T11:00:00Z"));
+        migrada.setFusoMinutos((short) -180);
+        migrada.setHashAnterior("0".repeat(64));
+        migrada.setHash("a".repeat(64));
+        migrada.setVersaoHash((short) 1);
+        migrada.setOrigem(RegistroPonto.Origem.MIGRADA);
+        registros.save(migrada);
 
         String lista = texto(consultar(entrar(u), "/api/ponto/registros"));
 
-        assertThat(lista).contains("\"nsr\":null").contains("\"instanteMarcacao\":null");
+        assertThat(lista).contains("\"nsr\":1").doesNotContain("\"nsr\":null");
     }
 
     @Test
