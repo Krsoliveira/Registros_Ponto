@@ -88,7 +88,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T4d | Telas: estabelecimentos (ADMIN), edição de funcionário (CPF e estabelecimento), vínculo em lote, lista de pendências, aviso antes de marcar com cadastro incompleto. API: `GET /api/estabelecimentos/opcoes`, `PATCH /api/funcionarios/estabelecimento`, `cadastroCompleto` em `tipos-disponiveis`; o documento do estabelecimento trava na primeira marcação | RN-03 | Em revisão | #76 |
 | T5a | Imutabilidade no banco, camada do gatilho: V6 (`bloquear_alteracao`, gatilhos de UPDATE/DELETE e TRUNCATE) e `@Immutable` | CA-06 (gatilho) | Em revisão | #83 |
 | T5b | Dois papéis de banco (dono e aplicação com só INSERT/SELECT, V7), guarda que recusa subir com papel indevido, 404/405 em vez de 500 para rota inexistente, testes de rota | CA-06 (papel), CA-07 | Em revisão | #84 |
-| T6a | Base da trilha: `evento_arp` imutável (V9), `TrilhaServico.registrar` na mesma transação da operação, guarda estendida; primeiro tipo `CONSULTA_LOCALIZACAO` (#79) | RN-06 (base) | Em revisão | #PR6a |
+| T6a | Base da trilha: `evento_arp` imutável (V9), `TrilhaServico.registrar` na mesma transação da operação, guarda estendida; primeiro tipo `CONSULTA_LOCALIZACAO` (#79) | RN-06 (base) | Em revisão | #88 |
 | T6b | Eventos de cadastro, alteração e desativação de funcionário, do empregador e ajuste de relógio, e a consulta da trilha pelo ADMIN | CA-08 | A fazer | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
