@@ -3,8 +3,10 @@ package com.app.registro_ponto.modelo;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.Immutable;
 
 @Entity
+@Immutable
 @Table(name = "registros_ponto")
 public class RegistroPonto {
 

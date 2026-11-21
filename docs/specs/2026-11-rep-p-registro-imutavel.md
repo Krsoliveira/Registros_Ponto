@@ -86,7 +86,8 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T4b | Migrar os legados: migração Java (V4) com cópia congelada do hash v1; recusa se faltar estabelecimento | CA-13 | Em revisão | #73 |
 | T4c | Contrair: `NOT NULL`, `UNIQUE` do NSR, `CHECK` da hora local, CPF nulo só em `MIGRADA` (V5), só depois de backup com restauração conferida (ensaio em `docs/ensaios/`) | CA-03 | Em revisão | #75 |
 | T4d | Telas: estabelecimentos (ADMIN), edição de funcionário (CPF e estabelecimento), vínculo em lote, lista de pendências, aviso antes de marcar com cadastro incompleto. API: `GET /api/estabelecimentos/opcoes`, `PATCH /api/funcionarios/estabelecimento`, `cadastroCompleto` em `tipos-disponiveis`; o documento do estabelecimento trava na primeira marcação | RN-03 | Em revisão | #76 |
-| T5 | Imutabilidade no banco | CA-06, CA-07 | A fazer | |
+| T5a | Imutabilidade no banco, camada do gatilho: V6 (`bloquear_alteracao`, gatilhos de UPDATE/DELETE e TRUNCATE) e `@Immutable` | CA-06 (gatilho) | Em revisão | #83 |
+| T5b | Dois papéis de banco (dono e aplicação com só INSERT/SELECT), guarda que recusa subir com papel indevido, testes de rota | CA-06 (papel), CA-07 | A fazer | |
 | T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
@@ -106,5 +107,6 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-13 | `MigracaoMarcacoesLegadasTest.numeraEEncadeia`, `preencheOsCampos`, `tabelaVazia`, `recusaSemEstabelecimento`, `recusaCadeiaJaIniciada`, `migradaConfereComHashMarcacao` (2500 marcações, atravessa os lotes); `HashCongeladoDaMigracaoTest` |
 | CA-03 (banco) | `ContracaoDoRegistroTest` (sem NSR, NSR repetido, hora local incoerente, CPF só na migrada) |
 | RN-03 (telas) | `TelasDeCadastroApiTest` (opções, aviso, lote tudo ou nada, limites, permissões, documento travado); conferência no Chromium com Playwright (estabelecimentos, pendências, lote, edição, aviso ao marcar) |
+| CA-06 (gatilho) | `ImutabilidadeNoBancoTest` (UPDATE, DELETE e TRUNCATE recusados; INSERT e outras tabelas livres); os testes de adulteração da CA-05 passam a desligar o gatilho como dono, dentro da transação |
 | CA-04 | `CadastroComCpfTest.semCpf`, `cpfInvalido`, `cpfRepetido`, `corridaPorCpfRepetido`; `CpfTest`; `FuncionarioServicoTest` |
 | T3 (LGPD) | `CadastroComCpfTest.cpfNaoVaiParaOLog`, `cadastroValido`, `listagemMascarada`; `EstabelecimentoApiTest` (só ADMIN) |
