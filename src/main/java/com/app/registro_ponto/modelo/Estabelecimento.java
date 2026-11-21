@@ -30,6 +30,20 @@ public class Estabelecimento {
     @Column(nullable = false)
     private boolean ativo = true;
 
+    /**
+     * Zona do estabelecimento (ZoneId). Nesta versão precisa ser a zona de negócio da aplicação.
+     */
+    @Column(nullable = false, length = 40)
+    private String fuso;
+
+    /** Último NSR entregue. Avança na mesma transação da marcação, com a linha bloqueada. */
+    @Column(name = "nsr_atual", nullable = false)
+    private long nsrAtual;
+
+    /** Hash da última marcação, usado como hash anterior da próxima. */
+    @Column(name = "ultimo_hash", nullable = false, length = 64)
+    private String ultimoHash = "0".repeat(64);
+
     public Estabelecimento() {}
 
     public Long getId() {
@@ -62,6 +76,28 @@ public class Estabelecimento {
 
     public void setEndereco(String endereco) {
         this.endereco = endereco;
+    }
+
+    public String getFuso() {
+        return fuso;
+    }
+
+    public void setFuso(String fuso) {
+        this.fuso = fuso;
+    }
+
+    public long getNsrAtual() {
+        return nsrAtual;
+    }
+
+    public String getUltimoHash() {
+        return ultimoHash;
+    }
+
+    /** Registra a marcação que acabou de ser gravada como a última da cadeia. */
+    public void avancarCadeia(long nsr, String hash) {
+        this.nsrAtual = nsr;
+        this.ultimoHash = hash;
     }
 
     public boolean isAtivo() {

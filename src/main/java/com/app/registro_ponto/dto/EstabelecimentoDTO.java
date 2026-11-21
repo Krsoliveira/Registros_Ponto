@@ -10,6 +10,8 @@ public class EstabelecimentoDTO {
     private String documento;
     private String endereco;
     private Boolean ativo;
+    private String fuso;
+    private Long nsrAtual;
 
     public static EstabelecimentoDTO de(Estabelecimento e) {
         EstabelecimentoDTO dto = new EstabelecimentoDTO();
@@ -18,6 +20,8 @@ public class EstabelecimentoDTO {
         dto.setDocumento(e.getDocumento());
         dto.setEndereco(e.getEndereco());
         dto.setAtivo(e.isAtivo());
+        dto.setFuso(e.getFuso());
+        dto.setNsrAtual(e.getNsrAtual());
         return dto;
     }
 
@@ -51,6 +55,22 @@ public class EstabelecimentoDTO {
 
     public void setEndereco(String endereco) {
         this.endereco = endereco;
+    }
+
+    public String getFuso() {
+        return fuso;
+    }
+
+    public void setFuso(String fuso) {
+        this.fuso = fuso;
+    }
+
+    public Long getNsrAtual() {
+        return nsrAtual;
+    }
+
+    public void setNsrAtual(Long nsrAtual) {
+        this.nsrAtual = nsrAtual;
     }
 
     public Boolean getAtivo() {

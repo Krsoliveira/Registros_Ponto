@@ -11,6 +11,9 @@ import static org.mockito.Mockito.when;
 import com.app.registro_ponto.dto.EstabelecimentoDTO;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +34,9 @@ class EstabelecimentoServicoTest {
     @BeforeEach
     void preparar() {
         repositorio = mock(EstabelecimentoRepositorio.class);
-        servico = new EstabelecimentoServico(repositorio);
+        Clock relogio =
+                Clock.fixed(Instant.parse("2026-03-02T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+        servico = new EstabelecimentoServico(repositorio, relogio);
         when(repositorio.save(any(Estabelecimento.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -114,5 +119,45 @@ class EstabelecimentoServicoTest {
         verify(repositorio).findAll(pagina.capture());
         assertThat(pagina.getValue().getPageSize()).isEqualTo(1);
         assertThat(pagina.getValue().getPageNumber()).isZero();
+    }
+
+    @Test
+    @DisplayName("sem fuso informado o estabelecimento nasce na zona de negócio")
+    void fusoPadrao() {
+        assertThat(servico.criar(pedido("Matriz", CNPJ_VALIDO)).getFuso())
+                .isEqualTo("America/Sao_Paulo");
+    }
+
+    @Test
+    @DisplayName("aceita informar a própria zona de negócio")
+    void fusoIgualAZonaDeNegocio() {
+        EstabelecimentoDTO dto = pedido("Matriz", CNPJ_VALIDO);
+        dto.setFuso("America/Sao_Paulo");
+
+        assertThat(servico.criar(dto).getFuso()).isEqualTo("America/Sao_Paulo");
+    }
+
+    @Test
+    @DisplayName("recusa outra zona nesta versão, com mensagem que diz qual é a aceita")
+    void fusoDiferenteERecusado() {
+        EstabelecimentoDTO dto = pedido("Matriz", CNPJ_VALIDO);
+        dto.setFuso("America/Manaus");
+
+        assertThatThrownBy(() -> servico.criar(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(
+                        "Nesta versão o fuso do estabelecimento precisa ser America/Sao_Paulo.");
+        verify(repositorio, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("recusa zona que não existe")
+    void fusoInvalido() {
+        EstabelecimentoDTO dto = pedido("Matriz", CNPJ_VALIDO);
+        dto.setFuso("Marte/Olympus");
+
+        assertThatThrownBy(() -> servico.criar(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Fuso inválido.");
     }
 }

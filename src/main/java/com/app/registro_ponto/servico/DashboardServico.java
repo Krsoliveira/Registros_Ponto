@@ -23,26 +23,29 @@ public class DashboardServico {
     private final RegistroPontoRepositorio registroPontoRepositorio;
     private final RegistroPontoServico registroPontoServico;
     private final BancoHorasServico bancoHorasServico;
+    private final Clock relogio;
 
     public DashboardServico(
             FuncionarioRepositorio funcionarioRepositorio,
             RegistroPontoRepositorio registroPontoRepositorio,
             RegistroPontoServico registroPontoServico,
-            BancoHorasServico bancoHorasServico) {
+            BancoHorasServico bancoHorasServico,
+            Clock relogio) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.registroPontoRepositorio = registroPontoRepositorio;
         this.registroPontoServico = registroPontoServico;
         this.bancoHorasServico = bancoHorasServico;
+        this.relogio = relogio;
     }
 
     @Transactional(readOnly = true)
     public DashboardAdminDTO getDashboardAdmin() {
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now(relogio);
         LocalDateTime inicioSemana = agora.with(DayOfWeek.MONDAY).with(LocalTime.MIN);
         LocalDateTime inicioMes =
                 agora.with(TemporalAdjusters.firstDayOfMonth()).with(LocalTime.MIN);
         LocalDateTime inicio7Dias = agora.minusDays(6).with(LocalTime.MIN);
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
+        LocalDateTime inicioDia = LocalDate.now(relogio).atStartOfDay();
 
         List<Funcionario> funcionarios = funcionarioRepositorio.findAll();
         List<RegistroPonto> registrosSemana =
@@ -73,12 +76,12 @@ public class DashboardServico {
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
 
-        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime agora = LocalDateTime.now(relogio);
         LocalDateTime inicioSemana = agora.with(DayOfWeek.MONDAY).with(LocalTime.MIN);
         LocalDateTime inicioMes =
                 agora.with(TemporalAdjusters.firstDayOfMonth()).with(LocalTime.MIN);
         LocalDateTime inicio7Dias = agora.minusDays(6).with(LocalTime.MIN);
-        LocalDateTime inicioDia = LocalDate.now().atStartOfDay();
+        LocalDateTime inicioDia = LocalDate.now(relogio).atStartOfDay();
 
         List<RegistroPonto> semana =
                 registroPontoRepositorio
@@ -138,7 +141,7 @@ public class DashboardServico {
     private List<DashboardAdminDTO.HorasPorDiaDTO> calcularHorasPorDia(
             List<RegistroPonto> marcacoes) {
         Map<LocalDate, Double> mapa = new LinkedHashMap<>();
-        LocalDate hoje = LocalDate.now();
+        LocalDate hoje = LocalDate.now(relogio);
         for (int i = 6; i >= 0; i--) mapa.put(hoje.minusDays(i), 0.0);
 
         Map<LocalDate, List<RegistroPonto>> porDia =

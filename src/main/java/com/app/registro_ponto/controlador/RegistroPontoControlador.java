@@ -7,13 +7,12 @@ import com.app.registro_ponto.dto.TiposDisponiveisDTO;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.servico.BancoHorasServico;
 import com.app.registro_ponto.servico.RegistroPontoServico;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
-
 import java.time.*;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/ponto")
@@ -21,56 +20,71 @@ public class RegistroPontoControlador {
 
     private final RegistroPontoServico registroPontoServico;
     private final BancoHorasServico bancoHorasServico;
+    private final Clock relogio;
 
-    public RegistroPontoControlador(RegistroPontoServico registroPontoServico,
-                                     BancoHorasServico bancoHorasServico) {
+    public RegistroPontoControlador(
+            RegistroPontoServico registroPontoServico,
+            BancoHorasServico bancoHorasServico,
+            Clock relogio) {
         this.registroPontoServico = registroPontoServico;
-        this.bancoHorasServico    = bancoHorasServico;
+        this.bancoHorasServico = bancoHorasServico;
+        this.relogio = relogio;
     }
 
     @GetMapping("/tipos-disponiveis")
-    public ResponseEntity<TiposDisponiveisDTO> tiposDisponiveis(@AuthenticationPrincipal Usuario usuario) {
-        return ResponseEntity.ok(registroPontoServico.getTiposDisponiveis(resolverMatricula(usuario)));
+    public ResponseEntity<TiposDisponiveisDTO> tiposDisponiveis(
+            @AuthenticationPrincipal Usuario usuario) {
+        return ResponseEntity.ok(
+                registroPontoServico.getTiposDisponiveis(resolverMatricula(usuario)));
     }
 
     @PostMapping("/bater")
-    public ResponseEntity<String> baterPonto(@AuthenticationPrincipal Usuario usuario,
-                                              @RequestBody BaterPontoRequestDTO req) {
+    public ResponseEntity<String> baterPonto(
+            @AuthenticationPrincipal Usuario usuario, @RequestBody BaterPontoRequestDTO req) {
         return ResponseEntity.ok(registroPontoServico.baterPonto(resolverMatricula(usuario), req));
     }
 
     @GetMapping("/registros")
-    public ResponseEntity<List<RegistroPontoDTO>> listarRegistros(@AuthenticationPrincipal Usuario usuario) {
+    public ResponseEntity<List<RegistroPontoDTO>> listarRegistros(
+            @AuthenticationPrincipal Usuario usuario) {
         return ResponseEntity.ok(registroPontoServico.listarRegistros(resolverMatricula(usuario)));
     }
 
     @GetMapping("/resumo")
-    public ResponseEntity<ResumoDTO> resumo(@AuthenticationPrincipal Usuario usuario,
-                                             @RequestParam(defaultValue = "week") String filtro,
-                                             @RequestParam(required = false) String matricula,
-                                             @RequestParam(required = false) String dataInicio,
-                                             @RequestParam(required = false) String dataFim) {
+    public ResponseEntity<ResumoDTO> resumo(
+            @AuthenticationPrincipal Usuario usuario,
+            @RequestParam(defaultValue = "week") String filtro,
+            @RequestParam(required = false) String matricula,
+            @RequestParam(required = false) String dataInicio,
+            @RequestParam(required = false) String dataFim) {
         LocalDateTime fim;
         LocalDateTime inicio;
 
         if (filtro.equalsIgnoreCase("custom")) {
-            if (dataInicio == null || dataFim == null || dataInicio.isBlank() || dataFim.isBlank()) {
-                throw new IllegalArgumentException("Informe as datas de início e fim para o período personalizado.");
+            if (dataInicio == null
+                    || dataFim == null
+                    || dataInicio.isBlank()
+                    || dataFim.isBlank()) {
+                throw new IllegalArgumentException(
+                        "Informe as datas de início e fim para o período personalizado.");
             }
             try {
                 inicio = LocalDate.parse(dataInicio).atStartOfDay();
-                fim    = LocalDate.parse(dataFim).atTime(LocalTime.MAX);
+                fim = LocalDate.parse(dataFim).atTime(LocalTime.MAX);
             } catch (Exception e) {
                 throw new IllegalArgumentException("Formato de data inválido. Use AAAA-MM-DD.");
             }
             if (inicio.isAfter(fim)) {
-                throw new IllegalArgumentException("A data de início deve ser anterior à data de fim.");
+                throw new IllegalArgumentException(
+                        "A data de início deve ser anterior à data de fim.");
             }
         } else {
-            fim    = LocalDateTime.now();
-            inicio = filtro.equalsIgnoreCase("month")
-                    ? fim.with(TemporalAdjusters.firstDayOfMonth()).with(LocalTime.MIN)
-                    : fim.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).with(LocalTime.MIN);
+            fim = LocalDateTime.now(relogio);
+            inicio =
+                    filtro.equalsIgnoreCase("month")
+                            ? fim.with(TemporalAdjusters.firstDayOfMonth()).with(LocalTime.MIN)
+                            : fim.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                                    .with(LocalTime.MIN);
         }
 
         String matriculaAlvo;
@@ -84,7 +98,8 @@ public class RegistroPontoControlador {
         }
 
         double saldo = bancoHorasServico.getSaldoAtual(matriculaAlvo);
-        return ResponseEntity.ok(registroPontoServico.gerarResumo(matriculaAlvo, inicio, fim, saldo));
+        return ResponseEntity.ok(
+                registroPontoServico.gerarResumo(matriculaAlvo, inicio, fim, saldo));
     }
 
     private String resolverMatricula(Usuario usuario) {

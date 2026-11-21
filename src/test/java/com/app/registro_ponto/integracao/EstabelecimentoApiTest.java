@@ -152,9 +152,8 @@ class EstabelecimentoApiTest extends IntegracaoBase {
     @Test
     @DisplayName("RH e funcionário comum não acessam a API do estabelecimento, com corpo válido")
     void soAdministrador() throws Exception {
-        Estabelecimento existente = new Estabelecimento();
+        Estabelecimento existente = criarEstabelecimento();
         existente.setNome("Existente");
-        existente.setDocumento(CnpjsDeTeste.proximo());
         existente = estabelecimentos.save(existente);
         String caminho = "/api/estabelecimentos/" + existente.getId();
 
@@ -206,10 +205,7 @@ class EstabelecimentoApiTest extends IntegracaoBase {
             "funcionário pode ser ligado a um estabelecimento existente; inexistente é recusado")
     void funcionarioComEstabelecimento() throws Exception {
         String token = admin();
-        Estabelecimento est = new Estabelecimento();
-        est.setNome("Sede");
-        est.setDocumento(CnpjsDeTeste.proximo());
-        est = estabelecimentos.save(est);
+        Estabelecimento est = criarEstabelecimento();
         Usuario alvo = criarUsuario(Perfil.FUNCIONARIO);
         String caminho = "/api/funcionarios/" + alvo.getFuncionario().getId();
 

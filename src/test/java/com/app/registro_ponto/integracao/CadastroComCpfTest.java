@@ -147,7 +147,7 @@ class CadastroComCpfTest extends IntegracaoBase {
     @Test
     @DisplayName("RH preenche o CPF de funcionário antigo, mas não consegue trocá-lo depois")
     void rhPreencheMasNaoTroca() throws Exception {
-        Usuario antigo = criarUsuario(Perfil.FUNCIONARIO);
+        Usuario antigo = criarUsuarioSemCpf(Perfil.FUNCIONARIO);
         assertThat(antigo.getFuncionario().getCpf()).isNull();
         String rh = tokenDoRh();
         String caminho = "/api/funcionarios/" + antigo.getFuncionario().getId();
