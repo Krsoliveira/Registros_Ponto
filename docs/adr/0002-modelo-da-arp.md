@@ -1,6 +1,6 @@
 # ADR-0002: Modelo do registro de ponto (ARP): NSR, hash e imutabilidade
 
-- **Status**: Proposta (aguarda aprovação no PR)
+- **Status**: Aceita (aprovada por Kaique em 2026-11-20)
 - **Data**: 2026-11-20
 - **Spec**: `docs/specs/2026-11-rep-p-registro-imutavel.md` (RN-01, RN-02, RN-04, RN-05, RN-06, RN-11)
 - **Fonte das regras**: Portaria MTP 671/2021, Anexo IX (lida em portal não oficial; confirmar no DOU)
