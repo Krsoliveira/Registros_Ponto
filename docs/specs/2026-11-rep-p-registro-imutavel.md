@@ -78,7 +78,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 ## Tarefas
 | # | Tarefa (um PR) | Critérios | Status | PR |
 |---|---|---|---|---|
-| T1 | ADR-0002: modelo da ARP | todos | Feita (ADR em Proposta, aguarda confirmação) | #61 |
+| T1 | ADR-0002: modelo da ARP | todos | Feita (ADR aceito em 2026-11-20) | #61 |
 | T2 | Flyway com baseline e `ddl-auto=validate` (#16) | pré-requisito | Em revisão | #62 |
 | T3 | Estabelecimento e CPF do funcionário | CA-04 | A fazer | |
 | T4 | Novo formato do registro: instantes com fuso, NSR e hash, com migração dos legados | CA-01 a CA-03, CA-05, CA-12, CA-13 | A fazer | |
