@@ -13,6 +13,7 @@ const PERFIL_LABELS = {
   ADMIN: 'Administrador',
   RH: 'RH / Gestão',
   FUNCIONARIO: 'Funcionário',
+  AUDITOR: 'Auditor',
 };
 
 // ── INIT ─────────────────────────────────────────────────────
@@ -27,7 +28,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   startClock();
   setDefaultDate();
 
-  if (user.perfil === 'ADMIN') loadAdminHome();
+  if (user.perfil === 'AUDITOR') mostrarHomeDoAuditor();
+  else if (user.perfil === 'ADMIN') loadAdminHome();
   else if (user.perfil === 'RH' && recursosUsuario.includes('FUNCIONARIO_CRUD')) {
     // RH com CRUD: mostra home admin-like se existir, senão funcionários
     const homeAdmin = document.getElementById('view-home-admin');
@@ -65,6 +67,13 @@ function setDefaultDate() {
   if (dataInput) dataInput.value = new Date().toISOString().split('T')[0];
 }
 
+// O auditor é somente leitura e não tem marcações próprias: a home dele é a tela de auditoria
+// (chega no próximo passo). Por ora, um aviso; os demais itens do menu somem em setupUI.
+function mostrarHomeDoAuditor() {
+  document.querySelectorAll('.view').forEach((v) => (v.style.display = 'none'));
+  document.getElementById('view-home-auditor').style.display = 'block';
+}
+
 // ── UI SETUP ─────────────────────────────────────────────────
 async function setupUI(user) {
   const nome = user.nomeFuncionario || user.login;
@@ -77,6 +86,19 @@ async function setupUI(user) {
 
   const isAdmin = user.perfil === 'ADMIN';
   const isFuncionarioPuro = user.perfil === 'FUNCIONARIO';
+  const isAuditor = user.perfil === 'AUDITOR';
+
+  // Só o administrador concede os perfis ADMIN e AUDITOR (o servidor também recusa).
+  if (!isAdmin) {
+    document
+      .querySelectorAll('#c-perfil option[value=ADMIN], #c-perfil option[value=AUDITOR]')
+      .forEach((o) => o.remove());
+  }
+  if (isAuditor) {
+    document
+      .querySelectorAll('[data-view=relatorio]')
+      .forEach((el) => (el.style.display = 'none'));
+  }
 
   document
     .querySelectorAll('.admin-only')
@@ -140,7 +162,9 @@ function showView(viewName, linkEl) {
     titles[viewName] || 'Dashboard';
 
   if (viewName === 'home') {
-    if (user.perfil === 'ADMIN') {
+    if (user.perfil === 'AUDITOR') {
+      mostrarHomeDoAuditor();
+    } else if (user.perfil === 'ADMIN') {
       document.getElementById('view-home-admin').style.display = 'block';
       loadAdminHome();
     } else {

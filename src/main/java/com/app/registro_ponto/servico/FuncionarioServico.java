@@ -381,19 +381,32 @@ public class FuncionarioServico {
         return usuarioRepositorio.findByFuncionarioId(f.getId()).orElse(null);
     }
 
-    /** Só um administrador altera, desativa ou redefine a senha de outro administrador. */
+    /**
+     * Só um administrador altera, desativa ou redefine a senha de outro administrador ou de um
+     * auditor (quem audita não pode ser mexido por quem tem só o cadastro).
+     */
     private void exigirAdminSeAlvoForAdmin(Usuario alvo) {
-        if (alvo != null
-                && alvo.getPerfil() == Usuario.Perfil.ADMIN
-                && !permissaoServico.ehAdmin()) {
+        if (alvo == null || permissaoServico.ehAdmin()) {
+            return;
+        }
+        if (alvo.getPerfil() == Usuario.Perfil.ADMIN) {
             negar("alterar um usuário administrador");
+        }
+        if (alvo.getPerfil() == Usuario.Perfil.AUDITOR) {
+            negar("alterar um usuário auditor");
         }
     }
 
-    /** Só um administrador concede o perfil ADMIN. */
+    /** Só um administrador concede os perfis ADMIN e AUDITOR. */
     private void exigirAdminParaAtribuir(Usuario.Perfil perfil) {
-        if (perfil == Usuario.Perfil.ADMIN && !permissaoServico.ehAdmin()) {
+        if (permissaoServico.ehAdmin()) {
+            return;
+        }
+        if (perfil == Usuario.Perfil.ADMIN) {
             negar("atribuir o perfil de administrador");
+        }
+        if (perfil == Usuario.Perfil.AUDITOR) {
+            negar("atribuir o perfil de auditor");
         }
     }
 
@@ -421,7 +434,8 @@ public class FuncionarioServico {
         try {
             return Usuario.Perfil.valueOf(codigo.trim().toUpperCase());
         } catch (Exception e) {
-            throw new IllegalArgumentException("Perfil inválido. Use ADMIN, RH ou FUNCIONARIO.");
+            throw new IllegalArgumentException(
+                    "Perfil inválido. Use ADMIN, RH, FUNCIONARIO ou AUDITOR.");
         }
     }
 }

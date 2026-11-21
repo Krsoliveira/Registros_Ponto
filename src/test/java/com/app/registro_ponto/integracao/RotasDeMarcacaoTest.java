@@ -43,15 +43,17 @@ class RotasDeMarcacaoTest extends IntegracaoBase {
         for (Perfil perfil : Perfil.values()) {
             String token = entrar(criarUsuario(perfil));
             for (String caminho : CAMINHOS) {
+                // O auditor é barrado antes, pela regra de escrita da cadeia de segurança (403).
+                List<Integer> esperado = perfil == Perfil.AUDITOR ? List.of(403) : SEM_ROTA;
                 assertThat(status(put(caminho), token))
                         .as("PUT %s como %s", caminho, perfil)
-                        .isIn(SEM_ROTA);
+                        .isIn(esperado);
                 assertThat(status(patch(caminho), token))
                         .as("PATCH %s como %s", caminho, perfil)
-                        .isIn(SEM_ROTA);
+                        .isIn(esperado);
                 assertThat(status(delete(caminho), token))
                         .as("DELETE %s como %s", caminho, perfil)
-                        .isIn(SEM_ROTA);
+                        .isIn(esperado);
             }
         }
     }

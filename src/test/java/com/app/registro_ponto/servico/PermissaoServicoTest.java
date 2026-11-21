@@ -32,6 +32,9 @@ class PermissaoServicoTest {
 
     private static final RecursoPermissao CRUD = RecursoPermissao.FUNCIONARIO_CRUD;
 
+    /** O auditor fica fora da matriz: ela só guarda as permissões dos perfis configuráveis. */
+    private static final int PERFIS_NA_MATRIZ = Perfil.values().length - 1;
+
     private PermissaoPerfilRepositorio repositorio;
     private PermissaoServico servico;
 
@@ -75,6 +78,29 @@ class PermissaoServicoTest {
         when(repositorio.existsByRecursoAndPerfilAndPermitidoTrue(CRUD, Perfil.RH))
                 .thenReturn(false);
         assertThat(servico.temRecurso("FUNCIONARIO_CRUD")).isFalse();
+    }
+
+    @Test
+    @DisplayName("o auditor nunca tem o recurso, nem se a tabela disser que sim")
+    void auditorNuncaTemRecurso() {
+        autenticarComo(Perfil.AUDITOR);
+        when(repositorio.existsByRecursoAndPerfilAndPermitidoTrue(CRUD, Perfil.AUDITOR))
+                .thenReturn(true);
+
+        assertThat(servico.temRecurso("FUNCIONARIO_CRUD")).isFalse();
+        assertThat(servico.recursosDoUsuarioAtual()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("conceder cadastro ao auditor é recusado e nada é gravado")
+    void naoConcedeAoAuditor() {
+        AtualizarPermissaoDTO req = new AtualizarPermissaoDTO();
+        req.setPerfis(List.of("ADMIN", "AUDITOR"));
+
+        assertThatThrownBy(() -> servico.salvarPermissaoRecurso("FUNCIONARIO_CRUD", req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("somente leitura");
+        verify(repositorio, never()).save(any());
     }
 
     @Test
@@ -147,7 +173,7 @@ class PermissaoServicoTest {
         servico.salvarPermissaoRecurso("FUNCIONARIO_CRUD", req);
 
         ArgumentCaptor<PermissaoPerfil> salvas = ArgumentCaptor.forClass(PermissaoPerfil.class);
-        verify(repositorio, times(Perfil.values().length)).save(salvas.capture());
+        verify(repositorio, times(PERFIS_NA_MATRIZ)).save(salvas.capture());
         Map<Perfil, Boolean> resultado = new HashMap<>();
         salvas.getAllValues().forEach(p -> resultado.put(p.getPerfil(), p.isPermitido()));
         return resultado;
@@ -223,7 +249,7 @@ class PermissaoServicoTest {
         servico.garantirPermissoesPadrao();
 
         ArgumentCaptor<PermissaoPerfil> salvas = ArgumentCaptor.forClass(PermissaoPerfil.class);
-        verify(repositorio, times(RecursoPermissao.values().length * Perfil.values().length))
+        verify(repositorio, times(RecursoPermissao.values().length * PERFIS_NA_MATRIZ))
                 .save(salvas.capture());
         Map<Perfil, Boolean> doCrud = new HashMap<>();
         salvas.getAllValues().stream()

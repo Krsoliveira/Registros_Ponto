@@ -38,3 +38,4 @@ Decididos por Kaique em 2026-11-21.
 - **Migração V8**: os usuários existentes entram como provisórios (ninguém podia trocar a senha até aqui), inclusive o admin.
 - **Contrato**: só cresce (`precisaTrocarSenha` no login, `senhaProvisoria` no cadastro). Exceção aprovada: a senha inicial deixa de ser a matrícula.
 - **Adiado**: ativação por link de e-mail (Resend), quando houver infraestrutura de e-mail.
+- **Perfil AUDITOR** (#79a): somente leitura. Escrita na API (`POST`, `PUT`, `PATCH`, `DELETE` em `/api/**`) é negada por padrão a quem não é ADMIN, RH ou FUNCIONARIO, o que vale também para rotas futuras; só o login e a troca de senha passam. Só o ADMIN cria ou altera um auditor. O auditor nunca recebe `FUNCIONARIO_CRUD`: a regra é fixa no código, a tela de Permissões não o oferece e o banco recusa uma linha de permissão para ele. A consulta de marcações e localização com rastro (T6a) vem na #79b.
