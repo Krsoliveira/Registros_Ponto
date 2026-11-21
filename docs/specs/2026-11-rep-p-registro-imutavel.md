@@ -84,7 +84,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T3 | Estabelecimento e CPF do funcionário (API do estabelecimento só para ADMIN; tela do estabelecimento fica para a T4) | CA-04 | Em revisão | #71 |
 | T4a | Expandir e gravar no formato novo: V3 aditiva, NSR por contador bloqueado, hash v1 encadeado, instantes com fuso, verificação da cadeia, `Clock` na zona de negócio; marcar exige CPF e estabelecimento | CA-01 a CA-03, CA-05, CA-12 | Em revisão | #72 |
 | T4b | Migrar os legados: migração Java (V4) com cópia congelada do hash v1; recusa se faltar estabelecimento | CA-13 | Em revisão | #73 |
-| T4c | Contrair: `NOT NULL`, `CHECK` da hora local, CPF nulo só em `MIGRADA` (V5), só depois de backup com restauração conferida | CA-03 | A fazer | |
+| T4c | Contrair: `NOT NULL`, `UNIQUE` do NSR, `CHECK` da hora local, CPF nulo só em `MIGRADA` (V5), só depois de backup com restauração conferida (ensaio em `docs/ensaios/`) | CA-03 | Em revisão | #75 |
 | T4d | Telas: estabelecimentos (ADMIN), edição de funcionário (CPF e estabelecimento), vínculo em lote, lista de pendências, aviso antes de marcar com cadastro incompleto | RN-03 | A fazer | |
 | T5 | Imutabilidade no banco | CA-06, CA-07 | A fazer | |
 | T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
@@ -104,5 +104,6 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-05 | `RegistroComNsrEHashTest.cadeiaIntegra`, `marcacaoAlterada`, `cpfAlterado`, `marcacaoRemovida`, `ultimaMarcacaoRemovida`, `hashTrocado`; `HashMarcacaoTest` (vetores calculados em Python) |
 | CA-12 | `RegistroComNsrEHashTest.falhaNaGravacaoNaoConsomeONsr`; `RegistroPontoNsrEHashTest.falhaNaGravacaoNaoConsomeONsr` |
 | CA-13 | `MigracaoMarcacoesLegadasTest.numeraEEncadeia`, `preencheOsCampos`, `tabelaVazia`, `recusaSemEstabelecimento`, `recusaCadeiaJaIniciada`, `migradaConfereComHashMarcacao` (2500 marcações, atravessa os lotes); `HashCongeladoDaMigracaoTest` |
+| CA-03 (banco) | `ContracaoDoRegistroTest` (sem NSR, NSR repetido, hora local incoerente, CPF só na migrada) |
 | CA-04 | `CadastroComCpfTest.semCpf`, `cpfInvalido`, `cpfRepetido`, `corridaPorCpfRepetido`; `CpfTest`; `FuncionarioServicoTest` |
 | T3 (LGPD) | `CadastroComCpfTest.cpfNaoVaiParaOLog`, `cadastroValido`, `listagemMascarada`; `EstabelecimentoApiTest` (só ADMIN) |
