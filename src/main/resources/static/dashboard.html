@@ -120,10 +120,81 @@
       <section id="view-home-auditor" class="view" style="display: none">
         <div class="panel">
           <div class="panel-body">
-            <div class="empty-state">
-              <i class="bi bi-shield-check"></i><br />
-              Perfil de auditoria (somente leitura). A consulta de marcações e
-              localização será disponibilizada nesta tela.
+            <div class="ponto-msg success" role="note">
+              <i class="bi bi-shield-check"></i> Perfil de auditoria, somente
+              leitura. <strong>Cada consulta de marcações fica registrada</strong>
+              na trilha (quem consultou, quando e de quem), inclusive cada
+              página. Use a localização só para conferir a jornada.
+            </div>
+          </div>
+        </div>
+
+        <div class="content-row lista-larga">
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-people"></i> Funcionários</h3>
+            </div>
+            <div class="panel-body">
+              <form id="formBuscaAuditoria" class="field-row">
+                <div class="field-group">
+                  <label for="aud-busca">Buscar por nome ou matrícula</label>
+                  <input type="text" id="aud-busca" maxlength="60" autocomplete="off" />
+                </div>
+              </form>
+              <table class="data-table" id="tableAuditoriaFuncionarios">
+                <thead>
+                  <tr>
+                    <th>Funcionário</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div id="audFuncPaginacao" class="ponto-msg"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-geo-alt"></i> Marcações de
+                <span id="audAlvoNome">—</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <form id="formConsultaAuditoria">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="aud-inicio">De</label>
+                    <input type="date" id="aud-inicio" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="aud-fim">Até</label>
+                    <input type="date" id="aud-fim" required />
+                  </div>
+                </div>
+                <div id="audMsg" class="ponto-msg" role="status"></div>
+                <button type="submit" class="btn-full" id="btnConsultarAuditoria" disabled>
+                  Consultar (fica registrado)
+                </button>
+              </form>
+              <table class="data-table mt-16" id="tableAuditoriaMarcacoes">
+                <thead>
+                  <tr>
+                    <th>NSR</th>
+                    <th>Data e hora</th>
+                    <th>Tipo</th>
+                    <th>Local</th>
+                    <th>Hash</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div id="audPaginacao" class="ponto-msg"></div>
+              <button type="button" class="btn-sm" id="btnCadeiaAuditoria" style="display: none">
+                <i class="bi bi-link-45deg"></i> Conferir a cadeia do estabelecimento
+              </button>
+              <div id="audCadeiaMsg" class="ponto-msg" role="status"></div>
             </div>
           </div>
         </div>

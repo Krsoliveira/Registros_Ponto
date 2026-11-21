@@ -67,11 +67,202 @@ function setDefaultDate() {
   if (dataInput) dataInput.value = new Date().toISOString().split('T')[0];
 }
 
-// O auditor é somente leitura e não tem marcações próprias: a home dele é a tela de auditoria
-// (chega no próximo passo). Por ora, um aviso; os demais itens do menu somem em setupUI.
+// O auditor é somente leitura e não tem marcações próprias: a home dele é a tela de auditoria.
+// Os demais itens do menu somem em setupUI.
 function mostrarHomeDoAuditor() {
   document.querySelectorAll('.view').forEach((v) => (v.style.display = 'none'));
   document.getElementById('view-home-auditor').style.display = 'block';
+  document.getElementById('pageTitle').textContent = 'Auditoria';
+  auditoriaIniciar();
+}
+
+// ── AUDITORIA (AUDITOR) ──────────────────────────────────────
+// Somente leitura. Cada consulta de marcações é registrada na trilha pelo servidor (fail-closed).
+const AUDITORIA_TAMANHO_FUNCIONARIOS = 10;
+const AUDITORIA_TAMANHO_MARCACOES = 20;
+const AUDITORIA_DIAS_PADRAO = 30;
+let auditoriaAlvo = null;
+let auditoriaFuncionarios = [];
+let auditoriaIniciada = false;
+
+function dataLocalIso(data) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${data.getFullYear()}-${p(data.getMonth() + 1)}-${p(data.getDate())}`;
+}
+
+function auditoriaIniciar() {
+  if (!auditoriaIniciada) {
+    auditoriaIniciada = true;
+    const hoje = new Date();
+    const inicio = new Date(hoje.getTime() - AUDITORIA_DIAS_PADRAO * 86400000);
+    document.getElementById('aud-inicio').value = dataLocalIso(inicio);
+    document.getElementById('aud-fim').value = dataLocalIso(hoje);
+    document
+      .getElementById('formBuscaAuditoria')
+      .addEventListener('submit', (e) => {
+        e.preventDefault();
+        auditoriaCarregarFuncionarios(0);
+      });
+    document
+      .getElementById('formConsultaAuditoria')
+      .addEventListener('submit', (e) => {
+        e.preventDefault();
+        auditoriaConsultar(0);
+      });
+    document
+      .getElementById('btnCadeiaAuditoria')
+      .addEventListener('click', auditoriaConferirCadeia);
+  }
+  auditoriaCarregarFuncionarios(0);
+}
+
+// "2026-11-21T09:30:15.123456-03:00" -> "21/11/2026 09:30:15 (UTC-03:00)"
+function formatarInstanteComFuso(iso) {
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/.exec(
+      iso || ''
+    );
+  if (!m) return iso || '--';
+  const fuso = m[7] === 'Z' ? '+00:00' : m[7];
+  return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}:${m[6]} (UTC${fuso})`;
+}
+
+function auditoriaPaginacao(seletor, p, irPara) {
+  const box = document.querySelector(seletor);
+  if (!p || p.total === 0) {
+    box.innerHTML = '';
+    return;
+  }
+  const anterior = p.pagina > 0;
+  const proxima = p.pagina + 1 < p.totalPaginas;
+  box.innerHTML = `Página ${p.pagina + 1} de ${p.totalPaginas} · ${p.total} no total
+    <button type="button" class="btn-sm" data-ir="${p.pagina - 1}" ${anterior ? '' : 'disabled'}>Anterior</button>
+    <button type="button" class="btn-sm" data-ir="${p.pagina + 1}" ${proxima ? '' : 'disabled'}>Próxima</button>`;
+  box.querySelectorAll('button[data-ir]').forEach((b) =>
+    b.addEventListener('click', () => irPara(parseInt(b.dataset.ir, 10)))
+  );
+}
+
+async function auditoriaCarregarFuncionarios(pagina) {
+  const busca = document.getElementById('aud-busca').value.trim();
+  const tbody = document.querySelector('#tableAuditoriaFuncionarios tbody');
+  try {
+    const res = await API.get(
+      `/auditoria/funcionarios?pagina=${pagina}&tamanho=${AUDITORIA_TAMANHO_FUNCIONARIOS}` +
+        (busca ? `&busca=${encodeURIComponent(busca)}` : '')
+    );
+    if (!res.ok) {
+      tbody.innerHTML = `<tr><td colspan="2">${escapeHtml(await res.text())}</td></tr>`;
+      return;
+    }
+    const p = await res.json();
+    auditoriaFuncionarios = p.itens;
+    tbody.innerHTML = p.itens.length
+      ? p.itens
+          .map(
+            (f) => `
+            <tr>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(f.matricula)}${f.cpfMascarado ? ' · CPF ' + escapeHtml(f.cpfMascarado) : ''}${f.ativo ? '' : ' · inativo'}</small></td>
+                <td><button type="button" class="btn-sm" onclick="auditoriaSelecionar(${f.id})" aria-label="Escolher ${escapeHtml(f.nome)}">Escolher</button></td>
+            </tr>`
+          )
+          .join('')
+      : '<tr><td colspan="2">Nenhum funcionário encontrado.</td></tr>';
+    auditoriaPaginacao('#audFuncPaginacao', p, auditoriaCarregarFuncionarios);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Escolher não consulta nada: a consulta (e o rastro) só acontece no botão Consultar.
+function auditoriaSelecionar(id) {
+  const f = auditoriaFuncionarios.find((x) => x.id === id);
+  if (!f) return;
+  auditoriaAlvo = f;
+  document.getElementById('audAlvoNome').textContent = f.nome;
+  document.getElementById('btnConsultarAuditoria').disabled = false;
+  document.querySelector('#tableAuditoriaMarcacoes tbody').innerHTML = '';
+  document.getElementById('audPaginacao').innerHTML = '';
+  const msg = document.getElementById('audMsg');
+  msg.textContent = '';
+  msg.className = 'ponto-msg';
+  document.getElementById('audCadeiaMsg').textContent = '';
+  document.getElementById('btnCadeiaAuditoria').style.display =
+    f.estabelecimentoId == null ? 'none' : '';
+}
+
+async function auditoriaConsultar(pagina) {
+  if (!auditoriaAlvo) return;
+  const msg = document.getElementById('audMsg');
+  const btn = document.getElementById('btnConsultarAuditoria');
+  const tbody = document.querySelector('#tableAuditoriaMarcacoes tbody');
+  const inicio = document.getElementById('aud-inicio').value;
+  const fim = document.getElementById('aud-fim').value;
+  msg.className = 'ponto-msg';
+  msg.textContent = 'Consultando...';
+  btn.disabled = true;
+  try {
+    const res = await API.get(
+      `/auditoria/marcacoes?matricula=${encodeURIComponent(auditoriaAlvo.matricula)}` +
+        `&inicio=${encodeURIComponent(inicio)}&fim=${encodeURIComponent(fim)}` +
+        `&pagina=${pagina}&tamanho=${AUDITORIA_TAMANHO_MARCACOES}`
+    );
+    if (!res.ok) {
+      tbody.innerHTML = '';
+      document.getElementById('audPaginacao').innerHTML = '';
+      msg.textContent = (await res.text()) || 'Não foi possível consultar.';
+      msg.classList.add('error');
+      return;
+    }
+    const p = await res.json();
+    tbody.innerHTML = p.itens.length
+      ? p.itens
+          .map(
+            (m) => `
+            <tr>
+                <td>${m.nsr == null ? '--' : escapeHtml(String(m.nsr))}</td>
+                <td>${escapeHtml(formatarInstanteComFuso(m.instanteMarcacao))}</td>
+                <td>${escapeHtml(m.tipoLabel)}</td>
+                <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}</td>
+                <td><code title="${escapeHtml(m.hash || '')}">${escapeHtml((m.hash || '').slice(0, 12))}${m.hash ? '…' : ''}</code></td>
+            </tr>`
+          )
+          .join('')
+      : '<tr><td colspan="5">Nenhuma marcação no período.</td></tr>';
+    auditoriaPaginacao('#audPaginacao', p, auditoriaConsultar);
+    msg.textContent = `Consulta registrada na trilha (${new Date().toLocaleTimeString('pt-BR')}).`;
+    msg.classList.add('success');
+  } catch (e) {
+    if (e.message !== 'Sessão expirada.') {
+      msg.textContent = 'Erro de conexão.';
+      msg.classList.add('error');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function auditoriaConferirCadeia() {
+  if (!auditoriaAlvo || auditoriaAlvo.estabelecimentoId == null) return;
+  const msg = document.getElementById('audCadeiaMsg');
+  msg.className = 'ponto-msg';
+  msg.textContent = 'Conferindo...';
+  const res = await API.get(
+    `/estabelecimentos/${auditoriaAlvo.estabelecimentoId}/verificacao-da-cadeia`
+  );
+  if (!res.ok) {
+    msg.textContent = (await res.text()) || 'Não foi possível conferir.';
+    msg.classList.add('error');
+    return;
+  }
+  const r = await res.json();
+  if (r.valida) {
+    msg.textContent = `Cadeia íntegra: ${r.marcacoesVerificadas} marcação(ões) conferida(s).`;
+    msg.classList.add('success');
+  } else {
+    msg.textContent = `Divergência a partir do NSR ${r.nsrDaDivergencia}: ${r.motivo}`;
+    msg.classList.add('error');
+  }
 }
 
 // ── UI SETUP ─────────────────────────────────────────────────
@@ -98,6 +289,9 @@ async function setupUI(user) {
     document
       .querySelectorAll('[data-view=relatorio]')
       .forEach((el) => (el.style.display = 'none'));
+    // A home do auditor é a tela de auditoria.
+    const home = document.querySelector('[data-view=home] span');
+    if (home) home.textContent = 'Auditoria';
   }
 
   document

@@ -370,6 +370,8 @@ select option {
 /* --- MAIN CONTENT --- */
 .main-content {
   flex: 1;
+  /* item de flex encolhe abaixo do conteúdo: sem isto, tabela larga estica a página no celular */
+  min-width: 0;
   margin-left: var(--sidebar-w);
   padding: 0;
   min-height: 100vh;
@@ -515,6 +517,12 @@ select option {
   color: var(--text-muted);
   font-size: 0.75rem;
   margin: 8px 0 0;
+}
+
+/* Sem isto, uma tabela larga estica a coluna da grade e a página passa a rolar na horizontal
+   (o painel já rola a tabela por dentro: .panel-body tem overflow-x: auto). */
+.content-row > .panel {
+  min-width: 0;
 }
 
 /* --- PANELS --- */
