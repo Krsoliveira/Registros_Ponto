@@ -47,8 +47,8 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **CA-13** (RN-11) Dado as marcações antigas, quando a migração roda, então NSR e hash são preenchidos na ordem do tempo, nenhuma é perdida e o rollback restaura o estado anterior.
 
 ## Contrato e dados
-- **API**: só cresce. `/api/ponto/*` ganha `nsr` e os instantes com fuso; `horaMarcacao` e as demais chaves ficam como estão. Nenhuma rota de alteração ou exclusão de marcação é criada.
-- **Tabelas novas**: `estabelecimento` (empregador, CNPJ/CPF, endereço, contador de NSR), `evento_arp` (trilha), `tratamento_marcacao`.
+- **API**: só cresce, com **uma exceção aprovada** (P8): o cadastro de funcionário passa a exigir CPF. `/api/ponto/*` ganha `nsr` e os instantes com fuso; `horaMarcacao` e as demais chaves ficam como estão. Nenhuma rota de alteração ou exclusão de marcação é criada.
+- **Tabelas novas**: `estabelecimentos` (empregador, CNPJ ou CPF, endereço; o contador de NSR entra na T4), `evento_arp` (trilha), `tratamento_marcacao`.
 - **Colunas novas**: `funcionario.cpf`; em `registro_ponto`: `nsr`, `estabelecimento_id`, `cpf`, `instante_marcacao`, `instante_gravacao`, `hash`, `hash_anterior`, `origem`.
 - **Migração** (Flyway, PostgreSQL, #16): expandir, migrar, contrair, cada passo em PR próprio. Backup antes; rollback = restaurar o backup.
 - **Não muda**: as rotas e campos atuais, o login, as permissões existentes.
@@ -66,6 +66,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | P5 | Quem pode tratar marcações? *Premissa:* ADMIN e RH, por permissão nova `TRATAR_MARCACAO` | Kaique | 2026-11-20: premissa aprovada |
 | P6 | A sequência entrada, intervalo e saída conta como "restrição" do art. 74? Hoje recusa entrada em dobro | Jurídico | |
 | P7 | CPF opcional só nas marcações migradas (RN-11)? *Premissa:* sim | Kaique, jurídico | 2026-11-20: premissa aprovada; jurídico confirma junto com P2 |
+| P8 | Exigir CPF no `POST /api/funcionarios` quebra o contrato (a CA-04 manda recusar sem CPF). Obrigatório agora ou opcional até a `/api/v1`? | Kaique | 2026-11-20: **obrigatório agora, como exceção aprovada**. Único cliente é a tela do próprio sistema, atualizada no mesmo PR; sem produção nem `/api/v1` (#17) |
 
 ## Riscos e rollback
 - **Problema**: registro sem valor legal e sem garantia de integridade.
@@ -80,7 +81,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 |---|---|---|---|---|
 | T1 | ADR-0002: modelo da ARP | todos | Feita (ADR aceito em 2026-11-20) | #61 |
 | T2 | Flyway com baseline e `ddl-auto=validate` (#16) | pré-requisito | Em revisão | #62 |
-| T3 | Estabelecimento e CPF do funcionário | CA-04 | A fazer | |
+| T3 | Estabelecimento e CPF do funcionário (API do estabelecimento só para ADMIN; tela do estabelecimento fica para a T4) | CA-04 | Em revisão | #PR3 |
 | T4 | Novo formato do registro: instantes com fuso, NSR e hash, com migração dos legados | CA-01 a CA-03, CA-05, CA-12, CA-13 | A fazer | |
 | T5 | Imutabilidade no banco | CA-06, CA-07 | A fazer | |
 | T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
@@ -94,3 +95,5 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | Tarefa | Teste |
 |---|---|
 | T2 | `SchemaFlywayTest` (migrações aplicadas e não editadas, `ddl-auto=validate`, índices) |
+| CA-04 | `CadastroComCpfTest.semCpf`, `cpfInvalido`, `cpfRepetido`, `corridaPorCpfRepetido`; `CpfTest`; `FuncionarioServicoTest` |
+| T3 (LGPD) | `CadastroComCpfTest.cpfNaoVaiParaOLog`, `cadastroValido`, `listagemMascarada`; `EstabelecimentoApiTest` (só ADMIN) |
