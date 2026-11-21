@@ -3,6 +3,7 @@ package com.app.registro_ponto.config;
 import com.app.registro_ponto.seguranca.JwtFiltro;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -20,6 +21,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final String[] PERFIS_COM_ESCRITA = {
+        "ROLE_ADMIN", "ROLE_RH", "ROLE_FUNCIONARIO"
+    };
 
     private final JwtFiltro jwtFiltro;
 
@@ -44,6 +49,17 @@ public class SecurityConfig {
                                         "/js/**",
                                         "/favicon.ico")
                                 .permitAll()
+                                // O auditor é somente leitura: nenhuma escrita na API vale para ele
+                                // (negado por padrão, vale para rotas futuras). Login e troca de
+                                // senha já passaram nas regras acima.
+                                .requestMatchers(HttpMethod.POST, "/api/**")
+                                .hasAnyAuthority(PERFIS_COM_ESCRITA)
+                                .requestMatchers(HttpMethod.PUT, "/api/**")
+                                .hasAnyAuthority(PERFIS_COM_ESCRITA)
+                                .requestMatchers(HttpMethod.PATCH, "/api/**")
+                                .hasAnyAuthority(PERFIS_COM_ESCRITA)
+                                .requestMatchers(HttpMethod.DELETE, "/api/**")
+                                .hasAnyAuthority(PERFIS_COM_ESCRITA)
                                 .anyRequest()
                                 .authenticated())
                 .sessionManagement(

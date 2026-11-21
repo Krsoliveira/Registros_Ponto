@@ -43,6 +43,10 @@ public class PermissaoServico {
         if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
             return true;
         }
+        // O auditor é somente leitura: nenhuma configuração da matriz lhe concede cadastro.
+        if (usuario.getPerfil() == Usuario.Perfil.AUDITOR) {
+            return false;
+        }
         return permissaoPerfilRepositorio.existsByRecursoAndPerfilAndPermitidoTrue(
                 recurso, usuario.getPerfil());
     }
@@ -79,6 +83,9 @@ public class PermissaoServico {
         if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
             return Arrays.stream(RecursoPermissao.values()).map(Enum::name).toList();
         }
+        if (usuario.getPerfil() == Usuario.Perfil.AUDITOR) {
+            return List.of();
+        }
         return permissaoPerfilRepositorio.findByPerfilAndPermitidoTrue(usuario.getPerfil()).stream()
                 .map(p -> p.getRecurso().name())
                 .toList();
@@ -105,6 +112,7 @@ public class PermissaoServico {
         dto.setPerfisPermitidos(permitidos);
         dto.setTodosPerfis(
                 Arrays.stream(Usuario.Perfil.values())
+                        .filter(p -> p != Usuario.Perfil.AUDITOR)
                         .map(p -> new PermissaoRecursoDTO.PerfilOpcaoDTO(p.name(), p.getLabel()))
                         .toList());
         return dto;
@@ -127,10 +135,14 @@ public class PermissaoServico {
                 throw new IllegalArgumentException("Perfil inválido: " + codigo);
             }
         }
+        if (selecionados.contains(Usuario.Perfil.AUDITOR)) {
+            throw new IllegalArgumentException(
+                    "O perfil Auditor é somente leitura e não recebe permissões de cadastro.");
+        }
         // ADMIN nunca pode ser removido do CRUD de funcionários
         selecionados.add(Usuario.Perfil.ADMIN);
 
-        for (Usuario.Perfil perfil : Usuario.Perfil.values()) {
+        for (Usuario.Perfil perfil : perfisConfiguraveis()) {
             boolean permitido = selecionados.contains(perfil);
             PermissaoPerfil row =
                     permissaoPerfilRepositorio
@@ -146,7 +158,7 @@ public class PermissaoServico {
     @Transactional
     public void garantirPermissoesPadrao() {
         for (RecursoPermissao recurso : RecursoPermissao.values()) {
-            for (Usuario.Perfil perfil : Usuario.Perfil.values()) {
+            for (Usuario.Perfil perfil : perfisConfiguraveis()) {
                 if (permissaoPerfilRepositorio.findByRecursoAndPerfil(recurso, perfil).isEmpty()) {
                     boolean permitido =
                             perfil == Usuario.Perfil.ADMIN
@@ -157,6 +169,13 @@ public class PermissaoServico {
                 }
             }
         }
+    }
+
+    /** Perfis cujas permissões a matriz guarda: o auditor fica de fora (nunca recebe cadastro). */
+    private static List<Usuario.Perfil> perfisConfiguraveis() {
+        return Arrays.stream(Usuario.Perfil.values())
+                .filter(p -> p != Usuario.Perfil.AUDITOR)
+                .toList();
     }
 
     private RecursoPermissao parseRecurso(String codigo) {

@@ -16,13 +16,18 @@ public class Usuario implements UserDetails {
     public enum Perfil {
         ADMIN,
         RH,
-        FUNCIONARIO;
+        FUNCIONARIO,
+        /**
+         * Somente leitura: consulta marcações e localização de qualquer funcionário, com rastro.
+         */
+        AUDITOR;
 
         public String getLabel() {
             return switch (this) {
                 case ADMIN -> "Administrador";
                 case RH -> "RH / Gestão";
                 case FUNCIONARIO -> "Funcionário";
+                case AUDITOR -> "Auditor";
             };
         }
     }
