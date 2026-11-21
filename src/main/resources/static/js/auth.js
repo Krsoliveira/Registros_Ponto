@@ -38,7 +38,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
                 matricula:       data.matricula || null,
                 funcionarioId:   data.funcionarioId || null
             }));
-            window.location.href = '/dashboard.html';
+            // Senha provisória: a API só aceita a troca, então vai direto para a tela de troca.
+            window.location.href = data.precisaTrocarSenha ? '/trocar-senha.html' : '/dashboard.html';
         } else {
             const msg = await response.text();
             errorDiv.textContent = msg || 'Login ou senha incorretos.';

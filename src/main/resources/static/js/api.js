@@ -46,6 +46,17 @@ const API = {
       window.location.href = '/index.html';
       throw new Error('Sessão expirada.');
     }
+    if (response.status === 403) {
+      // Senha provisória: a API só aceita a troca. Leva o usuário à tela de troca (a trava é do servidor).
+      const corpo = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      if (corpo && corpo.codigo === 'SENHA_PROVISORIA') {
+        window.location.href = '/trocar-senha.html';
+        throw new Error('Senha provisória.');
+      }
+    }
     return response;
   },
 

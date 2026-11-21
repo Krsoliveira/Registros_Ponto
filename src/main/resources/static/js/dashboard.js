@@ -1184,6 +1184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const msgDiv = document.getElementById('cadastroMsg');
     const btn = form.querySelector('button[type=submit]');
     btn.disabled = true;
+    ocultarSenhaGerada();
     msgDiv.textContent = 'Cadastrando...';
     msgDiv.className = 'ponto-msg';
     try {
@@ -1213,6 +1214,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('c-cargo').value = '';
         document.getElementById('c-perfil').value = 'FUNCIONARIO';
         carregarFuncionarios();
+        if (f.senhaProvisoria) {
+          mostrarSenhaGerada(f.nome, f.senhaProvisoria);
+        }
       } else {
         msgDiv.textContent = await res.text();
         msgDiv.classList.add('error');
@@ -1224,6 +1228,36 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.disabled = false;
     }
   });
+});
+
+// Senha provisória gerada pelo sistema: aparece só na resposta do cadastro. Fica na tela, nunca em
+// localStorage nem em log, e some ao ocultar ou ao cadastrar outra pessoa.
+function mostrarSenhaGerada(nome, senha) {
+  document.getElementById('senhaGeradaQuem').textContent = nome;
+  document.getElementById('senhaGeradaValor').textContent = senha;
+  document.getElementById('senhaGeradaBox').style.display = 'block';
+}
+
+function ocultarSenhaGerada() {
+  document.getElementById('senhaGeradaValor').textContent = '';
+  document.getElementById('senhaGeradaBox').style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const copiar = document.getElementById('btnCopiarSenha');
+  if (!copiar) return;
+  copiar.addEventListener('click', async () => {
+    const senha = document.getElementById('senhaGeradaValor').textContent;
+    try {
+      await navigator.clipboard.writeText(senha);
+      copiar.textContent = 'Copiada';
+    } catch (e) {
+      copiar.textContent = 'Selecione e copie à mão';
+    }
+  });
+  document
+    .getElementById('btnOcultarSenha')
+    .addEventListener('click', ocultarSenhaGerada);
 });
 
 // Aplica a máscara 000.000.000-00 enquanto se digita; o servidor só aceita essa forma ou 11 dígitos.
