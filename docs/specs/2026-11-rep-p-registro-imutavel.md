@@ -88,7 +88,8 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T4d | Telas: estabelecimentos (ADMIN), edição de funcionário (CPF e estabelecimento), vínculo em lote, lista de pendências, aviso antes de marcar com cadastro incompleto. API: `GET /api/estabelecimentos/opcoes`, `PATCH /api/funcionarios/estabelecimento`, `cadastroCompleto` em `tipos-disponiveis`; o documento do estabelecimento trava na primeira marcação | RN-03 | Em revisão | #76 |
 | T5a | Imutabilidade no banco, camada do gatilho: V6 (`bloquear_alteracao`, gatilhos de UPDATE/DELETE e TRUNCATE) e `@Immutable` | CA-06 (gatilho) | Em revisão | #83 |
 | T5b | Dois papéis de banco (dono e aplicação com só INSERT/SELECT, V7), guarda que recusa subir com papel indevido, 404/405 em vez de 500 para rota inexistente, testes de rota | CA-06 (papel), CA-07 | Em revisão | #84 |
-| T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
+| T6a | Base da trilha: `evento_arp` imutável (V9), `TrilhaServico.registrar` na mesma transação da operação, guarda estendida; primeiro tipo `CONSULTA_LOCALIZACAO` (#79) | RN-06 (base) | Em revisão | #88 |
+| T6b | Eventos de cadastro, alteração e desativação de funcionário, do empregador e ajuste de relógio, e a consulta da trilha pelo ADMIN | CA-08 | A fazer | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
 | T9 | Backup e restauração testados | RN-10 | A fazer | |
@@ -110,5 +111,6 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-06 (gatilho) | `ImutabilidadeNoBancoTest` (UPDATE, DELETE e TRUNCATE recusados; INSERT e outras tabelas livres); os testes de adulteração da CA-05 passam a desligar o gatilho como dono, dentro da transação |
 | CA-06 (papel) | `ImutabilidadeNoBancoTest` (a aplicação, com o papel restrito, não tem UPDATE, DELETE nem TRUNCATE); `PapelDoBancoGuardaTest` (a guarda recusa dono, superusuário e UPDATE concedido por engano) |
 | CA-07 | `RotasDeMarcacaoTest` (PUT, PATCH e DELETE em seis caminhos, três perfis: 404/405); `GlobalExceptionHandlerTest` (405 e 404, não 500) |
+| RN-06 (base) | `TrilhaDeEventosTest` (grava quem, quando, de quem; exige transação; volta junto se a operação falha; sem permissão para a aplicação; gatilho contra o dono; tipo inválido); `PapelDoBancoGuardaTest` (UPDATE concedido em `evento_arp` é recusado) |
 | CA-04 | `CadastroComCpfTest.semCpf`, `cpfInvalido`, `cpfRepetido`, `corridaPorCpfRepetido`; `CpfTest`; `FuncionarioServicoTest` |
 | T3 (LGPD) | `CadastroComCpfTest.cpfNaoVaiParaOLog`, `cadastroValido`, `listagemMascarada`; `EstabelecimentoApiTest` (só ADMIN) |

@@ -1,0 +1,10 @@
+package com.app.registro_ponto.modelo;
+
+/**
+ * Tipos de evento da trilha (RN-06). A T6 completa acrescenta os de cadastro e de ajuste de
+ * relógio.
+ */
+public enum TipoEvento {
+    /** Alguém que não é o próprio funcionário consultou a localização das marcações dele. */
+    CONSULTA_LOCALIZACAO
+}

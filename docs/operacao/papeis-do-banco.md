@@ -42,7 +42,7 @@ REVOKE UPDATE, DELETE, TRUNCATE ON registros_ponto FROM registro_ponto_app;
 
 Sem `DB_OWNER_*`, o Flyway usa o mesmo papel da aplicação. Fora do perfil `dev` isso só funciona se o papel da
 aplicação conseguir migrar, o que o torna capaz de alterar marcações, e a guarda **recusa subir**.
-Mensagem esperada nesse caso: `O papel de banco '...' da aplicação não pode alterar marcações`.
+Mensagem esperada nesse caso: `O papel de banco '...' da aplicação não pode alterar registros imutáveis`.
 
 ## Dev local
 
@@ -53,8 +53,8 @@ rodam como `registro_ponto_app`.
 ## Tabelas imutáveis novas (T6, T7)
 
 Cada tabela nova de só inserção precisa, na própria migração: o gatilho `bloquear_alteracao()` e um
-`REVOKE UPDATE, DELETE, TRUNCATE ... FROM registro_ponto_app`. A guarda hoje confere `registros_ponto`; ao criar
-outra tabela imutável, acrescente-a à consulta da guarda e ao teste.
+`REVOKE UPDATE, DELETE, TRUNCATE ... FROM registro_ponto_app`. A guarda confere `registros_ponto` e `evento_arp`; ao criar
+outra tabela imutável, acrescente-a a `PapelDoBancoGuarda.TABELAS_IMUTAVEIS` e ao teste.
 
 ## O dono ainda pode desligar o gatilho
 
