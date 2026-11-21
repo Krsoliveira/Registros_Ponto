@@ -25,5 +25,16 @@ O segredo do JWT e a senha `admin123` estavam no código; um RH conseguia virar 
 
 ## Consequências
 - **Custos**: marcações do mesmo funcionário serializam (irrelevante nesta escala); se o bloqueio estourar os 5 s a resposta é o 500 genérico (raro, sem teste).
-- **Riscos abertos**: o último ADMIN ainda pode desativar a si mesmo e bloquear o sistema; a senha inicial do funcionário ainda é a matrícula (#20); falta rate limiting no login (#19).
+- **Riscos abertos**: o último ADMIN ainda pode desativar a si mesmo e bloquear o sistema. (A senha inicial igual à matrícula, #20, e o rate limiting no login, #19, foram resolvidos: ver o adendo abaixo.)
 - Antes de usar em ambiente real: rotacionar o `JWT_SECRET`, trocar a senha do `admin` se ela já foi `admin123` e auditar os administradores existentes (`SELECT login, perfil FROM usuarios WHERE perfil = 'ADMIN'`).
+
+## Adendo (2026-11-21): limite de login, CORS e senha provisória (#19, #20)
+Decididos por Kaique em 2026-11-21.
+
+- **Limite de falhas de login** (#19): três contadores em memória, atrás da porta `ControleDeTentativas`: 20 falhas por IP em 15 min, 5 por login e IP em 15 min, 30 por login em 1 h. 429 com `Retry-After` e a mesma resposta para conta existente ou não. IP do socket, nunca `X-Forwarded-For`. Sem dependência nova; com várias instâncias, trocar a implementação da porta.
+- **CORS** (#19): padrão só mesma origem; lista de origens em `CORS_ORIGENS`, só `https` (ou `http` para localhost), sem curinga, validada na subida.
+- **Senha provisória** (#20): toda senha definida por outra pessoa (cadastro, redefinição, admin inicial) é provisória. O cadastro sem senha gera uma aleatória, mostrada ao RH uma única vez; nunca a matrícula. Com senha provisória a API recusa tudo (403 `SENHA_PROVISORIA`) exceto `POST /api/auth/trocar-senha`; a trava é no servidor (filtro JWT). A troca exige a senha atual (que conta no limite de tentativas), devolve um token novo e derruba os anteriores (`senha_alterada_em` contra o `iat`, truncado a segundos).
+- **Política de senha**: mínimo 10 caracteres, máximo 72 bytes (limite do BCrypt), diferente do login, da matrícula e da senha atual, fora de uma lista de senhas comuns; sem regras de composição (NIST SP 800-63B).
+- **Migração V8**: os usuários existentes entram como provisórios (ninguém podia trocar a senha até aqui), inclusive o admin.
+- **Contrato**: só cresce (`precisaTrocarSenha` no login, `senhaProvisoria` no cadastro). Exceção aprovada: a senha inicial deixa de ser a matrícula.
+- **Adiado**: ativação por link de e-mail (Resend), quando houver infraestrutura de e-mail.
