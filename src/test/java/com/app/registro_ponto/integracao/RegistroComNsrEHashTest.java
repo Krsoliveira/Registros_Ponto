@@ -27,7 +27,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** NSR sem lacuna, hash encadeado, instantes com fuso e verificação da cadeia (T4a da spec). */
 @ExtendWith(OutputCaptureExtension.class)
@@ -44,6 +46,23 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
 
     private JdbcTemplate jdbc() {
         return new JdbcTemplate(dataSource);
+    }
+
+    /**
+     * Simula um atacante com acesso de dono ao banco: desliga o gatilho de imutabilidade só dentro
+     * da transação, adultera e religa antes do commit. Prova que a verificação da cadeia pega o que
+     * a imutabilidade deveria ter impedido (defesa em profundidade).
+     */
+    private void adulterar(String sql, Object... argumentos) {
+        JdbcTemplate banco = jdbc();
+        new TransactionTemplate(new DataSourceTransactionManager(dataSource))
+                .executeWithoutResult(status -> {
+                    banco.execute(
+                            "ALTER TABLE registros_ponto DISABLE TRIGGER trg_registros_ponto_sem_alteracao");
+                    banco.update(sql, argumentos);
+                    banco.execute(
+                            "ALTER TABLE registros_ponto ENABLE TRIGGER trg_registros_ponto_sem_alteracao");
+                });
     }
 
     private static int status(ResultActions r) throws Exception {
@@ -210,9 +229,9 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
         Estabelecimento est = criarEstabelecimento();
         cadeiaDe(est, 5);
 
-        jdbc().update(
-                        "UPDATE registros_ponto SET tipo_marcacao = 'SAIDA_FINAL' WHERE estabelecimento_id = ? AND nsr = 3",
-                        est.getId());
+        adulterar(
+                "UPDATE registros_ponto SET tipo_marcacao = 'SAIDA_FINAL' WHERE estabelecimento_id = ? AND nsr = 3",
+                est.getId());
 
         assertThat(verificar(est))
                 .contains("\"valida\":false")
@@ -227,9 +246,9 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
         Estabelecimento est = criarEstabelecimento();
         cadeiaDe(est, 5);
 
-        jdbc().update(
-                        "UPDATE registros_ponto SET cpf = '11144477735' WHERE estabelecimento_id = ? AND nsr = 4",
-                        est.getId());
+        adulterar(
+                "UPDATE registros_ponto SET cpf = '11144477735' WHERE estabelecimento_id = ? AND nsr = 4",
+                est.getId());
 
         assertThat(verificar(est)).contains("\"valida\":false").contains("\"nsrDaDivergencia\":4");
     }
@@ -240,9 +259,9 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
         Estabelecimento est = criarEstabelecimento();
         cadeiaDe(est, 5);
 
-        jdbc().update(
-                        "DELETE FROM registros_ponto WHERE estabelecimento_id = ? AND nsr = 3",
-                        est.getId());
+        adulterar(
+                "DELETE FROM registros_ponto WHERE estabelecimento_id = ? AND nsr = 3",
+                est.getId());
 
         assertThat(verificar(est))
                 .contains("\"valida\":false")
@@ -257,9 +276,9 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
         Estabelecimento est = criarEstabelecimento();
         cadeiaDe(est, 5);
 
-        jdbc().update(
-                        "DELETE FROM registros_ponto WHERE estabelecimento_id = ? AND nsr = 5",
-                        est.getId());
+        adulterar(
+                "DELETE FROM registros_ponto WHERE estabelecimento_id = ? AND nsr = 5",
+                est.getId());
 
         assertThat(verificar(est))
                 .contains("\"valida\":false")
@@ -273,10 +292,10 @@ class RegistroComNsrEHashTest extends IntegracaoBase {
         Estabelecimento est = criarEstabelecimento();
         cadeiaDe(est, 5);
 
-        jdbc().update(
-                        "UPDATE registros_ponto SET hash = ? WHERE estabelecimento_id = ? AND nsr = 2",
-                        "b".repeat(64),
-                        est.getId());
+        adulterar(
+                "UPDATE registros_ponto SET hash = ? WHERE estabelecimento_id = ? AND nsr = 2",
+                "b".repeat(64),
+                est.getId());
 
         assertThat(verificar(est)).contains("\"valida\":false").contains("\"nsrDaDivergencia\":2");
     }
