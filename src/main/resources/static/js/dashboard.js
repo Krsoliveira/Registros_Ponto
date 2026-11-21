@@ -132,6 +132,7 @@ function showView(viewName, linkEl) {
     banco: 'Banco de Horas',
     funcionarios: 'Funcionários',
     cargos: 'Cargos',
+    estabelecimentos: 'Estabelecimentos',
     permissoes: 'Permissões',
     relatorio: 'Relatório',
   };
@@ -160,6 +161,9 @@ function showView(viewName, linkEl) {
     document.getElementById('view-cargos').style.display = 'block';
     preencherGruposNoFormCargo();
     carregarTabelaCargos();
+  } else if (viewName === 'estabelecimentos') {
+    document.getElementById('view-estabelecimentos').style.display = 'block';
+    carregarEstabelecimentos();
   } else if (viewName === 'permissoes') {
     document.getElementById('view-permissoes').style.display = 'block';
     carregarPermissoesCrud();
@@ -410,6 +414,7 @@ async function carregarTiposPonto() {
       'statusDotPonto',
       'statusTextPonto'
     );
+    if (mostrarAvisoDeCadastro(d)) return;
     renderTiposBtns(d);
   } catch (e) {
     console.error(e);
@@ -417,6 +422,18 @@ async function carregarTiposPonto() {
     document.getElementById('tiposBtns').innerHTML =
       '<div class="empty-state"><i class="bi bi-wifi-off"></i><br>Erro de conexão com o servidor.</div>';
   }
+}
+
+// Antes de o funcionário tentar marcar: se faltar CPF ou estabelecimento, explica e esconde os botões.
+function mostrarAvisoDeCadastro(d) {
+  const aviso = document.getElementById('avisoCadastro');
+  const incompleto = d.cadastroCompleto === false;
+  aviso.style.display = incompleto ? 'block' : 'none';
+  aviso.textContent = incompleto
+    ? `${d.pendenciaDoCadastro || 'Cadastro incompleto.'} Procure o RH para completar o cadastro antes de marcar o ponto.`
+    : '';
+  if (incompleto) document.getElementById('tiposBtns').innerHTML = '';
+  return incompleto;
 }
 
 function renderTiposBtns(d) {
@@ -773,23 +790,369 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── FUNCIONÁRIOS (ADMIN) ─────────────────────────────────────
 async function carregarFuncionarios() {
   try {
+    await carregarOpcoesDeEstabelecimento();
     const res = await API.get('/funcionarios');
     if (!res.ok) return;
-    const lista = await res.json();
-    document.querySelector('#tableFuncionarios tbody').innerHTML = lista
-      .map(
-        (f) => `
+    funcionariosCarregados = await res.json();
+    document.querySelector('#tableFuncionarios tbody').innerHTML =
+      funcionariosCarregados.map(linhaDeFuncionario).join('');
+    renderPendencias();
+  } catch (e) {}
+}
+
+function linhaDeFuncionario(f) {
+  const estab = nomeDoEstabelecimento(f.estabelecimentoId);
+  const celulaEstab = estab
+    ? escapeHtml(estab)
+    : `<span class="badge badge-warn">${f.estabelecimentoId == null ? 'Pendente' : 'Inativo'}</span>`;
+  return `
             <tr>
                 <td>${escapeHtml(f.matricula)}</td>
                 <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
                 <td>${f.cargo ? `${escapeHtml(f.cargo.titulo)} <small style="color:var(--text-muted)">(${escapeHtml(f.cargo.grupoNome)})</small>` : '—'}</td>
-                <td>${escapeHtml(f.turno)}</td>
-                <td>${f.cargaHorariaSemanal}h/sem</td>
-            </tr>`
-      )
-      .join('');
-  } catch (e) {}
+                <td>${escapeHtml(f.turno)}<br><small style="color:var(--text-muted)">${f.cargaHorariaSemanal}h/sem</small></td>
+                <td>${celulaEstab}</td>
+                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})" aria-label="Editar CPF e estabelecimento de ${escapeHtml(f.nome)}" title="Editar CPF e estabelecimento"><i class="bi bi-pencil"></i></button></td>
+            </tr>`;
 }
+
+// ── ESTABELECIMENTOS NO CADASTRO, PENDÊNCIAS E VÍNCULO EM LOTE ─
+let estabelecimentoOpcoes = [];
+let funcionariosCarregados = [];
+let funcionarioEmEdicao = null;
+
+async function carregarOpcoesDeEstabelecimento() {
+  try {
+    const res = await API.get('/estabelecimentos/opcoes');
+    if (res.ok) estabelecimentoOpcoes = await res.json();
+  } catch (e) {
+    console.error(e);
+  }
+  preencherSelectsDeEstabelecimento();
+}
+
+function preencherSelectsDeEstabelecimento() {
+  const opcoes =
+    '<option value="">— Selecione —</option>' +
+    estabelecimentoOpcoes
+      .map((o) => `<option value="${o.id}">${escapeHtml(o.nome)}</option>`)
+      .join('');
+  ['c-estabelecimento', 'e-estabelecimento', 'lote-estabelecimento'].forEach(
+    (id) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const atual = sel.value;
+      sel.innerHTML = opcoes;
+      if (atual) sel.value = atual;
+    }
+  );
+}
+
+function nomeDoEstabelecimento(id) {
+  if (id == null) return null;
+  const opcao = estabelecimentoOpcoes.find((o) => o.id === id);
+  return opcao ? opcao.nome : null;
+}
+
+// O que impede o funcionário de marcar: sem CPF, sem estabelecimento ou com um estabelecimento inativo.
+function pendenciasDe(f) {
+  const faltas = [];
+  if (!f.cpfMascarado) faltas.push('CPF');
+  if (f.estabelecimentoId == null) faltas.push('Estabelecimento');
+  else if (nomeDoEstabelecimento(f.estabelecimentoId) == null)
+    faltas.push('Estabelecimento inativo');
+  return faltas;
+}
+
+function renderPendencias() {
+  const pendentes = funcionariosCarregados
+    .filter((f) => f.ativo)
+    .map((f) => ({ f, faltas: pendenciasDe(f) }))
+    .filter((p) => p.faltas.length > 0);
+  document.getElementById('painelPendencias').style.display = pendentes.length
+    ? ''
+    : 'none';
+  document.getElementById('pendenciasTotal').textContent = pendentes.length;
+  document.getElementById('pendenciasTodos').checked = false;
+  document.querySelector('#tablePendencias tbody').innerHTML = pendentes
+    .map(({ f, faltas }) => {
+      const selecionavel = faltas.includes('Estabelecimento');
+      return `
+            <tr>
+                <td>${selecionavel ? `<input type="checkbox" class="pendencia-check" value="${f.id}" aria-label="Selecionar ${escapeHtml(f.nome)}">` : ''}</td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(f.matricula)}</small></td>
+                <td>${faltas.map((x) => `<span class="badge badge-warn">${escapeHtml(x)}</span>`).join(' ')}</td>
+                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})">Completar</button></td>
+            </tr>`;
+    })
+    .join('');
+}
+
+function editarFuncionario(id) {
+  const f = funcionariosCarregados.find((x) => x.id === id);
+  if (!f) return;
+  funcionarioEmEdicao = f;
+  const ehAdmin = API.getUser().perfil === 'ADMIN';
+  const cpf = document.getElementById('e-cpf');
+  cpf.value = '';
+  cpf.disabled = !!f.cpfMascarado && !ehAdmin;
+  document.getElementById('e-cpf-dica').textContent = f.cpfMascarado
+    ? `CPF atual: ${f.cpfMascarado}.${ehAdmin ? ' Só preencha para trocar.' : ' Só um administrador altera.'}`
+    : '';
+  document.getElementById('edicaoNome').textContent = f.nome;
+  const sel = document.getElementById('e-estabelecimento');
+  sel.value = nomeDoEstabelecimento(f.estabelecimentoId)
+    ? String(f.estabelecimentoId)
+    : '';
+  const msg = document.getElementById('edicaoMsg');
+  msg.textContent = '';
+  msg.className = 'ponto-msg';
+  const painel = document.getElementById('painelEdicaoFuncionario');
+  painel.style.display = '';
+  painel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function fecharEdicaoDeFuncionario() {
+  funcionarioEmEdicao = null;
+  document.getElementById('painelEdicaoFuncionario').style.display = 'none';
+}
+
+async function vincularSelecionadosEmLote() {
+  const msg = document.getElementById('loteMsg');
+  msg.className = 'ponto-msg';
+  const ids = [...document.querySelectorAll('.pendencia-check:checked')].map(
+    (c) => parseInt(c.value, 10)
+  );
+  const estabelecimentoId = parseInt(
+    document.getElementById('lote-estabelecimento').value,
+    10
+  );
+  if (!ids.length || Number.isNaN(estabelecimentoId)) {
+    msg.textContent = 'Selecione os funcionários e o estabelecimento.';
+    msg.classList.add('error');
+    return;
+  }
+  const btn = document.getElementById('btnVincularLote');
+  btn.disabled = true;
+  msg.textContent = 'Vinculando...';
+  try {
+    const res = await API.patch('/funcionarios/estabelecimento', {
+      estabelecimentoId,
+      funcionarioIds: ids,
+    });
+    if (res.ok) {
+      const feitos = await res.json();
+      msg.textContent = `${feitos.length} funcionário(s) vinculado(s).`;
+      msg.classList.add('success');
+      await carregarFuncionarios();
+    } else {
+      msg.textContent = await res.text();
+      msg.classList.add('error');
+    }
+  } catch (e) {
+    msg.textContent = 'Erro de conexão.';
+    msg.classList.add('error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function salvarEdicaoDeFuncionario(e) {
+  e.preventDefault();
+  if (!funcionarioEmEdicao) return;
+  const msg = document.getElementById('edicaoMsg');
+  msg.className = 'ponto-msg';
+  const corpo = {};
+  const cpf = document.getElementById('e-cpf');
+  if (!cpf.disabled && cpf.value.trim()) corpo.cpf = cpf.value.trim();
+  const estab = document.getElementById('e-estabelecimento').value;
+  if (estab) corpo.estabelecimentoId = parseInt(estab, 10);
+  if (!Object.keys(corpo).length) {
+    msg.textContent = 'Informe o CPF ou o estabelecimento.';
+    msg.classList.add('error');
+    return;
+  }
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  msg.textContent = 'Salvando...';
+  try {
+    const res = await API.put(`/funcionarios/${funcionarioEmEdicao.id}`, corpo);
+    if (res.ok) {
+      fecharEdicaoDeFuncionario();
+      await carregarFuncionarios();
+    } else {
+      msg.textContent = await res.text();
+      msg.classList.add('error');
+    }
+  } catch (err) {
+    msg.textContent = 'Erro de conexão.';
+    msg.classList.add('error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const formEdicao = document.getElementById('formEdicaoFuncionario');
+  if (!formEdicao) return;
+  formEdicao.addEventListener('submit', salvarEdicaoDeFuncionario);
+  document
+    .getElementById('btnCancelarEdicao')
+    .addEventListener('click', fecharEdicaoDeFuncionario);
+  const cpf = document.getElementById('e-cpf');
+  cpf.addEventListener('input', () => {
+    cpf.value = formatarCpf(cpf.value);
+  });
+  document
+    .getElementById('btnVincularLote')
+    .addEventListener('click', vincularSelecionadosEmLote);
+  document.getElementById('pendenciasTodos').addEventListener('change', (ev) => {
+    document
+      .querySelectorAll('.pendencia-check')
+      .forEach((c) => (c.checked = ev.target.checked));
+  });
+});
+
+// ── ESTABELECIMENTOS (ADMIN) ─────────────────────────────────
+let estabelecimentosCarregados = [];
+let estabelecimentoEmEdicao = null;
+
+function formatarDocumento(doc) {
+  if (!doc) return '';
+  if (/^\d{11}$/.test(doc)) return formatarCpf(doc);
+  if (doc.length === 14)
+    return `${doc.slice(0, 2)}.${doc.slice(2, 5)}.${doc.slice(5, 8)}/${doc.slice(8, 12)}-${doc.slice(12)}`;
+  return doc;
+}
+
+async function carregarEstabelecimentos() {
+  try {
+    const res = await API.get('/estabelecimentos?tamanho=100');
+    if (!res.ok) return;
+    estabelecimentosCarregados = await res.json();
+    document.querySelector('#tableEstabelecimentos tbody').innerHTML =
+      estabelecimentosCarregados.map(linhaDeEstabelecimento).join('');
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function linhaDeEstabelecimento(e) {
+  const situacao = e.ativo
+    ? '<span class="badge badge-blue">Ativo</span>'
+    : '<span class="badge badge-red">Inativo</span>';
+  const detalhe = [formatarDocumento(e.documento), e.endereco]
+    .filter(Boolean)
+    .map(escapeHtml)
+    .join(' · ');
+  return `
+            <tr>
+                <td><strong>${escapeHtml(e.nome)}</strong><br><small style="color:var(--text-muted)">${detalhe}</small></td>
+                <td>${situacao}</td>
+                <td>${e.nsrAtual > 0 ? e.nsrAtual : 'Nenhuma'}</td>
+                <td>
+                    <button type="button" class="btn-sm" onclick="editarEstabelecimento(${e.id})" aria-label="Editar ${escapeHtml(e.nome)}" title="Editar"><i class="bi bi-pencil"></i></button>
+                    <button type="button" class="btn-sm" onclick="alternarEstabelecimento(${e.id})" aria-label="${e.ativo ? 'Desativar' : 'Ativar'} ${escapeHtml(e.nome)}" title="${e.ativo ? 'Desativar' : 'Ativar'}"><i class="bi ${e.ativo ? 'bi-toggle-on' : 'bi-toggle-off'}"></i></button>
+                </td>
+            </tr>`;
+}
+
+function editarEstabelecimento(id) {
+  const e = estabelecimentosCarregados.find((x) => x.id === id);
+  if (!e) return;
+  estabelecimentoEmEdicao = e;
+  document.getElementById('est-nome').value = e.nome;
+  const doc = document.getElementById('est-documento');
+  doc.value = formatarDocumento(e.documento);
+  // O documento entra no hash de cada marcação: depois da primeira, trocá-lo quebraria a cadeia.
+  doc.disabled = e.nsrAtual > 0;
+  document.getElementById('est-endereco').value = e.endereco || '';
+  document.getElementById('estabFormTitulo').textContent =
+    'Editar estabelecimento';
+  document.getElementById('btnSalvarEstab').textContent = 'Salvar alterações';
+  document.getElementById('btnCancelarEstab').style.display = '';
+  const msg = document.getElementById('estabMsg');
+  msg.textContent =
+    e.nsrAtual > 0
+      ? 'O documento não pode mais ser alterado: já há marcações registradas.'
+      : '';
+  msg.className = 'ponto-msg';
+}
+
+function limparFormularioDeEstabelecimento() {
+  estabelecimentoEmEdicao = null;
+  document.getElementById('formEstabelecimento').reset();
+  document.getElementById('est-documento').disabled = false;
+  document.getElementById('estabFormTitulo').textContent =
+    'Novo estabelecimento';
+  document.getElementById('btnSalvarEstab').textContent =
+    'Cadastrar estabelecimento';
+  document.getElementById('btnCancelarEstab').style.display = 'none';
+}
+
+async function alternarEstabelecimento(id) {
+  const e = estabelecimentosCarregados.find((x) => x.id === id);
+  if (!e) return;
+  if (
+    e.ativo &&
+    !confirm(
+      `Desativar "${e.nome}"? Os funcionários vinculados deixam de poder marcar ponto.`
+    )
+  )
+    return;
+  const msg = document.getElementById('estabMsg');
+  msg.className = 'ponto-msg';
+  const res = await API.put(`/estabelecimentos/${id}`, { ativo: !e.ativo });
+  if (res.ok) {
+    msg.textContent = '';
+    carregarEstabelecimentos();
+  } else {
+    msg.textContent = await res.text();
+    msg.classList.add('error');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('formEstabelecimento');
+  if (!form) return;
+  document
+    .getElementById('btnCancelarEstab')
+    .addEventListener('click', limparFormularioDeEstabelecimento);
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById('estabMsg');
+    const btn = document.getElementById('btnSalvarEstab');
+    const corpo = {
+      nome: document.getElementById('est-nome').value.trim(),
+      endereco: document.getElementById('est-endereco').value.trim(),
+    };
+    const doc = document.getElementById('est-documento');
+    if (!doc.disabled) corpo.documento = doc.value.trim();
+    btn.disabled = true;
+    msg.textContent = 'Salvando...';
+    msg.className = 'ponto-msg';
+    try {
+      const res = estabelecimentoEmEdicao
+        ? await API.put(`/estabelecimentos/${estabelecimentoEmEdicao.id}`, corpo)
+        : await API.post('/estabelecimentos', corpo);
+      if (res.ok) {
+        const salvo = await res.json();
+        limparFormularioDeEstabelecimento();
+        msg.textContent = `"${salvo.nome}" salvo.`;
+        msg.classList.add('success');
+        carregarEstabelecimentos();
+      } else {
+        msg.textContent = await res.text();
+        msg.classList.add('error');
+      }
+    } catch (err) {
+      msg.textContent = 'Erro de conexão.';
+      msg.classList.add('error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('formCadastro');
@@ -811,6 +1174,9 @@ document.addEventListener('DOMContentLoaded', () => {
         nome: document.getElementById('c-nome').value.trim(),
         matricula: document.getElementById('c-matricula').value.trim(),
         cpf: document.getElementById('c-cpf').value.trim(),
+        estabelecimentoId:
+          parseInt(document.getElementById('c-estabelecimento').value, 10) ||
+          null,
         turno: document.getElementById('c-turno').value.trim(),
         cargaHorariaSemanal:
           parseInt(document.getElementById('c-carga').value) || 44,

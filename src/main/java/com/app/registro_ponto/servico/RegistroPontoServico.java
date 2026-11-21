@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +54,14 @@ public class RegistroPontoServico {
     @Transactional(readOnly = true)
     public TiposDisponiveisDTO getTiposDisponiveis(String matricula) {
         Funcionario f = buscarFuncionario(matricula);
+        TiposDisponiveisDTO dto = tiposDoDia(f);
+        Optional<String> pendencia = pendenciaDoCadastro(f);
+        dto.setCadastroCompleto(pendencia.isEmpty());
+        dto.setPendenciaDoCadastro(pendencia.orElse(null));
+        return dto;
+    }
+
+    private TiposDisponiveisDTO tiposDoDia(Funcionario f) {
         List<RegistroPonto> hoje = getMarcacoesHoje(f.getId());
 
         TiposDisponiveisDTO dto = new TiposDisponiveisDTO();
@@ -245,13 +254,23 @@ public class RegistroPontoServico {
      * registro válido.
      */
     private void exigirCadastroCompleto(Funcionario f) {
+        pendenciaDoCadastro(f)
+                .ifPresent(motivo -> {
+                    throw new IllegalArgumentException(motivo);
+                });
+    }
+
+    /** O que falta para o funcionário poder marcar ponto; vazio se o cadastro está completo. */
+    private Optional<String> pendenciaDoCadastro(Funcionario f) {
         if (f.getCpf() == null) {
-            throw new IllegalArgumentException("Cadastro incompleto: o funcionário não tem CPF.");
+            return Optional.of("Cadastro incompleto: o funcionário não tem CPF.");
         }
         if (f.getEstabelecimento() == null || !f.getEstabelecimento().isAtivo()) {
-            throw new IllegalArgumentException(
-                    "Cadastro incompleto: o funcionário não está vinculado a um estabelecimento ativo.");
+            return Optional.of(
+                    "Cadastro incompleto: o funcionário não está vinculado a um estabelecimento"
+                            + " ativo.");
         }
+        return Optional.empty();
     }
 
     /**

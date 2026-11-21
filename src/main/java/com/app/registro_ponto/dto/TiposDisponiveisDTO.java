@@ -8,34 +8,87 @@ public class TiposDisponiveisDTO {
     private boolean turnoEncerrado;
     private List<TipoDisponivel> tipos;
 
+    /** false enquanto faltar CPF ou estabelecimento ativo: a marcação seria recusada. */
+    private boolean cadastroCompleto = true;
+
+    /** O que falta no cadastro, para mostrar antes de o funcionário tentar marcar. */
+    private String pendenciaDoCadastro;
+
     public static class TipoDisponivel {
         private String tipo;
         private String label;
         private String cor;
 
         public TipoDisponivel() {}
+
         public TipoDisponivel(String tipo, String label, String cor) {
             this.tipo = tipo;
             this.label = label;
             this.cor = cor;
         }
 
-        public String getTipo() { return tipo; }
-        public void setTipo(String tipo) { this.tipo = tipo; }
+        public String getTipo() {
+            return tipo;
+        }
 
-        public String getLabel() { return label; }
-        public void setLabel(String label) { this.label = label; }
+        public void setTipo(String tipo) {
+            this.tipo = tipo;
+        }
 
-        public String getCor() { return cor; }
-        public void setCor(String cor) { this.cor = cor; }
+        public String getLabel() {
+            return label;
+        }
+
+        public void setLabel(String label) {
+            this.label = label;
+        }
+
+        public String getCor() {
+            return cor;
+        }
+
+        public void setCor(String cor) {
+            this.cor = cor;
+        }
     }
 
-    public boolean isDentroDoTrabalho() { return dentroDoTrabalho; }
-    public void setDentroDoTrabalho(boolean dentroDoTrabalho) { this.dentroDoTrabalho = dentroDoTrabalho; }
+    public boolean isDentroDoTrabalho() {
+        return dentroDoTrabalho;
+    }
 
-    public boolean isTurnoEncerrado() { return turnoEncerrado; }
-    public void setTurnoEncerrado(boolean turnoEncerrado) { this.turnoEncerrado = turnoEncerrado; }
+    public void setDentroDoTrabalho(boolean dentroDoTrabalho) {
+        this.dentroDoTrabalho = dentroDoTrabalho;
+    }
 
-    public List<TipoDisponivel> getTipos() { return tipos; }
-    public void setTipos(List<TipoDisponivel> tipos) { this.tipos = tipos; }
+    public boolean isTurnoEncerrado() {
+        return turnoEncerrado;
+    }
+
+    public void setTurnoEncerrado(boolean turnoEncerrado) {
+        this.turnoEncerrado = turnoEncerrado;
+    }
+
+    public boolean isCadastroCompleto() {
+        return cadastroCompleto;
+    }
+
+    public void setCadastroCompleto(boolean cadastroCompleto) {
+        this.cadastroCompleto = cadastroCompleto;
+    }
+
+    public String getPendenciaDoCadastro() {
+        return pendenciaDoCadastro;
+    }
+
+    public void setPendenciaDoCadastro(String pendenciaDoCadastro) {
+        this.pendenciaDoCadastro = pendenciaDoCadastro;
+    }
+
+    public List<TipoDisponivel> getTipos() {
+        return tipos;
+    }
+
+    public void setTipos(List<TipoDisponivel> tipos) {
+        this.tipos = tipos;
+    }
 }

@@ -3,6 +3,7 @@ package com.app.registro_ponto.servico;
 import com.app.registro_ponto.dominio.Cnpj;
 import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.dto.EstabelecimentoDTO;
+import com.app.registro_ponto.dto.EstabelecimentoOpcaoDTO;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import java.time.Clock;
@@ -57,6 +58,7 @@ public class EstabelecimentoServico {
         }
         if (dto.getDocumento() != null) {
             String documento = documentoValido(dto.getDocumento());
+            exigirDocumentoIntactoSeHouverMarcacoes(e, documento);
             Optional<Estabelecimento> outro = estabelecimentos.findByDocumento(documento);
             if (outro.isPresent() && !outro.get().getId().equals(e.getId())) {
                 throw new IllegalArgumentException("Já existe estabelecimento com esse documento.");
@@ -82,6 +84,28 @@ public class EstabelecimentoServico {
                 .findAll(PageRequest.of(Math.max(pagina, 0), tamanhoLimitado))
                 .stream()
                 .map(EstabelecimentoDTO::de)
+                .toList();
+    }
+
+    /**
+     * O documento do empregador entra no hash de cada marcação: trocá-lo depois da primeira
+     * marcação faria a verificação da cadeia acusar adulteração em todas.
+     */
+    private static void exigirDocumentoIntactoSeHouverMarcacoes(
+            Estabelecimento e, String novoDocumento) {
+        if (e.getNsrAtual() > 0 && !e.getDocumento().equals(novoDocumento)) {
+            throw new IllegalArgumentException(
+                    "O documento não pode ser alterado: o estabelecimento já tem marcações.");
+        }
+    }
+
+    /** Estabelecimentos ativos para escolher em um formulário (nome e id, sem documento). */
+    @Transactional(readOnly = true)
+    public List<EstabelecimentoOpcaoDTO> listarOpcoes() {
+        return estabelecimentos
+                .findByAtivoTrueOrderByNomeAsc(PageRequest.of(0, TAMANHO_MAXIMO_DA_PAGINA))
+                .stream()
+                .map(EstabelecimentoOpcaoDTO::de)
                 .toList();
     }
 

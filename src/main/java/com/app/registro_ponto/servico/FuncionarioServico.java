@@ -4,6 +4,7 @@ import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
 import com.app.registro_ponto.dto.FuncionarioDTO;
 import com.app.registro_ponto.dto.FuncionarioResumoDTO;
+import com.app.registro_ponto.dto.VinculoEmLoteDTO;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
@@ -12,7 +13,9 @@ import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class FuncionarioServico {
 
     private static final Logger LOG = LoggerFactory.getLogger(FuncionarioServico.class);
+    private static final int TAMANHO_MAXIMO_DO_LOTE = 200;
 
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final CargoRepositorio cargoRepositorio;
@@ -175,6 +179,46 @@ public class FuncionarioServico {
 
         f = gravarFuncionario(f);
         return toResumo(f, u);
+    }
+
+    /**
+     * Vincula os funcionários ao estabelecimento em uma transação só: se um id não existir ou o
+     * alvo for um administrador que o chamador não pode alterar, ninguém é vinculado.
+     */
+    @Transactional
+    public List<FuncionarioResumoDTO> vincularEstabelecimentoEmLote(VinculoEmLoteDTO dto) {
+        List<Long> ids = idsDoLote(dto);
+        Estabelecimento estabelecimento = buscarEstabelecimento(dto.getEstabelecimentoId());
+        if (estabelecimento == null || !estabelecimento.isAtivo()) {
+            throw new IllegalArgumentException("Informe um estabelecimento ativo.");
+        }
+        List<Funcionario> alvos = funcionarioRepositorio.findAllById(ids);
+        if (alvos.size() != ids.size()) {
+            throw new IllegalArgumentException("Há funcionário não encontrado na lista.");
+        }
+        Map<Long, Usuario> usuarios =
+                usuarioRepositorio.findByFuncionarioIdIn(ids).stream()
+                        .collect(Collectors.toMap(u -> u.getFuncionario().getId(), u -> u));
+        alvos.forEach(f -> exigirAdminSeAlvoForAdmin(usuarios.get(f.getId())));
+        alvos.forEach(f -> f.setEstabelecimento(estabelecimento));
+        return funcionarioRepositorio.saveAllAndFlush(alvos).stream()
+                .map(f -> toResumo(f, usuarios.get(f.getId())))
+                .toList();
+    }
+
+    private static List<Long> idsDoLote(VinculoEmLoteDTO dto) {
+        List<Long> ids = dto.getFuncionarioIds();
+        if (ids == null || ids.isEmpty()) {
+            throw new IllegalArgumentException("Selecione ao menos um funcionário.");
+        }
+        if (ids.size() > TAMANHO_MAXIMO_DO_LOTE) {
+            throw new IllegalArgumentException(
+                    "Máximo de " + TAMANHO_MAXIMO_DO_LOTE + " funcionários por vez.");
+        }
+        if (ids.contains(null) || new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Lista de funcionários inválida.");
+        }
+        return ids;
     }
 
     @Transactional

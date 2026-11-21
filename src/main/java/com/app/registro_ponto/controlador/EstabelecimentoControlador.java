@@ -1,6 +1,7 @@
 package com.app.registro_ponto.controlador;
 
 import com.app.registro_ponto.dto.EstabelecimentoDTO;
+import com.app.registro_ponto.dto.EstabelecimentoOpcaoDTO;
 import com.app.registro_ponto.dto.VerificacaoCadeiaDTO;
 import com.app.registro_ponto.servico.EstabelecimentoServico;
 import com.app.registro_ponto.servico.VerificacaoCadeiaServico;
@@ -43,6 +44,13 @@ public class EstabelecimentoControlador {
             @RequestParam(defaultValue = "" + EstabelecimentoServico.TAMANHO_PADRAO_DA_PAGINA)
                     int tamanho) {
         return ResponseEntity.ok(servico.listar(pagina, tamanho));
+    }
+
+    /** Lista curta (id e nome) dos ativos, para quem cadastra funcionário escolher o vínculo. */
+    @GetMapping("/opcoes")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<List<EstabelecimentoOpcaoDTO>> opcoes() {
+        return ResponseEntity.ok(servico.listarOpcoes());
     }
 
     /** Confere a cadeia de marcações e aponta a primeira divergência (NSR, hash e contador). */
