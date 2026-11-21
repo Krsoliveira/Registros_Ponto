@@ -91,6 +91,8 @@ abstract class IntegracaoBase {
         u.setPerfil(perfil);
         u.setFuncionario(f);
         u.setAtivo(true);
+        // Os usuários dos testes já trocaram a senha; os que testam a troca são criados à parte.
+        u.setSenhaProvisoria(false);
         return usuarios.save(u);
     }
 

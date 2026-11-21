@@ -32,11 +32,14 @@ public class SecurityConfig {
         http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers(
+                        auth.requestMatchers("/api/auth/trocar-senha")
+                                .authenticated()
+                                .requestMatchers(
                                         "/api/auth/**",
                                         "/",
                                         "/index.html",
                                         "/dashboard.html",
+                                        "/trocar-senha.html",
                                         "/css/**",
                                         "/js/**",
                                         "/favicon.ico")

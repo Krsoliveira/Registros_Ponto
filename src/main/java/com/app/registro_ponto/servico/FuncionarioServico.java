@@ -1,6 +1,7 @@
 package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.Cpf;
+import com.app.registro_ponto.dominio.PoliticaDeSenha;
 import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
 import com.app.registro_ponto.dto.FuncionarioDTO;
 import com.app.registro_ponto.dto.FuncionarioResumoDTO;
@@ -13,6 +14,8 @@ import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +40,8 @@ public class FuncionarioServico {
     private final PasswordEncoder passwordEncoder;
     private final PermissaoServico permissaoServico;
     private final EstabelecimentoRepositorio estabelecimentoRepositorio;
+    private final GeradorDeSenhaProvisoria geradorDeSenha;
+    private final Clock relogio;
 
     public FuncionarioServico(
             FuncionarioRepositorio funcionarioRepositorio,
@@ -44,13 +49,17 @@ public class FuncionarioServico {
             UsuarioRepositorio usuarioRepositorio,
             PasswordEncoder passwordEncoder,
             PermissaoServico permissaoServico,
-            EstabelecimentoRepositorio estabelecimentoRepositorio) {
+            EstabelecimentoRepositorio estabelecimentoRepositorio,
+            GeradorDeSenhaProvisoria geradorDeSenha,
+            Clock relogio) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.cargoRepositorio = cargoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
         this.passwordEncoder = passwordEncoder;
         this.permissaoServico = permissaoServico;
         this.estabelecimentoRepositorio = estabelecimentoRepositorio;
+        this.geradorDeSenha = geradorDeSenha;
+        this.relogio = relogio;
     }
 
     @Transactional
@@ -59,6 +68,11 @@ public class FuncionarioServico {
         exigirAdminParaAtribuir(perfil);
         Cpf cpf = Cpf.de(dto.getCpf());
         Estabelecimento estabelecimento = buscarEstabelecimento(dto.getEstabelecimentoId());
+        // Sem senha informada, o sistema gera uma aleatória (nunca a matrícula). Valida antes de
+        // gravar.
+        boolean senhaGerada = dto.getSenha() == null || dto.getSenha().isBlank();
+        String senhaBruta = senhaGerada ? geradorDeSenha.gerar() : dto.getSenha();
+        PoliticaDeSenha.validar(senhaBruta, dto.getMatricula(), dto.getMatricula());
         if (funcionarioRepositorio.existsByMatricula(dto.getMatricula())) {
             throw new IllegalArgumentException("Matrícula já cadastrada.");
         }
@@ -91,20 +105,19 @@ public class FuncionarioServico {
         }
         f = gravarFuncionario(f);
 
-        String senhaBruta =
-                (dto.getSenha() != null && !dto.getSenha().isBlank())
-                        ? dto.getSenha()
-                        : dto.getMatricula();
-
         Usuario u = new Usuario();
         u.setLogin(dto.getMatricula());
-        u.setSenha(passwordEncoder.encode(senhaBruta));
+        u.definirSenha(passwordEncoder.encode(senhaBruta), true, Instant.now(relogio));
         u.setPerfil(perfil);
         u.setFuncionario(f);
         u.setAtivo(true);
         usuarioRepositorio.save(u);
 
-        return toResumo(f, u);
+        FuncionarioResumoDTO resumo = toResumo(f, u);
+        if (senhaGerada) {
+            resumo.setSenhaProvisoria(senhaBruta);
+        }
+        return resumo;
     }
 
     @Transactional
@@ -278,7 +291,9 @@ public class FuncionarioServico {
                         .orElseThrow(() ->
                                 new IllegalArgumentException(
                                         "Usuário de login não encontrado para este funcionário."));
-        u.setSenha(passwordEncoder.encode(novaSenha));
+        PoliticaDeSenha.validar(novaSenha, u.getLogin(), f.getMatricula());
+        // Definida por outra pessoa: continua provisória e derruba os tokens que a conta já tinha.
+        u.definirSenha(passwordEncoder.encode(novaSenha), true, Instant.now(relogio));
         usuarioRepositorio.save(u);
     }
 

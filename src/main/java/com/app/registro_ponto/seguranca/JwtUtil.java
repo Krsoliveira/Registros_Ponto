@@ -1,9 +1,11 @@
 package com.app.registro_ponto.seguranca;
 
+import com.app.registro_ponto.modelo.Usuario;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.function.Function;
 import javax.crypto.SecretKey;
@@ -95,7 +97,25 @@ public class JwtUtil {
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
         String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        return username.equals(userDetails.getUsername())
+                && !isTokenExpired(token)
+                && !emitidoAntesDaTrocaDeSenha(token, userDetails);
+    }
+
+    /**
+     * O {@code iat} tem precisão de segundo: compara com a troca truncada a segundos, senão quem
+     * entra logo depois de trocar a senha seria recusado. Sobra só um token emitido no mesmo
+     * segundo da troca, risco aceito.
+     */
+    private boolean emitidoAntesDaTrocaDeSenha(String token, UserDetails userDetails) {
+        if (!(userDetails instanceof Usuario usuario) || usuario.getSenhaAlteradaEm() == null) {
+            return false;
+        }
+        Date emitidoEm = extractClaim(token, Claims::getIssuedAt);
+        return emitidoEm == null
+                || emitidoEm
+                        .toInstant()
+                        .isBefore(usuario.getSenhaAlteradaEm().truncatedTo(ChronoUnit.SECONDS));
     }
 
     private boolean isTokenExpired(String token) {
