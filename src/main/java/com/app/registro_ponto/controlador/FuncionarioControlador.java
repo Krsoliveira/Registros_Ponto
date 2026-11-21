@@ -4,13 +4,13 @@ import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
 import com.app.registro_ponto.dto.FuncionarioDTO;
 import com.app.registro_ponto.dto.FuncionarioResumoDTO;
 import com.app.registro_ponto.dto.ResetSenhaDTO;
+import com.app.registro_ponto.dto.VinculoEmLoteDTO;
 import com.app.registro_ponto.servico.FuncionarioServico;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/funcionarios")
@@ -42,9 +42,17 @@ public class FuncionarioControlador {
 
     @PutMapping("/{id}")
     @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
-    public ResponseEntity<FuncionarioResumoDTO> atualizar(@PathVariable Long id,
-                                                           @RequestBody FuncionarioAtualizacaoDTO dto) {
+    public ResponseEntity<FuncionarioResumoDTO> atualizar(
+            @PathVariable Long id, @RequestBody FuncionarioAtualizacaoDTO dto) {
         return ResponseEntity.ok(funcionarioServico.atualizar(id, dto));
+    }
+
+    /** Vincula vários funcionários ao mesmo estabelecimento, tudo ou nada. */
+    @PatchMapping("/estabelecimento")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<List<FuncionarioResumoDTO>> vincularEmLote(
+            @RequestBody VinculoEmLoteDTO dto) {
+        return ResponseEntity.ok(funcionarioServico.vincularEstabelecimentoEmLote(dto));
     }
 
     @PatchMapping("/{id}/desativar")
@@ -61,8 +69,8 @@ public class FuncionarioControlador {
 
     @PatchMapping("/{id}/senha")
     @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
-    public ResponseEntity<String> resetSenha(@PathVariable Long id,
-                                              @Valid @RequestBody ResetSenhaDTO dto) {
+    public ResponseEntity<String> resetSenha(
+            @PathVariable Long id, @Valid @RequestBody ResetSenhaDTO dto) {
         funcionarioServico.redefinirSenha(id, dto.getNovaSenha());
         return ResponseEntity.ok("Senha redefinida com sucesso.");
     }
