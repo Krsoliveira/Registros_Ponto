@@ -4,7 +4,7 @@ Decisão difícil de reverter vira ADR: contexto, alternativas, decisão, conseq
 
 | ADR | Decisão | Status |
 |---|---|---|
-| [0001](0001-arquitetura-em-camadas-simples.md) | Arquitetura em camadas simples, com o núcleo da ARP isolado | Proposta |
+| [0001](0001-arquitetura-em-camadas-simples.md) | Arquitetura em camadas simples, com o núcleo da ARP isolado | Aceita |
 | [0002](0002-modelo-da-arp.md) | Modelo da ARP: NSR sem lacunas, hash encadeado e imutabilidade | Aceita |
 | [0003](0003-banco-postgresql-com-flyway.md) | PostgreSQL 17 com Flyway; fim do SQL Server e do H2 | Aceita |
 | [0004](0004-qualidade-ci-e-cadeia-de-suprimentos.md) | Qualidade, CI e cadeia de suprimentos | Aceita |
