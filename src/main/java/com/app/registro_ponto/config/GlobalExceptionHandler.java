@@ -1,5 +1,7 @@
 package com.app.registro_ponto.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -10,12 +12,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<String> handleValidation(MethodArgumentNotValidException e) {
         FieldError fe = e.getBindingResult().getFieldError();
-        String msg = fe != null && fe.getDefaultMessage() != null
-                ? fe.getDefaultMessage()
-                : "Dados inválidos.";
+        String msg =
+                fe != null && fe.getDefaultMessage() != null
+                        ? fe.getDefaultMessage()
+                        : "Dados inválidos.";
         return ResponseEntity.badRequest().body(msg);
     }
 
@@ -31,6 +36,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleGeneric(Exception e) {
+        // Erro de sistema: o detalhe fica no log para reproduzir; o cliente recebe só o genérico.
+        LOG.error("Erro inesperado ao processar a requisição", e);
         return ResponseEntity.internalServerError().body("Erro interno do servidor.");
     }
 }
