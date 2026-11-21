@@ -11,21 +11,26 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Confere, na subida, que o papel do banco usado pela aplicação não consegue alterar nem apagar
- * marcações. Cobre o erro que a permissão sozinha não avisa: alguém configurar a aplicação com o
- * dono do banco, ou conceder {@code UPDATE} por engano. Roda depois das migrações (Flyway é um
- * singleton) e antes de o servidor aceitar requisições.
+ * Confere, na subida, que o papel do banco usado pela aplicação não consegue alterar nem apagar as
+ * tabelas imutáveis (marcações e trilha de eventos). Cobre o erro que a permissão sozinha não
+ * avisa: alguém configurar a aplicação com o dono do banco, ou conceder {@code UPDATE} por engano.
+ * Roda depois das migrações (Flyway é um singleton) e antes de o servidor aceitar requisições.
  */
 @Component
 public class PapelDoBancoGuarda implements SmartInitializingSingleton {
 
     private static final Logger LOG = LoggerFactory.getLogger(PapelDoBancoGuarda.class);
 
+    /**
+     * Tabelas de só inserção. Tabela imutável nova entra aqui, na migração e no teste da guarda.
+     */
+    static final List<String> TABELAS_IMUTAVEIS = List.of("registros_ponto", "evento_arp");
+
     private static final String CONSULTA =
             "SELECT r.rolname, r.rolsuper,"
-                    + " has_table_privilege(r.rolname, 'registros_ponto', 'UPDATE'),"
-                    + " has_table_privilege(r.rolname, 'registros_ponto', 'DELETE'),"
-                    + " has_table_privilege(r.rolname, 'registros_ponto', 'TRUNCATE')"
+                    + " has_table_privilege(r.rolname, ?, 'UPDATE'),"
+                    + " has_table_privilege(r.rolname, ?, 'DELETE'),"
+                    + " has_table_privilege(r.rolname, ?, 'TRUNCATE')"
                     + " FROM pg_roles r WHERE r.rolname = current_user";
 
     private final JdbcTemplate jdbc;
@@ -43,26 +48,42 @@ public class PapelDoBancoGuarda implements SmartInitializingSingleton {
         verificar();
     }
 
-    /** Recusa (ou só avisa, conforme a configuração) se o papel puder alterar marcações. */
+    /**
+     * Recusa (ou só avisa, conforme a configuração) se o papel puder alterar registros imutáveis.
+     */
     public void verificar() {
-        PermissoesDoPapel permissoes =
-                jdbc.queryForObject(
-                        CONSULTA,
-                        (rs, i) ->
-                                new PermissoesDoPapel(
-                                        rs.getString(1),
-                                        rs.getBoolean(2),
-                                        rs.getBoolean(3),
-                                        rs.getBoolean(4),
-                                        rs.getBoolean(5)));
-        List<String> excessos = permissoes.excessos();
+        String papel = null;
+        List<String> excessos = new ArrayList<>();
+        for (String tabela : TABELAS_IMUTAVEIS) {
+            PermissoesDoPapel permissoes =
+                    jdbc.queryForObject(
+                            CONSULTA,
+                            (rs, i) ->
+                                    new PermissoesDoPapel(
+                                            rs.getString(1),
+                                            rs.getBoolean(2),
+                                            rs.getBoolean(3),
+                                            rs.getBoolean(4),
+                                            rs.getBoolean(5)),
+                            tabela,
+                            tabela,
+                            tabela);
+            papel = permissoes.papel();
+            for (String excesso : permissoes.excessos()) {
+                String descricao =
+                        excesso.equals("superusuário") ? excesso : excesso + " em " + tabela;
+                if (!excessos.contains(descricao)) {
+                    excessos.add(descricao);
+                }
+            }
+        }
         if (excessos.isEmpty()) {
             return;
         }
         String mensagem =
                 "O papel de banco '"
-                        + permissoes.papel()
-                        + "' da aplicação não pode alterar marcações, mas tem: "
+                        + papel
+                        + "' da aplicação não pode alterar registros imutáveis, mas tem: "
                         + String.join(", ", excessos)
                         + ". Conecte a aplicação com o papel restrito (DB_USER) e deixe o dono só"
                         + " para o Flyway (DB_OWNER_USER). Ver docs/operacao/papeis-do-banco.md.";
