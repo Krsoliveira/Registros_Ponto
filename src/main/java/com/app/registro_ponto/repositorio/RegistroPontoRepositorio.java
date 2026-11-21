@@ -4,6 +4,7 @@ import com.app.registro_ponto.modelo.RegistroPonto;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +18,10 @@ public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, L
     /** Cadeia do estabelecimento em ordem de NSR, por lote (nunca a tabela inteira). */
     List<RegistroPonto> findByEstabelecimentoIdAndNsrGreaterThanOrderByNsrAsc(
             Long estabelecimentoId, long nsr, Pageable pagina);
+
+    /** Uma página das marcações do funcionário no período; a ordem vem do {@code Pageable}. */
+    Page<RegistroPonto> findByFuncionarioIdAndHoraMarcacaoBetween(
+            Long funcionarioId, LocalDateTime inicio, LocalDateTime fim, Pageable pagina);
 
     List<RegistroPonto> findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);

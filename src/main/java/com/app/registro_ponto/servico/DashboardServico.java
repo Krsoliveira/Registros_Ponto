@@ -209,8 +209,8 @@ public class DashboardServico {
                     d.setTipoLabel(r.getTipoMarcacao().getLabel());
                     d.setHorario(r.getHoraMarcacao().format(fmt));
                     d.setNomeLocal(r.getNomeLocal());
-                    d.setLatitude(r.getLatitude());
-                    d.setLongitude(r.getLongitude());
+                    // A coordenada de outros funcionários é do auditor, não do administrador.
+                    d.setLocalizacaoRestrita(true);
                     return d;
                 })
                 .collect(Collectors.toList());

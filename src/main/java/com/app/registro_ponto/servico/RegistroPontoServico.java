@@ -187,6 +187,19 @@ public class RegistroPontoServico {
 
     public ResumoDTO gerarResumo(
             String matricula, LocalDateTime inicio, LocalDateTime fim, double saldoBancoHoras) {
+        return gerarResumo(matricula, inicio, fim, saldoBancoHoras, false);
+    }
+
+    /**
+     * Resumo do período. Com {@code ocultarLocalizacao} (administrador consultando outra pessoa) as
+     * marcações saem sem coordenada e marcadas como restritas.
+     */
+    public ResumoDTO gerarResumo(
+            String matricula,
+            LocalDateTime inicio,
+            LocalDateTime fim,
+            double saldoBancoHoras,
+            boolean ocultarLocalizacao) {
         Funcionario f = buscarFuncionario(matricula);
         List<RegistroPonto> registros =
                 registroPontoRepositorio
@@ -210,7 +223,7 @@ public class RegistroPontoServico {
                 totalHoras,
                 horasExtras,
                 saldoBancoHoras,
-                toDTO(registros));
+                ocultarLocalizacao ? toDTOSemLocalizacao(registros) : toDTO(registros));
     }
 
     // ── CÁLCULO DE HORAS ───────────────────────────────────────
@@ -352,10 +365,15 @@ public class RegistroPontoServico {
     }
 
     public List<RegistroPontoDTO> toDTO(List<RegistroPonto> lista) {
-        return lista.stream().map(this::paraDTO).collect(Collectors.toList());
+        return lista.stream().map(r -> paraDTO(r, false)).collect(Collectors.toList());
     }
 
-    private RegistroPontoDTO paraDTO(RegistroPonto r) {
+    /** Sem a coordenada e marcado como restrito, sem revelar se havia coordenada. */
+    public List<RegistroPontoDTO> toDTOSemLocalizacao(List<RegistroPonto> lista) {
+        return lista.stream().map(r -> paraDTO(r, true)).collect(Collectors.toList());
+    }
+
+    private RegistroPontoDTO paraDTO(RegistroPonto r, boolean ocultarLocalizacao) {
         RegistroPontoDTO dto =
                 new RegistroPontoDTO(
                         r.getId(),
@@ -364,8 +382,9 @@ public class RegistroPontoServico {
                         r.getTipoMarcacao().name(),
                         r.getTipoMarcacao().getLabel(),
                         r.getNomeLocal(),
-                        r.getLatitude(),
-                        r.getLongitude());
+                        ocultarLocalizacao ? null : r.getLatitude(),
+                        ocultarLocalizacao ? null : r.getLongitude());
+        dto.setLocalizacaoRestrita(ocultarLocalizacao);
         dto.setNsr(r.getNsr());
         if (r.getInstanteMarcacao() != null && r.getFusoMinutos() != null) {
             ZoneOffset deslocamento = ZoneOffset.ofTotalSeconds(r.getFusoMinutos() * 60);

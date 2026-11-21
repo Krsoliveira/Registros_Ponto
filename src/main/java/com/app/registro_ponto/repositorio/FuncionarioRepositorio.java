@@ -5,6 +5,8 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -34,6 +36,15 @@ public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long>
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = PRAZO_DO_BLOQUEIO_MS))
     @Query("SELECT f FROM Funcionario f WHERE f.matricula = :matricula")
     Optional<Funcionario> findByMatriculaParaMarcar(String matricula);
+
+    /**
+     * Busca por nome ou matrícula, página a página. O termo já vem em minúsculas e com {@code %},
+     * {@code _} e {@code \\} escapados (ver {@code AuditoriaServico}).
+     */
+    @Query(
+            "SELECT f FROM Funcionario f WHERE LOWER(f.nome) LIKE :termo ESCAPE '\\' "
+                    + "OR LOWER(f.matricula) LIKE :termo ESCAPE '\\'")
+    Page<Funcionario> buscarPorNomeOuMatricula(String termo, Pageable pagina);
 
     @Query("SELECT DISTINCT f FROM Funcionario f LEFT JOIN FETCH f.cargo ORDER BY f.nome ASC")
     List<Funcionario> findAllComCargo();
