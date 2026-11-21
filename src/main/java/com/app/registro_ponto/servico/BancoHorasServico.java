@@ -7,45 +7,53 @@ import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.repositorio.CompensacaoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BancoHorasServico {
 
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /** O saldo aparece igual em qualquer servidor, com vírgula decimal. */
+    private static final Locale PT_BR = Locale.of("pt", "BR");
+
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final RegistroPontoRepositorio registroPontoRepositorio;
     private final CompensacaoRepositorio compensacaoRepositorio;
     private final RegistroPontoServico registroPontoServico;
 
-    public BancoHorasServico(FuncionarioRepositorio funcionarioRepositorio,
-                              RegistroPontoRepositorio registroPontoRepositorio,
-                              CompensacaoRepositorio compensacaoRepositorio,
-                              RegistroPontoServico registroPontoServico) {
-        this.funcionarioRepositorio  = funcionarioRepositorio;
+    public BancoHorasServico(
+            FuncionarioRepositorio funcionarioRepositorio,
+            RegistroPontoRepositorio registroPontoRepositorio,
+            CompensacaoRepositorio compensacaoRepositorio,
+            RegistroPontoServico registroPontoServico) {
+        this.funcionarioRepositorio = funcionarioRepositorio;
         this.registroPontoRepositorio = registroPontoRepositorio;
-        this.compensacaoRepositorio  = compensacaoRepositorio;
-        this.registroPontoServico    = registroPontoServico;
+        this.compensacaoRepositorio = compensacaoRepositorio;
+        this.registroPontoServico = registroPontoServico;
     }
 
     @Transactional(readOnly = true)
     public BancoHorasDTO getBancoHoras(String matricula) {
-        Funcionario f = funcionarioRepositorio.findByMatricula(matricula)
-                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        Funcionario f =
+                funcionarioRepositorio
+                        .findByMatricula(matricula)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
 
         LocalDateTime fim = LocalDateTime.now();
 
         // Busca o primeiro registro de ponto do funcionário (qualquer data)
-        List<RegistroPonto> todosRegistros = registroPontoRepositorio
-                .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        f.getId(), LocalDateTime.of(2000, 1, 1, 0, 0), fim);
+        List<RegistroPonto> todosRegistros =
+                registroPontoRepositorio
+                        .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
+                                f.getId(), LocalDateTime.of(2000, 1, 1, 0, 0), fim);
 
         // Sem nenhum registro: banco de horas zerado
         if (todosRegistros.isEmpty()) {
@@ -65,27 +73,37 @@ public class BancoHorasServico {
         double totalTrabalhado = registroPontoServico.calcularTotalHoras(todosRegistros);
 
         int diasUteis = contarDiasUteis(primeiroPonto, fim.toLocalDate());
-        double horasPorDia   = f.getCargaHorariaSemanal() / 5.0;
+        double horasPorDia = f.getCargaHorariaSemanal() / 5.0;
         double totalEsperado = Math.round(diasUteis * horasPorDia * 100.0) / 100.0;
 
-        double totalCompensado = compensacaoRepositorio.sumHorasCompensadasByFuncionarioId(f.getId());
+        double totalCompensado =
+                compensacaoRepositorio.sumHorasCompensadasByFuncionarioId(f.getId());
 
-        double saldo = Math.round((totalTrabalhado - totalEsperado - totalCompensado) * 100.0) / 100.0;
+        double saldo =
+                Math.round((totalTrabalhado - totalEsperado - totalCompensado) * 100.0) / 100.0;
 
-        List<Compensacao> compensacoes = compensacaoRepositorio
-                .findByFuncionarioIdOrderByDataCompensacaoDesc(f.getId());
+        List<Compensacao> compensacoes =
+                compensacaoRepositorio.findByFuncionarioIdOrderByDataCompensacaoDesc(f.getId());
 
-        List<BancoHorasDTO.CompensacaoResponseDTO> compDTOs = compensacoes.stream().map(c -> {
-            BancoHorasDTO.CompensacaoResponseDTO dto = new BancoHorasDTO.CompensacaoResponseDTO();
-            dto.setId(c.getId());
-            dto.setMotivo(c.getMotivo());
-            dto.setHorasCompensadas(c.getHorasCompensadas());
-            dto.setTipo(c.getTipo().name());
-            dto.setTipoLabel(c.getTipo().getLabel());
-            dto.setDataCompensacao(c.getDataCompensacao().format(FMT));
-            dto.setCriadoEm(c.getCriadoEm().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
-            return dto;
-        }).collect(Collectors.toList());
+        List<BancoHorasDTO.CompensacaoResponseDTO> compDTOs =
+                compensacoes.stream()
+                        .map(c -> {
+                            BancoHorasDTO.CompensacaoResponseDTO dto =
+                                    new BancoHorasDTO.CompensacaoResponseDTO();
+                            dto.setId(c.getId());
+                            dto.setMotivo(c.getMotivo());
+                            dto.setHorasCompensadas(c.getHorasCompensadas());
+                            dto.setTipo(c.getTipo().name());
+                            dto.setTipoLabel(c.getTipo().getLabel());
+                            dto.setDataCompensacao(c.getDataCompensacao().format(FMT));
+                            dto.setCriadoEm(
+                                    c.getCriadoEm()
+                                            .format(
+                                                    DateTimeFormatter.ofPattern(
+                                                            "dd/MM/yyyy HH:mm")));
+                            return dto;
+                        })
+                        .collect(Collectors.toList());
 
         BancoHorasDTO dto = new BancoHorasDTO();
         dto.setSaldo(saldo);
@@ -98,11 +116,7 @@ public class BancoHorasServico {
     }
 
     public double getSaldoAtual(String matricula) {
-        try {
-            return getBancoHoras(matricula).getSaldo();
-        } catch (Exception e) {
-            return 0.0;
-        }
+        return getBancoHoras(matricula).getSaldo();
     }
 
     private int contarDiasUteis(LocalDate inicio, LocalDate fim) {
@@ -117,8 +131,8 @@ public class BancoHorasServico {
     }
 
     private String formatarSaldo(double saldo) {
-        if (saldo > 0) return String.format("+%.1fh", saldo);
-        if (saldo < 0) return String.format("%.1fh", saldo);
+        if (saldo > 0) return String.format(PT_BR, "+%.1fh", saldo);
+        if (saldo < 0) return String.format(PT_BR, "%.1fh", saldo);
         return "0h";
     }
 }

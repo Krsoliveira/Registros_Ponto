@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -199,5 +200,44 @@ class BancoHorasServicoTest {
 
         assertThat(dto.getSaldo()).isPositive();
         assertThat(dto.getSaldoFormatado()).startsWith("+");
+    }
+
+    @Test
+    @DisplayName("o saldo formatado usa vírgula decimal, seja qual for o idioma do servidor")
+    void saldoFormatadoNaoDependeDoIdiomaDoServidor() {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.US);
+            funcionarioComCarga(1);
+            umDiaTrabalhadoEm(LocalDate.now().minusDays(14));
+
+            String formatado = servico.getBancoHoras(MATRICULA).getSaldoFormatado();
+
+            assertThat(formatado).matches("\\+\\d+,\\dh");
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    @DisplayName("o saldo atual de matrícula inexistente é recusado, não vira zero")
+    void saldoAtualDeMatriculaInexistente() {
+        when(funcionarios.findByMatricula("X")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servico.getSaldoAtual("X"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Funcionário não encontrado.");
+    }
+
+    @Test
+    @DisplayName("erro inesperado ao calcular o saldo atual não vira zero silencioso")
+    void saldoAtualNaoEscondeErroDeSistema() {
+        funcionarioComCarga(40);
+        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
+                        eq(ID), any(), any()))
+                .thenThrow(new IllegalStateException("banco indisponível"));
+
+        assertThatThrownBy(() -> servico.getSaldoAtual(MATRICULA))
+                .isInstanceOf(IllegalStateException.class);
     }
 }
