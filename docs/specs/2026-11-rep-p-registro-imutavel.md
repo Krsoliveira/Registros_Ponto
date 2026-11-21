@@ -81,7 +81,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 |---|---|---|---|---|
 | T1 | ADR-0002: modelo da ARP | todos | Feita (ADR aceito em 2026-11-20) | #61 |
 | T2 | Flyway com baseline e `ddl-auto=validate` (#16) | pré-requisito | Em revisão | #62 |
-| T3 | Estabelecimento e CPF do funcionário (API do estabelecimento só para ADMIN; tela do estabelecimento fica para a T4) | CA-04 | Em revisão | #PR3 |
+| T3 | Estabelecimento e CPF do funcionário (API do estabelecimento só para ADMIN; tela do estabelecimento fica para a T4) | CA-04 | Em revisão | #71 |
 | T4 | Novo formato do registro: instantes com fuso, NSR e hash, com migração dos legados | CA-01 a CA-03, CA-05, CA-12, CA-13 | A fazer | |
 | T5 | Imutabilidade no banco | CA-06, CA-07 | A fazer | |
 | T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
