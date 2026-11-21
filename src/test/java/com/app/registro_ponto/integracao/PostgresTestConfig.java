@@ -21,6 +21,9 @@ public class PostgresTestConfig {
     private static final String PAPEL_DA_APLICACAO = "registro_ponto_app";
     private static final String SENHA_DO_PAPEL = "senha-so-do-conteiner-de-teste";
 
+    /** Origem liberada de CORS na suíte de integração (os testes de CORS a usam). */
+    static final String ORIGEM_PERMITIDA = "https://app.exemplo.com";
+
     @Bean
     PostgreSQLContainer postgres() {
         return new PostgreSQLContainer(IMAGEM).withInitScript("db/teste/papel-da-aplicacao.sql");
@@ -35,6 +38,7 @@ public class PostgresTestConfig {
             registro.add("spring.flyway.url", postgres::getJdbcUrl);
             registro.add("spring.flyway.user", postgres::getUsername);
             registro.add("spring.flyway.password", postgres::getPassword);
+            registro.add("app.cors.origens-permitidas", () -> ORIGEM_PERMITIDA);
         };
     }
 
