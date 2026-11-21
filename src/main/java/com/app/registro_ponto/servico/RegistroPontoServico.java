@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -177,10 +179,15 @@ public class RegistroPontoServico {
 
     // ── LISTAGEM ───────────────────────────────────────────────
 
-    public List<RegistroPontoDTO> listarRegistros(String matricula) {
+    /** Uma página do histórico do funcionário, da mais recente para a mais antiga. */
+    public Page<RegistroPontoDTO> listarRegistros(String matricula, int pagina, int tamanho) {
         Funcionario f = buscarFuncionario(matricula);
-        return toDTO(
-                registroPontoRepositorio.findByFuncionarioIdOrderByHoraMarcacaoDesc(f.getId()));
+        Page<RegistroPonto> encontradas =
+                registroPontoRepositorio.findByFuncionarioId(
+                        f.getId(),
+                        PaginacaoDaApi.pedido(
+                                pagina, tamanho, Sort.by("horaMarcacao", "id").descending()));
+        return encontradas.map(r -> paraDTO(r, false));
     }
 
     // ── RESUMO ─────────────────────────────────────────────────

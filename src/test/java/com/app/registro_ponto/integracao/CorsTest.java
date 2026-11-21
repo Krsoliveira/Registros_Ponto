@@ -125,6 +125,24 @@ class CorsTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName("o cabeçalho com o total das listagens é exposto à origem permitida")
+    void expoeOTotalDasListagens() throws Exception {
+        String rh = entrar(criarUsuario(Perfil.RH));
+
+        MockHttpServletResponse r =
+                mvc.perform(
+                                org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                        .get("/api/funcionarios?tamanho=1")
+                                        .header("Authorization", "Bearer " + rh)
+                                        .header("Origin", PERMITIDA))
+                        .andReturn()
+                        .getResponse();
+
+        assertThat(r.getStatus()).isEqualTo(200);
+        assertThat(r.getHeader("Access-Control-Expose-Headers")).contains("X-Total-Count");
+    }
+
+    @Test
     @DisplayName("sem cabeçalho Origin (mesma origem, curl) nada muda")
     void semOrigem() throws Exception {
         Usuario u = criarUsuario(Perfil.FUNCIONARIO);

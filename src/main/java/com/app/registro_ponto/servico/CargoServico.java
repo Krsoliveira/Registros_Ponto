@@ -5,11 +5,11 @@ import com.app.registro_ponto.dto.GrupoCargoOpcaoDTO;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.GrupoCargo;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CargoServico {
@@ -26,12 +26,14 @@ public class CargoServico {
                 .toList();
     }
 
-    public List<Cargo> listarTodos() {
-        return cargoRepositorio.findAllByOrderByGrupoAscTituloAsc();
+    public Page<Cargo> listarTodos(int pagina, int tamanho) {
+        return cargoRepositorio.findAllByOrderByGrupoAscTituloAsc(
+                PaginacaoDaApi.pedido(pagina, tamanho));
     }
 
-    public List<Cargo> listarPorGrupo(GrupoCargo grupo) {
-        return cargoRepositorio.findAllByGrupoOrderByTituloAsc(grupo);
+    public Page<Cargo> listarPorGrupo(GrupoCargo grupo, int pagina, int tamanho) {
+        return cargoRepositorio.findAllByGrupoOrderByTituloAsc(
+                grupo, PaginacaoDaApi.pedido(pagina, tamanho));
     }
 
     @Transactional

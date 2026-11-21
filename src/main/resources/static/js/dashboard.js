@@ -1026,12 +1026,29 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ── FUNCIONÁRIOS (ADMIN) ─────────────────────────────────────
-async function carregarFuncionarios() {
+// Tamanho da página = o teto do servidor (200): com a equipe de hoje cabe tudo em uma página. Passou
+// disso, o total vem em X-Total-Count e a tela mostra a paginação. As pendências abaixo valem para a
+// página carregada.
+const FUNCIONARIOS_POR_PAGINA = 200;
+
+async function carregarFuncionarios(pagina = 0) {
   try {
     await carregarOpcoesDeEstabelecimento();
-    const res = await API.get('/funcionarios');
+    const res = await API.get(
+      `/funcionarios?pagina=${pagina}&tamanho=${FUNCIONARIOS_POR_PAGINA}`
+    );
     if (!res.ok) return;
     funcionariosCarregados = await res.json();
+    const total = parseInt(res.headers.get('X-Total-Count') || '0', 10);
+    auditoriaPaginacao(
+      '#funcPaginacao',
+      {
+        pagina,
+        total: total > FUNCIONARIOS_POR_PAGINA ? total : 0,
+        totalPaginas: Math.ceil(total / FUNCIONARIOS_POR_PAGINA),
+      },
+      carregarFuncionarios
+    );
     document.querySelector('#tableFuncionarios tbody').innerHTML =
       funcionariosCarregados.map(linhaDeFuncionario).join('');
     renderPendencias();

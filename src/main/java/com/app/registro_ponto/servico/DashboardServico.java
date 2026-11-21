@@ -48,12 +48,12 @@ public class DashboardServico {
         LocalDateTime inicioDia = LocalDate.now(relogio).atStartOfDay();
 
         List<Funcionario> funcionarios = funcionarioRepositorio.findAll();
-        List<RegistroPonto> registrosSemana =
-                registroPontoRepositorio.findAllByPeriodo(inicioSemana, agora);
-        List<RegistroPonto> registrosMes =
-                registroPontoRepositorio.findAllByPeriodo(inicioMes, agora);
-        List<RegistroPonto> registros7Dias =
-                registroPontoRepositorio.findAllByPeriodo(inicio7Dias, agora);
+        // Semana, mês e 7 dias se sobrepõem: uma consulta só, desde o mais antigo dos três inícios.
+        LocalDateTime desde = menor(inicioSemana, inicioMes, inicio7Dias);
+        List<RegistroPonto> doPeriodo = registroPontoRepositorio.findAllByPeriodo(desde, agora);
+        List<RegistroPonto> registrosSemana = aPartirDe(doPeriodo, inicioSemana);
+        List<RegistroPonto> registrosMes = aPartirDe(doPeriodo, inicioMes);
+        List<RegistroPonto> registros7Dias = aPartirDe(doPeriodo, inicio7Dias);
         long pontoAberto =
                 registroPontoRepositorio.countFuncionariosComPontoAberto(inicioDia, agora);
 
@@ -137,6 +137,17 @@ public class DashboardServico {
     }
 
     // ── HELPERS ────────────────────────────────────────────────
+
+    private static LocalDateTime menor(LocalDateTime a, LocalDateTime b, LocalDateTime c) {
+        return a.isBefore(b) ? (a.isBefore(c) ? a : c) : (b.isBefore(c) ? b : c);
+    }
+
+    /**
+     * Marcações com hora a partir do início (a lista já está limitada ao "agora" pela consulta).
+     */
+    private static List<RegistroPonto> aPartirDe(List<RegistroPonto> lista, LocalDateTime inicio) {
+        return lista.stream().filter(r -> !r.getHoraMarcacao().isBefore(inicio)).toList();
+    }
 
     private List<DashboardAdminDTO.HorasPorDiaDTO> calcularHorasPorDia(
             List<RegistroPonto> marcacoes) {

@@ -15,6 +15,9 @@ public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, L
 
     List<RegistroPonto> findByFuncionarioIdOrderByHoraMarcacaoDesc(Long funcionarioId);
 
+    /** Uma página do histórico do funcionário; a ordem vem do {@code Pageable}. */
+    Page<RegistroPonto> findByFuncionarioId(Long funcionarioId, Pageable pagina);
+
     /** Cadeia do estabelecimento em ordem de NSR, por lote (nunca a tabela inteira). */
     List<RegistroPonto> findByEstabelecimentoIdAndNsrGreaterThanOrderByNsrAsc(
             Long estabelecimentoId, long nsr, Pageable pagina);
@@ -29,8 +32,9 @@ public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, L
     List<RegistroPonto> findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoDesc(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
 
+    /** Marcações de todos no período, já com o funcionário (sem uma consulta por marcação). */
     @Query(
-            "SELECT r FROM RegistroPonto r WHERE r.horaMarcacao BETWEEN :inicio AND :fim ORDER BY r.horaMarcacao DESC")
+            "SELECT r FROM RegistroPonto r JOIN FETCH r.funcionario WHERE r.horaMarcacao BETWEEN :inicio AND :fim ORDER BY r.horaMarcacao DESC")
     List<RegistroPonto> findAllByPeriodo(LocalDateTime inicio, LocalDateTime fim);
 
     @Query(

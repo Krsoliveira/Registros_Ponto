@@ -2,17 +2,17 @@ package com.app.registro_ponto.repositorio;
 
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.GrupoCargo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
 
 @Repository
 public interface CargoRepositorio extends JpaRepository<Cargo, Long> {
 
-    List<Cargo> findAllByOrderByGrupoAscTituloAsc();
+    Page<Cargo> findAllByOrderByGrupoAscTituloAsc(Pageable pagina);
 
-    List<Cargo> findAllByGrupoOrderByTituloAsc(GrupoCargo grupo);
+    Page<Cargo> findAllByGrupoOrderByTituloAsc(GrupoCargo grupo, Pageable pagina);
 
     boolean existsByTituloIgnoreCaseAndGrupo(String titulo, GrupoCargo grupo);
 }

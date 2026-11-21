@@ -6,6 +6,7 @@ import com.app.registro_ponto.dto.FuncionarioResumoDTO;
 import com.app.registro_ponto.dto.ResetSenhaDTO;
 import com.app.registro_ponto.dto.VinculoEmLoteDTO;
 import com.app.registro_ponto.servico.FuncionarioServico;
+import com.app.registro_ponto.servico.PaginacaoDaApi;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -30,8 +31,10 @@ public class FuncionarioControlador {
 
     @GetMapping
     @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
-    public ResponseEntity<List<FuncionarioResumoDTO>> listarTodos() {
-        return ResponseEntity.ok(funcionarioServico.listarTodos());
+    public ResponseEntity<List<FuncionarioResumoDTO>> listarTodos(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "" + PaginacaoDaApi.TAMANHO_MAXIMO) int tamanho) {
+        return PaginacaoDaApi.resposta(funcionarioServico.listarTodos(pagina, tamanho));
     }
 
     @GetMapping("/{id}")
