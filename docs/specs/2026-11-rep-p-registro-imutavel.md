@@ -82,7 +82,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T1 | ADR-0002: modelo da ARP | todos | Feita (ADR aceito em 2026-11-20) | #61 |
 | T2 | Flyway com baseline e `ddl-auto=validate` (#16) | pré-requisito | Em revisão | #62 |
 | T3 | Estabelecimento e CPF do funcionário (API do estabelecimento só para ADMIN; tela do estabelecimento fica para a T4) | CA-04 | Em revisão | #71 |
-| T4a | Expandir e gravar no formato novo: V3 aditiva, NSR por contador bloqueado, hash v1 encadeado, instantes com fuso, verificação da cadeia, `Clock` na zona de negócio; marcar exige CPF e estabelecimento | CA-01 a CA-03, CA-05, CA-12 | Em revisão | #PR4a |
+| T4a | Expandir e gravar no formato novo: V3 aditiva, NSR por contador bloqueado, hash v1 encadeado, instantes com fuso, verificação da cadeia, `Clock` na zona de negócio; marcar exige CPF e estabelecimento | CA-01 a CA-03, CA-05, CA-12 | Em revisão | #72 |
 | T4b | Migrar os legados: migração Java (V4) com cópia congelada do hash v1; recusa se faltar estabelecimento | CA-13 | A fazer | |
 | T4c | Contrair: `NOT NULL`, `CHECK` da hora local, CPF nulo só em `MIGRADA` (V5), só depois de backup com restauração conferida | CA-03 | A fazer | |
 | T4d | Telas: estabelecimentos (ADMIN), edição de funcionário (CPF e estabelecimento), vínculo em lote, lista de pendências, aviso antes de marcar com cadastro incompleto | RN-03 | A fazer | |
