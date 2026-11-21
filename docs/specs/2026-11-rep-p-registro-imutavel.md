@@ -87,7 +87,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T4c | Contrair: `NOT NULL`, `UNIQUE` do NSR, `CHECK` da hora local, CPF nulo só em `MIGRADA` (V5), só depois de backup com restauração conferida (ensaio em `docs/ensaios/`) | CA-03 | Em revisão | #75 |
 | T4d | Telas: estabelecimentos (ADMIN), edição de funcionário (CPF e estabelecimento), vínculo em lote, lista de pendências, aviso antes de marcar com cadastro incompleto. API: `GET /api/estabelecimentos/opcoes`, `PATCH /api/funcionarios/estabelecimento`, `cadastroCompleto` em `tipos-disponiveis`; o documento do estabelecimento trava na primeira marcação | RN-03 | Em revisão | #76 |
 | T5a | Imutabilidade no banco, camada do gatilho: V6 (`bloquear_alteracao`, gatilhos de UPDATE/DELETE e TRUNCATE) e `@Immutable` | CA-06 (gatilho) | Em revisão | #83 |
-| T5b | Dois papéis de banco (dono e aplicação com só INSERT/SELECT, V7), guarda que recusa subir com papel indevido, 404/405 em vez de 500 para rota inexistente, testes de rota | CA-06 (papel), CA-07 | Em revisão | #PR5b |
+| T5b | Dois papéis de banco (dono e aplicação com só INSERT/SELECT, V7), guarda que recusa subir com papel indevido, 404/405 em vez de 500 para rota inexistente, testes de rota | CA-06 (papel), CA-07 | Em revisão | #84 |
 | T6 | Trilha de eventos da ARP | CA-08 | A fazer | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
