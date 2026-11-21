@@ -1,5 +1,6 @@
 package com.app.registro_ponto.dto;
 
+import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Funcionario;
 
@@ -14,6 +15,11 @@ public class FuncionarioResumoDTO {
     private String perfil;
     private String perfilLabel;
 
+    /** CPF sempre mascarado na resposta (3 primeiros e 2 últimos dígitos). */
+    private String cpfMascarado;
+
+    private Long estabelecimentoId;
+
     public static FuncionarioResumoDTO from(Funcionario f, String perfil, String perfilLabel) {
         FuncionarioResumoDTO dto = new FuncionarioResumoDTO();
         dto.setId(f.getId());
@@ -25,33 +31,97 @@ public class FuncionarioResumoDTO {
         dto.setCargo(f.getCargo());
         dto.setPerfil(perfil);
         dto.setPerfilLabel(perfilLabel);
+        dto.setCpfMascarado(Cpf.mascarar(f.getCpf()));
+        dto.setEstabelecimentoId(
+                f.getEstabelecimento() != null ? f.getEstabelecimento().getId() : null);
         return dto;
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getMatricula() { return matricula; }
-    public void setMatricula(String matricula) { this.matricula = matricula; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getNome() { return nome; }
-    public void setNome(String nome) { this.nome = nome; }
+    public String getMatricula() {
+        return matricula;
+    }
 
-    public String getTurno() { return turno; }
-    public void setTurno(String turno) { this.turno = turno; }
+    public void setMatricula(String matricula) {
+        this.matricula = matricula;
+    }
 
-    public Integer getCargaHorariaSemanal() { return cargaHorariaSemanal; }
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) { this.cargaHorariaSemanal = cargaHorariaSemanal; }
+    public String getNome() {
+        return nome;
+    }
 
-    public boolean isAtivo() { return ativo; }
-    public void setAtivo(boolean ativo) { this.ativo = ativo; }
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
 
-    public Cargo getCargo() { return cargo; }
-    public void setCargo(Cargo cargo) { this.cargo = cargo; }
+    public String getTurno() {
+        return turno;
+    }
 
-    public String getPerfil() { return perfil; }
-    public void setPerfil(String perfil) { this.perfil = perfil; }
+    public void setTurno(String turno) {
+        this.turno = turno;
+    }
 
-    public String getPerfilLabel() { return perfilLabel; }
-    public void setPerfilLabel(String perfilLabel) { this.perfilLabel = perfilLabel; }
+    public Integer getCargaHorariaSemanal() {
+        return cargaHorariaSemanal;
+    }
+
+    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
+        this.cargaHorariaSemanal = cargaHorariaSemanal;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
+    }
+
+    public Cargo getCargo() {
+        return cargo;
+    }
+
+    public void setCargo(Cargo cargo) {
+        this.cargo = cargo;
+    }
+
+    public String getPerfil() {
+        return perfil;
+    }
+
+    public void setPerfil(String perfil) {
+        this.perfil = perfil;
+    }
+
+    public String getPerfilLabel() {
+        return perfilLabel;
+    }
+
+    public void setPerfilLabel(String perfilLabel) {
+        this.perfilLabel = perfilLabel;
+    }
+
+    public String getCpfMascarado() {
+        return cpfMascarado;
+    }
+
+    public void setCpfMascarado(String cpfMascarado) {
+        this.cpfMascarado = cpfMascarado;
+    }
+
+    public Long getEstabelecimentoId() {
+        return estabelecimentoId;
+    }
+
+    public void setEstabelecimentoId(Long estabelecimentoId) {
+        this.estabelecimentoId = estabelecimentoId;
+    }
 }

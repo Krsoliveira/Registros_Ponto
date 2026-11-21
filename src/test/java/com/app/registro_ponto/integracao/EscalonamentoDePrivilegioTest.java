@@ -30,8 +30,9 @@ class EscalonamentoDePrivilegioTest extends IntegracaoBase {
 
     private static String novoFuncionario(String matricula, String perfil) {
         return ("{\"matricula\":\"%s\",\"nome\":\"Novo %s\",\"turno\":\"Comercial\","
-                        + "\"cargaHorariaSemanal\":40,\"senha\":\"Senha-nova-1\",\"perfil\":\"%s\"}")
-                .formatted(matricula, matricula, perfil);
+                        + "\"cargaHorariaSemanal\":40,\"senha\":\"Senha-nova-1\","
+                        + "\"cpf\":\"%s\",\"perfil\":\"%s\"}")
+                .formatted(matricula, matricula, CpfsDeTeste.proximo(), perfil);
     }
 
     private static String idDe(Usuario u) {

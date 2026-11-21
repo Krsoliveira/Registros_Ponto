@@ -21,6 +21,10 @@ public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long>
 
     boolean existsByMatricula(String matricula);
 
+    boolean existsByCpf(String cpf);
+
+    Optional<Funcionario> findByCpf(String cpf);
+
     /**
      * Busca já bloqueando a linha até o fim da transação. Serializa as marcações do mesmo
      * funcionário: sem isso, duas requisições simultâneas leem o mesmo estado do dia e as duas

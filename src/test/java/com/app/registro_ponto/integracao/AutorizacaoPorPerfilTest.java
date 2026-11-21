@@ -16,7 +16,7 @@ class AutorizacaoPorPerfilTest extends IntegracaoBase {
 
     private static final String NOVO_FUNCIONARIO =
             "{\"matricula\":\"%s\",\"nome\":\"Novo\",\"turno\":\"Comercial\","
-                    + "\"cargaHorariaSemanal\":40,\"senha\":\"Senha-nova-1\"}";
+                    + "\"cargaHorariaSemanal\":40,\"senha\":\"Senha-nova-1\",\"cpf\":\"52998224725\"}";
 
     private static int status(org.springframework.test.web.servlet.ResultActions r)
             throws Exception {

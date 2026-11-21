@@ -781,7 +781,7 @@ async function carregarFuncionarios() {
         (f) => `
             <tr>
                 <td>${escapeHtml(f.matricula)}</td>
-                <td><strong>${escapeHtml(f.nome)}</strong></td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
                 <td>${f.cargo ? `${escapeHtml(f.cargo.titulo)} <small style="color:var(--text-muted)">(${escapeHtml(f.cargo.grupoNome)})</small>` : '—'}</td>
                 <td>${escapeHtml(f.turno)}</td>
                 <td>${f.cargaHorariaSemanal}h/sem</td>
@@ -794,6 +794,10 @@ async function carregarFuncionarios() {
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('formCadastro');
   if (!form) return;
+  const cpfInput = document.getElementById('c-cpf');
+  cpfInput.addEventListener('input', () => {
+    cpfInput.value = formatarCpf(cpfInput.value);
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msgDiv = document.getElementById('cadastroMsg');
@@ -806,6 +810,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const body = {
         nome: document.getElementById('c-nome').value.trim(),
         matricula: document.getElementById('c-matricula').value.trim(),
+        cpf: document.getElementById('c-cpf').value.trim(),
         turno: document.getElementById('c-turno').value.trim(),
         cargaHorariaSemanal:
           parseInt(document.getElementById('c-carga').value) || 44,
@@ -836,6 +841,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+// Aplica a máscara 000.000.000-00 enquanto se digita; o servidor só aceita essa forma ou 11 dígitos.
+function formatarCpf(valor) {
+  const d = valor.replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+  if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+}
 
 // ── PERMISSÕES (ADMIN) ───────────────────────────────────────
 async function carregarPermissoesCrud() {
