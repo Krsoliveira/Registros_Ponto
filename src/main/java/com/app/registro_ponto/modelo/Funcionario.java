@@ -4,9 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.hibernate.annotations.CreationTimestamp;
-
 import java.time.LocalDate;
+import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
 @Table(name = "funcionarios")
@@ -43,6 +42,14 @@ public class Funcionario {
     @JoinColumn(name = "cargo_id")
     private Cargo cargo;
 
+    /** CPF só com os 11 dígitos; nulo nos funcionários anteriores à T3 até o RH preencher. */
+    @Column(length = 11, unique = true)
+    private String cpf;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "estabelecimento_id")
+    private Estabelecimento estabelecimento;
+
     public Funcionario() {}
 
     public Funcionario(String matricula, String nome, String turno, Integer cargaHorariaSemanal) {
@@ -52,27 +59,83 @@ public class Funcionario {
         this.cargaHorariaSemanal = cargaHorariaSemanal != null ? cargaHorariaSemanal : 44;
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getMatricula() { return matricula; }
-    public void setMatricula(String matricula) { this.matricula = matricula; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getNome() { return nome; }
-    public void setNome(String nome) { this.nome = nome; }
+    public String getMatricula() {
+        return matricula;
+    }
 
-    public String getTurno() { return turno; }
-    public void setTurno(String turno) { this.turno = turno; }
+    public void setMatricula(String matricula) {
+        this.matricula = matricula;
+    }
 
-    public Integer getCargaHorariaSemanal() { return cargaHorariaSemanal; }
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) { this.cargaHorariaSemanal = cargaHorariaSemanal; }
+    public String getNome() {
+        return nome;
+    }
 
-    public boolean isAtivo() { return ativo; }
-    public void setAtivo(boolean ativo) { this.ativo = ativo; }
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
 
-    public LocalDate getDataCadastro() { return dataCadastro; }
-    public void setDataCadastro(LocalDate dataCadastro) { this.dataCadastro = dataCadastro; }
+    public String getTurno() {
+        return turno;
+    }
 
-    public Cargo getCargo() { return cargo; }
-    public void setCargo(Cargo cargo) { this.cargo = cargo; }
+    public void setTurno(String turno) {
+        this.turno = turno;
+    }
+
+    public Integer getCargaHorariaSemanal() {
+        return cargaHorariaSemanal;
+    }
+
+    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
+        this.cargaHorariaSemanal = cargaHorariaSemanal;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
+    }
+
+    public LocalDate getDataCadastro() {
+        return dataCadastro;
+    }
+
+    public void setDataCadastro(LocalDate dataCadastro) {
+        this.dataCadastro = dataCadastro;
+    }
+
+    public Cargo getCargo() {
+        return cargo;
+    }
+
+    public void setCargo(Cargo cargo) {
+        this.cargo = cargo;
+    }
+
+    public String getCpf() {
+        return cpf;
+    }
+
+    public void setCpf(String cpf) {
+        this.cpf = cpf;
+    }
+
+    public Estabelecimento getEstabelecimento() {
+        return estabelecimento;
+    }
+
+    public void setEstabelecimento(Estabelecimento estabelecimento) {
+        this.estabelecimento = estabelecimento;
+    }
 }

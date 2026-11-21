@@ -15,6 +15,7 @@ import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
+import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import java.util.Optional;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -30,10 +32,16 @@ class FuncionarioServicoTest {
     private static final long ID_ALVO = 10L;
     private static final long ID_DO_CHAMADOR = 20L;
 
+    /** CPF de exemplo com dígitos verificadores corretos (não é de pessoa real). */
+    private static final String CPF_VALIDO = "52998224725";
+
+    private static final String OUTRO_CPF_VALIDO = "11144477735";
+
     private FuncionarioRepositorio funcionarios;
     private UsuarioRepositorio usuarios;
     private PasswordEncoder codificador;
     private PermissaoServico permissoes;
+    private EstabelecimentoRepositorio estabelecimentos;
     private FuncionarioServico servico;
     private Funcionario alvo;
 
@@ -43,16 +51,19 @@ class FuncionarioServicoTest {
         usuarios = mock(UsuarioRepositorio.class);
         codificador = mock(PasswordEncoder.class);
         permissoes = mock(PermissaoServico.class);
+        estabelecimentos = mock(EstabelecimentoRepositorio.class);
         servico =
                 new FuncionarioServico(
                         funcionarios,
                         mock(CargoRepositorio.class),
                         usuarios,
                         codificador,
-                        permissoes);
+                        permissoes,
+                        estabelecimentos);
         alvo = funcionario(ID_ALVO, "Alvo");
         when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));
         when(funcionarios.save(any(Funcionario.class))).thenAnswer(i -> i.getArgument(0));
+        when(funcionarios.saveAndFlush(any(Funcionario.class))).thenAnswer(i -> i.getArgument(0));
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
         when(codificador.encode(anyString())).thenAnswer(i -> "hash(" + i.getArgument(0) + ")");
     }
@@ -88,6 +99,7 @@ class FuncionarioServicoTest {
         FuncionarioDTO dto = new FuncionarioDTO();
         dto.setMatricula("N001");
         dto.setNome("Novo");
+        dto.setCpf(CPF_VALIDO);
         dto.setPerfil(perfil);
         return dto;
     }
@@ -181,7 +193,7 @@ class FuncionarioServicoTest {
         servico.atualizar(ID_ALVO, atualizacao("Nome corrigido", null));
 
         assertThat(alvo.getNome()).isEqualTo("Nome corrigido");
-        verify(funcionarios).save(alvo);
+        verify(funcionarios).saveAndFlush(alvo);
     }
 
     @Test
@@ -231,5 +243,160 @@ class FuncionarioServicoTest {
         servico.redefinirSenha(ID_ALVO, "Senha-nova-1");
 
         assertThat(comum.getSenha()).isEqualTo("hash(Senha-nova-1)");
+    }
+
+    @Test
+    @DisplayName("cadastro sem CPF é recusado e nada é gravado")
+    void cadastroSemCpf() {
+        chamadorEhAdmin();
+        FuncionarioDTO dto = cadastro(null);
+        dto.setCpf(null);
+
+        assertThatThrownBy(() -> servico.cadastrar(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("CPF é obrigatório.");
+
+        verify(funcionarios, never()).saveAndFlush(any());
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("cadastro com CPF inválido é recusado sem repetir o CPF na mensagem")
+    void cadastroComCpfInvalido() {
+        chamadorEhAdmin();
+        FuncionarioDTO dto = cadastro(null);
+        dto.setCpf("12345678900");
+
+        assertThatThrownBy(() -> servico.cadastrar(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("CPF inválido.")
+                .satisfies(e -> assertThat(e.getMessage()).doesNotContain("12345678900"));
+
+        verify(funcionarios, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("cadastro com CPF já usado por outro funcionário é recusado")
+    void cadastroComCpfRepetido() {
+        chamadorEhAdmin();
+        when(funcionarios.existsByCpf(CPF_VALIDO)).thenReturn(true);
+
+        assertThatThrownBy(() -> servico.cadastrar(cadastro(null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("CPF já cadastrado.");
+
+        verify(funcionarios, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("cadastro guarda só os dígitos do CPF, mesmo vindo com máscara")
+    void cadastroGuardaSoDigitos() {
+        chamadorEhAdmin();
+        FuncionarioDTO dto = cadastro(null);
+        dto.setCpf("529.982.247-25");
+
+        servico.cadastrar(dto);
+
+        ArgumentCaptor<Funcionario> salvo = ArgumentCaptor.forClass(Funcionario.class);
+        verify(funcionarios).saveAndFlush(salvo.capture());
+        assertThat(salvo.getValue().getCpf()).isEqualTo(CPF_VALIDO);
+    }
+
+    @Test
+    @DisplayName("a resposta do cadastro traz o CPF mascarado, nunca completo")
+    void respostaMascarada() {
+        chamadorEhAdmin();
+
+        var resposta = servico.cadastrar(cadastro(null));
+
+        assertThat(resposta.getCpfMascarado()).isEqualTo("529.***.***-25");
+    }
+
+    @Test
+    @DisplayName("corrida: violação de unicidade no banco vira erro de negócio, não 500")
+    void corridaViraErroDeNegocio() {
+        chamadorEhAdmin();
+        when(funcionarios.saveAndFlush(any(Funcionario.class)))
+                .thenThrow(new DataIntegrityViolationException("uk_funcionarios_cpf"));
+
+        assertThatThrownBy(() -> servico.cadastrar(cadastro(null)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Matrícula ou CPF já cadastrado.");
+        verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("RH preenche o CPF de quem ainda não tem")
+    void rhPreencheCpfVazio() {
+        usuarioDoAlvo(Perfil.FUNCIONARIO);
+        chamadorEhRh(ID_DO_CHAMADOR);
+        FuncionarioAtualizacaoDTO dto = new FuncionarioAtualizacaoDTO();
+        dto.setCpf(CPF_VALIDO);
+
+        servico.atualizar(ID_ALVO, dto);
+
+        assertThat(alvo.getCpf()).isEqualTo(CPF_VALIDO);
+    }
+
+    @Test
+    @DisplayName("RH não troca um CPF que já está cadastrado")
+    void rhNaoTrocaCpfExistente() {
+        usuarioDoAlvo(Perfil.FUNCIONARIO);
+        alvo.setCpf(CPF_VALIDO);
+        chamadorEhRh(ID_DO_CHAMADOR);
+        FuncionarioAtualizacaoDTO dto = new FuncionarioAtualizacaoDTO();
+        dto.setCpf(OUTRO_CPF_VALIDO);
+
+        assertThatThrownBy(() -> servico.atualizar(ID_ALVO, dto))
+                .isInstanceOf(AccessDeniedException.class);
+
+        assertThat(alvo.getCpf()).isEqualTo(CPF_VALIDO);
+        verify(funcionarios, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("administrador troca o CPF cadastrado")
+    void adminTrocaCpf() {
+        usuarioDoAlvo(Perfil.FUNCIONARIO);
+        alvo.setCpf(CPF_VALIDO);
+        chamadorEhAdmin();
+        FuncionarioAtualizacaoDTO dto = new FuncionarioAtualizacaoDTO();
+        dto.setCpf(OUTRO_CPF_VALIDO);
+
+        servico.atualizar(ID_ALVO, dto);
+
+        assertThat(alvo.getCpf()).isEqualTo(OUTRO_CPF_VALIDO);
+    }
+
+    @Test
+    @DisplayName("reenviar o mesmo CPF não é troca nem conflito")
+    void mesmoCpfNaoEhTroca() {
+        usuarioDoAlvo(Perfil.FUNCIONARIO);
+        alvo.setCpf(CPF_VALIDO);
+        chamadorEhRh(ID_DO_CHAMADOR);
+        when(funcionarios.findByCpf(CPF_VALIDO)).thenReturn(Optional.of(alvo));
+        FuncionarioAtualizacaoDTO dto = new FuncionarioAtualizacaoDTO();
+        dto.setCpf("529.982.247-25");
+
+        servico.atualizar(ID_ALVO, dto);
+
+        assertThat(alvo.getCpf()).isEqualTo(CPF_VALIDO);
+    }
+
+    @Test
+    @DisplayName("CPF que já é de outro funcionário é recusado na atualização")
+    void atualizacaoComCpfDeOutro() {
+        usuarioDoAlvo(Perfil.FUNCIONARIO);
+        chamadorEhAdmin();
+        Funcionario outro = funcionario(99L, "Outro");
+        outro.setCpf(OUTRO_CPF_VALIDO);
+        when(funcionarios.findByCpf(OUTRO_CPF_VALIDO)).thenReturn(Optional.of(outro));
+        FuncionarioAtualizacaoDTO dto = new FuncionarioAtualizacaoDTO();
+        dto.setCpf(OUTRO_CPF_VALIDO);
+
+        assertThatThrownBy(() -> servico.atualizar(ID_ALVO, dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("CPF já cadastrado.");
+        assertThat(alvo.getCpf()).isNull();
     }
 }

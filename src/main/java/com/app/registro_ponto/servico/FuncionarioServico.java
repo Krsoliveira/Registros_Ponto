@@ -1,18 +1,22 @@
 package com.app.registro_ponto.servico;
 
+import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
 import com.app.registro_ponto.dto.FuncionarioDTO;
 import com.app.registro_ponto.dto.FuncionarioResumoDTO;
 import com.app.registro_ponto.modelo.Cargo;
+import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
+import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,24 +32,29 @@ public class FuncionarioServico {
     private final UsuarioRepositorio usuarioRepositorio;
     private final PasswordEncoder passwordEncoder;
     private final PermissaoServico permissaoServico;
+    private final EstabelecimentoRepositorio estabelecimentoRepositorio;
 
     public FuncionarioServico(
             FuncionarioRepositorio funcionarioRepositorio,
             CargoRepositorio cargoRepositorio,
             UsuarioRepositorio usuarioRepositorio,
             PasswordEncoder passwordEncoder,
-            PermissaoServico permissaoServico) {
+            PermissaoServico permissaoServico,
+            EstabelecimentoRepositorio estabelecimentoRepositorio) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.cargoRepositorio = cargoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
         this.passwordEncoder = passwordEncoder;
         this.permissaoServico = permissaoServico;
+        this.estabelecimentoRepositorio = estabelecimentoRepositorio;
     }
 
     @Transactional
     public FuncionarioResumoDTO cadastrar(FuncionarioDTO dto) {
         Usuario.Perfil perfil = parsePerfil(dto.getPerfil(), Usuario.Perfil.FUNCIONARIO);
         exigirAdminParaAtribuir(perfil);
+        Cpf cpf = Cpf.de(dto.getCpf());
+        Estabelecimento estabelecimento = buscarEstabelecimento(dto.getEstabelecimentoId());
         if (funcionarioRepositorio.existsByMatricula(dto.getMatricula())) {
             throw new IllegalArgumentException("Matrícula já cadastrada.");
         }
@@ -53,8 +62,14 @@ public class FuncionarioServico {
             throw new IllegalArgumentException("Login já em uso.");
         }
 
+        if (funcionarioRepositorio.existsByCpf(cpf.digitos())) {
+            throw new IllegalArgumentException("CPF já cadastrado.");
+        }
+
         Funcionario f = new Funcionario();
         f.setMatricula(dto.getMatricula());
+        f.setCpf(cpf.digitos());
+        f.setEstabelecimento(estabelecimento);
         f.setNome(dto.getNome());
         f.setTurno(
                 dto.getTurno() != null && !dto.getTurno().isBlank() ? dto.getTurno() : "Comercial");
@@ -70,7 +85,7 @@ public class FuncionarioServico {
         } else {
             f.setCargo(null);
         }
-        f = funcionarioRepositorio.save(f);
+        f = gravarFuncionario(f);
 
         String senhaBruta =
                 (dto.getSenha() != null && !dto.getSenha().isBlank())
@@ -107,6 +122,12 @@ public class FuncionarioServico {
             exigirAdminParaMudarOProprioPerfil(f);
         }
 
+        Cpf novoCpf = cpfParaAtualizar(f, dto.getCpf());
+        Estabelecimento novoEstabelecimento =
+                dto.getEstabelecimentoId() == null
+                        ? null
+                        : buscarEstabelecimento(dto.getEstabelecimentoId());
+
         if (dto.getNome() != null && !dto.getNome().isBlank()) {
             f.setNome(dto.getNome().trim());
         }
@@ -131,6 +152,13 @@ public class FuncionarioServico {
             f.setCargo(cargo);
         }
 
+        if (novoCpf != null) {
+            f.setCpf(novoCpf.digitos());
+        }
+        if (novoEstabelecimento != null) {
+            f.setEstabelecimento(novoEstabelecimento);
+        }
+
         if (dto.getAtivo() != null) {
             aplicarAtivo(f, dto.getAtivo());
         }
@@ -145,7 +173,7 @@ public class FuncionarioServico {
             u = usuarioRepositorio.findByFuncionarioId(f.getId()).orElse(u);
         }
 
-        f = funcionarioRepositorio.save(f);
+        f = gravarFuncionario(f);
         return toResumo(f, u);
     }
 
@@ -242,6 +270,52 @@ public class FuncionarioServico {
                     f, Usuario.Perfil.FUNCIONARIO.name(), Usuario.Perfil.FUNCIONARIO.getLabel());
         }
         return FuncionarioResumoDTO.from(f, u.getPerfil().name(), u.getPerfil().getLabel());
+    }
+
+    private Estabelecimento buscarEstabelecimento(Long id) {
+        if (id == null) {
+            return null;
+        }
+        return estabelecimentoRepositorio
+                .findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+    }
+
+    /**
+     * CPF informado na atualização, já validado e conferido. Devolve nulo se nada foi informado.
+     * Quem já tem CPF só o troca se for ADMIN: é o dado que identifica o trabalhador nas marcações.
+     */
+    private Cpf cpfParaAtualizar(Funcionario f, String informado) {
+        if (informado == null || informado.isBlank()) {
+            return null;
+        }
+        Cpf cpf = Cpf.de(informado);
+        boolean ehTroca = f.getCpf() != null && !f.getCpf().equals(cpf.digitos());
+        if (ehTroca && !permissaoServico.ehAdmin()) {
+            negar("alterar o CPF já cadastrado");
+        }
+        boolean emUsoPorOutro =
+                funcionarioRepositorio
+                        .findByCpf(cpf.digitos())
+                        .filter(outro -> !outro.getId().equals(f.getId()))
+                        .isPresent();
+        if (emUsoPorOutro) {
+            throw new IllegalArgumentException("CPF já cadastrado.");
+        }
+        return cpf;
+    }
+
+    /**
+     * Grava já e traduz a violação de unicidade (corrida entre duas requisições) em erro de
+     * negócio.
+     */
+    private Funcionario gravarFuncionario(Funcionario f) {
+        try {
+            return funcionarioRepositorio.saveAndFlush(f);
+        } catch (DataIntegrityViolationException e) {
+            LOG.warn("Cadastro recusado por violação de unicidade (matrícula ou CPF)");
+            throw new IllegalArgumentException("Matrícula ou CPF já cadastrado.");
+        }
     }
 
     private Usuario usuarioDe(Funcionario f) {
