@@ -56,6 +56,34 @@ abstract class IntegracaoBase {
 
     protected MockMvc mvc;
 
+    @Autowired private javax.sql.DataSource fonteDaAplicacao;
+
+    /**
+     * Uma marcação de hoje para o funcionário, direto no banco: rápido, com NSR e hash de mentira,
+     * para testes de volume e de paginação que não dependem da regra de marcação.
+     */
+    protected void semearMarcacao(Funcionario f, Estabelecimento est, String tipo) {
+        org.springframework.jdbc.core.JdbcTemplate banco =
+                new org.springframework.jdbc.core.JdbcTemplate(fonteDaAplicacao);
+        long nsr =
+                banco.queryForObject(
+                        "SELECT COALESCE(MAX(nsr), 0) + 1 FROM registros_ponto WHERE estabelecimento_id = ?",
+                        Long.class,
+                        est.getId());
+        banco.update(
+                "INSERT INTO registros_ponto (funcionario_id, hora_marcacao, tipo_marcacao, nsr,"
+                        + " estabelecimento_id, cpf, instante_marcacao, instante_gravacao, fuso_minutos,"
+                        + " hash, hash_anterior, versao_hash, origem)"
+                        + " SELECT ?, (t.i AT TIME ZONE 'UTC') + make_interval(mins => -180), ?, ?, ?, ?,"
+                        + " t.i, t.i, -180, repeat('a', 64), repeat('0', 64), 1, 'NOVA'"
+                        + " FROM (SELECT date_trunc('microseconds', now()) AS i) t",
+                f.getId(),
+                tipo,
+                nsr,
+                est.getId(),
+                f.getCpf());
+    }
+
     @BeforeEach
     void montarMockMvc() {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).addFilters(cadeiaDeSeguranca).build();

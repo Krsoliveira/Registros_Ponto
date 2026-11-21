@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -297,10 +299,22 @@ public class FuncionarioServico {
         usuarioRepositorio.save(u);
     }
 
-    public List<FuncionarioResumoDTO> listarTodos() {
-        return funcionarioRepositorio.findAllComCargo().stream()
-                .map(this::toResumo)
-                .collect(Collectors.toList());
+    /**
+     * Uma página de funcionários por nome. Os usuários (perfil) vêm em UMA consulta para a página
+     * inteira, não uma por funcionário.
+     */
+    @Transactional(readOnly = true)
+    public Page<FuncionarioResumoDTO> listarTodos(int pagina, int tamanho) {
+        Page<Funcionario> encontrados =
+                funcionarioRepositorio.findAllComCargo(
+                        PaginacaoDaApi.pedido(pagina, tamanho, Sort.by("nome").ascending()));
+        List<Long> ids = encontrados.getContent().stream().map(Funcionario::getId).toList();
+        Map<Long, Usuario> usuarios =
+                ids.isEmpty()
+                        ? Map.of()
+                        : usuarioRepositorio.findByFuncionarioIdIn(ids).stream()
+                                .collect(Collectors.toMap(u -> u.getFuncionario().getId(), u -> u));
+        return encontrados.map(f -> toResumo(f, usuarios.get(f.getId())));
     }
 
     public FuncionarioResumoDTO buscarPorId(Long id) {

@@ -39,6 +39,8 @@ public class PostgresTestConfig {
             registro.add("spring.flyway.user", postgres::getUsername);
             registro.add("spring.flyway.password", postgres::getPassword);
             registro.add("app.cors.origens-permitidas", () -> ORIGEM_PERMITIDA);
+            // Estatísticas do Hibernate: os testes de N+1 contam os comandos SQL de cada listagem.
+            registro.add("spring.jpa.properties.hibernate.generate_statistics", () -> "true");
         };
     }
 

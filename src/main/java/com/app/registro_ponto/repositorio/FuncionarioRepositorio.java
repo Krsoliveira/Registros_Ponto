@@ -3,7 +3,6 @@ package com.app.registro_ponto.repositorio;
 import com.app.registro_ponto.modelo.Funcionario;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -46,6 +45,9 @@ public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long>
                     + "OR LOWER(f.matricula) LIKE :termo ESCAPE '\\'")
     Page<Funcionario> buscarPorNomeOuMatricula(String termo, Pageable pagina);
 
-    @Query("SELECT DISTINCT f FROM Funcionario f LEFT JOIN FETCH f.cargo ORDER BY f.nome ASC")
-    List<Funcionario> findAllComCargo();
+    /** Uma página com o cargo já carregado (to-one: a paginação continua no banco). */
+    @Query(
+            value = "SELECT f FROM Funcionario f LEFT JOIN FETCH f.cargo",
+            countQuery = "SELECT COUNT(f) FROM Funcionario f")
+    Page<Funcionario> findAllComCargo(Pageable pagina);
 }

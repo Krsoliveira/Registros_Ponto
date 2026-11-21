@@ -65,6 +65,10 @@ Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.exa
 - **Produção (`java -jar` sem perfil, ou qualquer perfil que não seja `dev`):** não existe perfil padrão. Sem `JWT_SECRET`, `ADMIN_SENHA_INICIAL` (no primeiro uso) e `DB_URL`/`DB_USER`/`DB_PASSWORD`, a aplicação não sobe; nenhum atalho de desenvolvimento vale.
 - **Senha inicial:** sem senha informada, o cadastro gera uma provisória aleatória (12 caracteres), mostrada ao RH **uma única vez**; o funcionário a troca no primeiro acesso (a API recusa tudo até a troca). Redefinição pelo RH também gera senha provisória e derruba os tokens da conta. Política da senha: mínimo de 10 caracteres, máximo de 72 bytes, diferente do login e da matrícula, fora de uma lista de senhas comuns; sem regras de composição.
 
+### Listagens
+
+Toda listagem tem teto de tamanho (200). O corpo continua sendo o array de sempre; `pagina` (a partir de 0) e `tamanho` são opcionais e o total vem no cabeçalho `X-Total-Count` (exposto também a origens liberadas por CORS). Vale para `GET /api/funcionarios`, `GET /api/cargos` e `GET /api/ponto/registros`; as listas do auditor devolvem `{itens, pagina, tamanho, total, totalPaginas}`. O resumo (`/api/ponto/resumo?filtro=custom`) aceita no máximo 366 dias. Os testes de integração contam os comandos SQL de cada listagem com poucos e com muitos funcionários e falham se o número crescer (N+1).
+
 ### Testes
 
 ```bash

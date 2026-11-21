@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +20,7 @@ import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -401,5 +403,31 @@ class FuncionarioServicoTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("CPF já cadastrado.");
         assertThat(alvo.getCpf()).isNull();
+    }
+
+    @Test
+    @DisplayName(
+            "listar busca os usuários da página em UMA consulta (sem N+1) e mapeia o perfil de cada um")
+    void listarBuscaUsuariosEmLote() {
+        Funcionario a = funcionario(11L, "Ana");
+        Funcionario b = funcionario(12L, "Beto");
+        Funcionario c = funcionario(13L, "Caio");
+        when(funcionarios.findAllComCargo(any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(a, b, c)));
+        Usuario ua = new Usuario();
+        ua.setPerfil(Usuario.Perfil.RH);
+        ua.setFuncionario(a);
+        Usuario ub = new Usuario();
+        ub.setPerfil(Usuario.Perfil.AUDITOR);
+        ub.setFuncionario(b);
+        when(usuarios.findByFuncionarioIdIn(List.of(11L, 12L, 13L))).thenReturn(List.of(ua, ub));
+
+        var pagina = servico.listarTodos(0, 50);
+
+        assertThat(pagina.getContent())
+                .extracting(r -> r.getNome() + ":" + r.getPerfil())
+                .containsExactly("Ana:RH", "Beto:AUDITOR", "Caio:FUNCIONARIO");
+        verify(usuarios, times(1)).findByFuncionarioIdIn(any());
+        verify(usuarios, never()).findByFuncionarioId(any());
     }
 }

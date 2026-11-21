@@ -6,8 +6,10 @@ import com.app.registro_ponto.dto.ResumoDTO;
 import com.app.registro_ponto.dto.TiposDisponiveisDTO;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.servico.BancoHorasServico;
+import com.app.registro_ponto.servico.PaginacaoDaApi;
 import com.app.registro_ponto.servico.RegistroPontoServico;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/ponto")
 public class RegistroPontoControlador {
+
+    /** Período máximo do resumo: o cálculo carrega as marcações do período inteiro. */
+    private static final int DIAS_MAXIMOS_DO_PERIODO = 366;
 
     private final RegistroPontoServico registroPontoServico;
     private final BancoHorasServico bancoHorasServico;
@@ -46,8 +51,11 @@ public class RegistroPontoControlador {
 
     @GetMapping("/registros")
     public ResponseEntity<List<RegistroPontoDTO>> listarRegistros(
-            @AuthenticationPrincipal Usuario usuario) {
-        return ResponseEntity.ok(registroPontoServico.listarRegistros(resolverMatricula(usuario)));
+            @AuthenticationPrincipal Usuario usuario,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "" + PaginacaoDaApi.TAMANHO_MAXIMO) int tamanho) {
+        return PaginacaoDaApi.resposta(
+                registroPontoServico.listarRegistros(resolverMatricula(usuario), pagina, tamanho));
     }
 
     @GetMapping("/resumo")
@@ -77,6 +85,10 @@ public class RegistroPontoControlador {
             if (inicio.isAfter(fim)) {
                 throw new IllegalArgumentException(
                         "A data de início deve ser anterior à data de fim.");
+            }
+            if (ChronoUnit.DAYS.between(inicio, fim) > DIAS_MAXIMOS_DO_PERIODO) {
+                throw new IllegalArgumentException(
+                        "O período não pode passar de " + DIAS_MAXIMOS_DO_PERIODO + " dias.");
             }
         } else {
             fim = LocalDateTime.now(relogio);

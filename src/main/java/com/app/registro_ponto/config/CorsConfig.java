@@ -40,6 +40,9 @@ public class CorsConfig {
         // O token vai no cabeçalho Authorization, não em cookie: credenciais de navegador ficam
         // desligadas.
         configuracao.setAllowCredentials(false);
+        // O total das listagens paginadas vem neste cabeçalho; sem expô-lo, o front de outra origem
+        // não o lê.
+        configuracao.setExposedHeaders(List.of("X-Total-Count"));
         configuracao.setMaxAge(SEGUNDOS_DE_CACHE_DO_PREVOO);
         fonte.registerCorsConfiguration("/api/**", configuracao);
         return fonte;
