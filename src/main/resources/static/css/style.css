@@ -502,6 +502,21 @@ select option {
   grid-template-columns: 1fr 1.6fr;
 }
 
+/* Link da coordenada da marcação (abre o mapa em outra aba). */
+.link-mapa {
+  color: var(--accent);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+.link-mapa:hover {
+  text-decoration: underline;
+}
+.geo-aviso {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin: 8px 0 0;
+}
+
 /* --- PANELS --- */
 .panel {
   background: var(--glass);

@@ -274,10 +274,10 @@ function renderUltimosRegistros(lista) {
     .map(
       (r) => `
         <tr>
-            <td><strong>${r.nomeFuncionario}</strong><br><small style="color:var(--text-muted)">${r.matricula}</small></td>
-            <td><span class="badge ${tipoColors[r.tipo] || ''}">${r.tipoLabel}</span></td>
-            <td>${r.horario}</td>
-            <td style="color:var(--text-muted);font-size:.8rem">${r.nomeLocal || '--'}</td>
+            <td><strong>${escapeHtml(r.nomeFuncionario)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(r.matricula)}</small></td>
+            <td><span class="badge ${tipoColors[r.tipo] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
+            <td>${escapeHtml(r.horario)}</td>
+            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude)}</td>
         </tr>`
     )
     .join('');
@@ -381,12 +381,30 @@ function renderHistorico(lista) {
     .map(
       (r) => `
         <tr>
-            <td><strong>${r.data}</strong> ${r.hora}</td>
-            <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${r.tipoLabel}</span></td>
-            <td style="color:var(--text-muted);font-size:.8rem">${r.nomeLocal || '--'}</td>
+            <td><strong>${escapeHtml(r.data)}</strong> ${escapeHtml(r.hora)}</td>
+            <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
+            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude)}</td>
         </tr>`
     )
     .join('');
+}
+
+// Local da marcação: o nome digitado e, para conferência posterior, a coordenada com link para o mapa.
+// Os números são validados antes de entrar na URL; o nome sempre passa por escapeHtml (é texto livre do usuário).
+function celulaDeLocal(nomeLocal, latitude, longitude) {
+  const nome = escapeHtml(nomeLocal) || '--';
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  const temCoordenadas =
+    latitude != null &&
+    longitude != null &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180;
+  if (!temCoordenadas) return `${nome}<br><small>sem localização</small>`;
+  const url = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`;
+  return `${nome}<br><a class="link-mapa" href="${url}" target="_blank" rel="noopener noreferrer" title="Abrir no mapa (OpenStreetMap)"><i class="bi bi-geo-alt"></i> ${lat.toFixed(5)}, ${lon.toFixed(5)}</a>`;
 }
 
 // ── BATER PONTO ──────────────────────────────────────────────
@@ -1396,7 +1414,7 @@ async function buscarRelatorio() {
                 <td>${relatorioEscapeHtml(r.data)}</td>
                 <td>${relatorioEscapeHtml(r.hora)}</td>
                 <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span></td>
-                <td style="color:var(--text-muted)">${relatorioEscapeHtml(r.nomeLocal) || '--'}</td>
+                <td style="color:var(--text-muted)">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude)}</td>
             </tr>`
       )
       .join('');
