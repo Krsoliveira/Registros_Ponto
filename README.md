@@ -58,8 +58,8 @@ Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.exa
 | `JWT_SECRET` | Assinatura dos tokens: Base64 de ao menos 32 bytes (`openssl rand -base64 48`) | Fora do perfil `dev` |
 | `ADMIN_SENHA_INICIAL` | Senha do primeiro `admin`, usada só se ele ainda não existir | Fora do perfil `dev` |
 
-- **Perfil `dev` (padrão, PostgreSQL pelo Docker Compose):** sem as variáveis, a aplicação gera uma chave JWT efêmera e uma senha aleatória para o `admin`, exibida **uma vez** no log de inicialização.
-- **Qualquer outro perfil:** sem `JWT_SECRET`, a aplicação não sobe.
+- **`./mvnw spring-boot:run` (perfil `dev`):** PostgreSQL pelo Docker Compose; sem as variáveis, a aplicação gera uma chave JWT efêmera e uma senha aleatória para o `admin`, exibida **uma vez** no log de inicialização.
+- **Produção (`java -jar` sem perfil, ou qualquer perfil que não seja `dev`):** não existe perfil padrão. Sem `JWT_SECRET`, `ADMIN_SENHA_INICIAL` (no primeiro uso) e `DB_URL`/`DB_USER`/`DB_PASSWORD`, a aplicação não sobe; nenhum atalho de desenvolvimento vale.
 - Funcionários cadastrados recebem como senha inicial a própria matrícula (ver pendência de segurança no roadmap).
 
 ### Testes
