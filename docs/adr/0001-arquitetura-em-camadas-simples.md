@@ -1,6 +1,6 @@
 # ADR-0001: Arquitetura em camadas simples
 
-- **Status**: Proposta (aguarda decisão de Kaique; é o estado atual do código, nunca foi decidida formalmente)
+- **Status**: Aceita (aprovada por Kaique em 2026-11-20)
 - **Data**: 2026-11-20
 - **Issue**: #21
 
@@ -22,4 +22,4 @@ O sistema é um monólito Spring Boot com pacotes `controlador`, `servico`, `rep
 ## Consequências
 - Uma fronteira nova e pequena, justificada por regra de valor legal, em vez de uma reforma geral.
 - Os serviços atuais ficam como estão; refatoração ampla é trabalho à parte.
-- **Pendente**: o ADR vira "Aceita" quando Kaique confirmar. Se preferir outro rumo, este documento é reescrito antes do código da T4 da spec do registro imutável.
+- A fronteira do núcleo da ARP entra com a T4 da spec do registro imutável.
