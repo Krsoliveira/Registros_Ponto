@@ -1,0 +1,13 @@
+# Decisões de arquitetura (ADRs)
+
+Decisão difícil de reverter vira ADR: contexto, alternativas, decisão, consequências. Spec e código apontam para cá, sem copiar o texto.
+
+| ADR | Decisão | Status |
+|---|---|---|
+| [0001](0001-arquitetura-em-camadas-simples.md) | Arquitetura em camadas simples, com o núcleo da ARP isolado | Proposta |
+| [0002](0002-modelo-da-arp.md) | Modelo da ARP: NSR sem lacunas, hash encadeado e imutabilidade | Aceita |
+| [0003](0003-banco-postgresql-com-flyway.md) | PostgreSQL 17 com Flyway; fim do SQL Server e do H2 | Aceita |
+| [0004](0004-qualidade-ci-e-cadeia-de-suprimentos.md) | Qualidade, CI e cadeia de suprimentos | Aceita |
+| [0005](0005-fluxo-de-trabalho-com-issues.md) | Fluxo de trabalho com issues e PRs pequenos | Aceita |
+| [0006](0006-seguranca-de-acesso-segredos-perfis-e-autorizacao.md) | Segurança de acesso: segredos, perfis e autorização | Aceita |
+| 0007 | Assinatura digital e custódia do certificado (reservado; depende da P1 da spec de arquivos fiscais) | A criar |
