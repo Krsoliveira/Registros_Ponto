@@ -11,6 +11,13 @@ guia de operação em `docs/deploy.md` (PR 3 da #95).
 | `PORT` | não (padrão 8080) | Porta em que o proxy escuta; a plataforma informa |
 | `BORDA_CONFIAVEL` | não (padrão `127.0.0.1/32`) | CIDR de quem pode informar o IP do cliente em `X-Real-IP` (a borda da plataforma). O padrão não confia em ninguém: o limite de login fica compartilhado, nunca forjável. Medir a faixa real nos logs do ambiente antes de configurar |
 
+## CORS atrás do proxy
+
+O proxy não mexe em CORS. Na aplicação, `CORS_ORIGENS` vazio significa "sem CORS" (o front servido pela própria
+aplicação funciona); se a lista for definida, **precisa incluir o domínio público** (ex.:
+`https://ponto.krsoliveira.com.br`), senão o POST do próprio front leva 403. O `Host` que a aplicação vê é o dela
+mesma (`$proxy_host`), não o escrito pelo cliente.
+
 ## O que o proxy faz
 
 - IP do cliente: `X-Real-IP` só da `BORDA_CONFIAVEL`; para a aplicação vai um único `X-Real-IP` e um único `X-Forwarded-For`, nunca os do cliente. A aplicação, por sua vez, só aceita esse IP de conexões da rede privada (ver o `Dockerfile` da raiz).

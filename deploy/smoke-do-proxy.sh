@@ -18,6 +18,8 @@ PROXY="smoke-proxy-nginx-$SUFIXO"
 PROXY_FORA="smoke-proxy-fora-$SUFIXO"
 SENHA_DONO="dono-$(openssl rand -hex 8)"
 SENHA_APP="app-$(openssl rand -hex 8)"
+# Domínio público do ambiente (em produção, o do serviço do proxy), usado na prova de CORS abaixo.
+DOMINIO_PUBLICO="https://ponto.exemplo.com"
 FALHAS=0
 
 limpar() {
@@ -47,6 +49,7 @@ docker run -d --name "$APP" --network "$REDE" \
   -e DB_URL="jdbc:postgresql://$PG:5432/postgres?connectTimeout=5&socketTimeout=30" \
   -e DB_USER=registro_ponto_app -e DB_PASSWORD="$SENHA_APP" \
   -e DB_OWNER_USER=postgres -e DB_OWNER_PASSWORD="$SENHA_DONO" \
+  -e CORS_ORIGENS="$DOMINIO_PUBLICO" \
   "$IMAGEM_APP" >/dev/null || exit 1
 
 # O proxy "da borda confiável" aceita X-Real-IP de quem está na rede privada; o outro não confia em ninguém.
@@ -100,6 +103,15 @@ R=0; [ "$COD_CORPO" = "413" ] || R=1
 conferir "corpo acima de 64 KB é recusado com 413" $R
 R=0; cliente -si -H 'Accept-Encoding: gzip' "$P/dashboard.html" | tr -d '\r' | grep -qi '^content-encoding: gzip' || R=1
 conferir "HTML grande sai comprimido (gzip)" $R
+
+# ── CORS atrás do proxy ──
+# O navegador, no domínio público, envia Origin em todo POST. Com CORS_ORIGENS vazio a aplicação nem aplica
+# CORS (o front na mesma origem funciona); definida a lista, ela precisa incluir o domínio público, e
+# qualquer outra origem leva 403. Medido: com a lista vazia, os dois casos abaixo voltam 401.
+COD_ORIGEM_OK="$(codigo -X POST "$P/api/auth/login" -H 'Content-Type: application/json' -H "Origin: $DOMINIO_PUBLICO" -H 'X-Real-IP: 198.51.100.50' -d '{"login":"smoke-cors","senha":"errada-demais-1"}')"
+COD_ORIGEM_ESTRANHA="$(codigo -X POST "$P/api/auth/login" -H 'Content-Type: application/json' -H 'Origin: https://outro.exemplo.com' -H 'X-Real-IP: 198.51.100.51' -d '{"login":"smoke-cors","senha":"errada-demais-1"}')"
+R=0; { [ "$COD_ORIGEM_OK" = "401" ] && [ "$COD_ORIGEM_ESTRANHA" = "403" ]; } || R=1
+conferir "CORS: o domínio público (em CORS_ORIGENS) chega à aplicação (veio $COD_ORIGEM_OK) e uma origem estranha leva 403 (veio $COD_ORIGEM_ESTRANHA)" $R
 
 # ── Correlação com a aplicação ──
 ID="$(cliente -si "$P/api/funcionarios" | tr -d '\r' | awk 'tolower($1)=="x-request-id:" {print $2}')"
