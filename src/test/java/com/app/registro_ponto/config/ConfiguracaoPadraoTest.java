@@ -49,4 +49,29 @@ class ConfiguracaoPadraoTest {
         assertThat(dev.getProperty("app.seguranca.segredos-efemeros-permitidos")).isEqualTo("true");
         assertThat(dev.getProperty("spring.docker.compose.enabled")).isEqualTo("true");
     }
+
+    @Test
+    @DisplayName("em produção o log sai em JSON; só o dev usa texto legível")
+    void logEmJsonForaDoDev() throws IOException {
+        assertThat(
+                        carregar("application.properties")
+                                .getProperty("logging.structured.format.console"))
+                .isEqualTo("logstash");
+        assertThat(
+                        carregar("application-dev.properties")
+                                .getProperty("logging.structured.format.console"))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("o readiness depende do banco e nenhum outro endpoint do Actuator é exposto")
+    void saudeSoComReadinessDoBanco() throws IOException {
+        Properties base = carregar("application.properties");
+
+        assertThat(base.getProperty("management.endpoint.health.group.readiness.include"))
+                .contains("db");
+        assertThat(base.getProperty("management.endpoints.web.exposure.include"))
+                .isEqualTo("health");
+        assertThat(base.getProperty("management.endpoint.health.show-details")).isEqualTo("never");
+    }
 }

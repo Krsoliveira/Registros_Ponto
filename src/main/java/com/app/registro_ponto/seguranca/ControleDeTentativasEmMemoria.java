@@ -1,10 +1,9 @@
 package com.app.registro_ponto.seguranca;
 
+import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class ControleDeTentativasEmMemoria implements ControleDeTentativas {
 
-    private static final Logger LOG = LoggerFactory.getLogger(ControleDeTentativasEmMemoria.class);
     private static final int TAMANHO_MAXIMO_DA_CHAVE = 100;
 
     private final LimitadorDeFalhas porIp;
@@ -62,13 +60,13 @@ public class ControleDeTentativasEmMemoria implements ControleDeTentativas {
         String l = normalizar(login);
         String i = normalizar(ip);
         if (porIp.registrar(i)) {
-            LOG.warn("Login bloqueado por excesso de falhas do IP {}", i);
+            EventosDeSeguranca.loginBloqueado("ip", i);
         }
         if (porLoginEIp.registrar(l + "|" + i)) {
-            LOG.warn("Login bloqueado por excesso de falhas em uma conta, a partir do IP {}", i);
+            EventosDeSeguranca.loginBloqueado("conta-e-ip", i);
         }
         if (porLogin.registrar(l)) {
-            LOG.warn("Login bloqueado por excesso de falhas distribuídas em uma conta");
+            EventosDeSeguranca.loginBloqueado("conta", null);
         }
     }
 

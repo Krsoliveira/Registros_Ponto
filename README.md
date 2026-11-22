@@ -69,6 +69,14 @@ Segredos vêm só de variáveis de ambiente (modelo em [`.env.example`](.env.exa
 
 Toda listagem tem teto de tamanho (200). O corpo continua sendo o array de sempre; `pagina` (a partir de 0) e `tamanho` são opcionais e o total vem no cabeçalho `X-Total-Count` (exposto também a origens liberadas por CORS). Vale para `GET /api/funcionarios`, `GET /api/cargos` e `GET /api/ponto/registros`; as listas do auditor devolvem `{itens, pagina, tamanho, total, totalPaginas}`. O resumo (`/api/ponto/resumo?filtro=custom`) aceita no máximo 366 dias. Os testes de integração contam os comandos SQL de cada listagem com poucos e com muitos funcionários e falham se o número crescer (N+1).
 
+### Logs e saúde
+
+Em produção o log sai em JSON (uma linha por evento, em stdout); no perfil `dev`, em texto. Toda resposta traz
+`X-Request-Id`, o mesmo valor presente em todas as linhas de log da requisição. Senha, token, CPF, login digitado
+e coordenada nunca entram no log (um teste vigia). As sondas `/actuator/health/liveness` e
+`/actuator/health/readiness` (esta confere o banco) são abertas e só mostram o status. Detalhes em
+[`docs/operacao/logs.md`](docs/operacao/logs.md).
+
 ### Testes
 
 ```bash

@@ -12,6 +12,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -25,7 +26,11 @@ class PerfilAuditorTest extends IntegracaoBase {
     private static final Set<String> ROTAS_LIBERADAS_AO_AUDITOR =
             Set.of("/api/auth/login", "/api/auth/trocar-senha");
 
-    @Autowired private RequestMappingHandlerMapping mapeamentos;
+    // Só as rotas da API: o Actuator registra outro mapeamento, com os endpoints de saúde.
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping mapeamentos;
+
     @Autowired private ConexaoDoDono dono;
 
     private static int status(ResultActions r) throws Exception {

@@ -9,6 +9,7 @@ import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
+import com.app.registro_ponto.observabilidade.FiltroDeRequisicao;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
@@ -49,6 +50,7 @@ abstract class IntegracaoBase {
     @Qualifier("springSecurityFilterChain")
     private Filter cadeiaDeSeguranca;
 
+    @Autowired private FiltroDeRequisicao filtroDeRequisicao;
     @Autowired private PasswordEncoder codificador;
     @Autowired protected UsuarioRepositorio usuarios;
     @Autowired protected FuncionarioRepositorio funcionarios;
@@ -86,7 +88,10 @@ abstract class IntegracaoBase {
 
     @BeforeEach
     void montarMockMvc() {
-        mvc = MockMvcBuilders.webAppContextSetup(contexto).addFilters(cadeiaDeSeguranca).build();
+        mvc =
+                MockMvcBuilders.webAppContextSetup(contexto)
+                        .addFilters(filtroDeRequisicao, cadeiaDeSeguranca)
+                        .build();
     }
 
     /** Cria funcionário e usuário com matrícula própria, para nenhum teste depender de outro. */
