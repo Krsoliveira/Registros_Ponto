@@ -101,7 +101,10 @@ COD_CORPO="$(head -c 70000 /dev/zero | tr '\0' 'a' | docker run --rm -i --networ
   -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary @- "$P/api/auth/login")"
 R=0; [ "$COD_CORPO" = "413" ] || R=1
 conferir "corpo acima de 64 KB é recusado com 413" $R
-R=0; cliente -si -H 'Accept-Encoding: gzip' "$P/dashboard.html" | tr -d '\r' | grep -qi '^content-encoding: gzip' || R=1
+# Só os cabeçalhos (-D - com o corpo descartado) e filtrados a partir de uma variável: "grep -q" direto no
+# pipe fecha a leitura no primeiro acerto, e com "pipefail" o processo anterior morre por SIGPIPE (flaky no CI).
+CAB_GZIP="$(cliente -s -D - -o /dev/null -H 'Accept-Encoding: gzip' "$P/dashboard.html" | tr -d '\r')"
+R=0; echo "$CAB_GZIP" | grep -qi '^content-encoding: gzip' || R=1
 conferir "HTML grande sai comprimido (gzip)" $R
 
 # ── CORS atrás do proxy ──
@@ -115,9 +118,10 @@ conferir "CORS: o domínio público (em CORS_ORIGENS) chega à aplicação (veio
 
 # ── Correlação com a aplicação ──
 ID="$(cliente -si "$P/api/funcionarios" | tr -d '\r' | awk 'tolower($1)=="x-request-id:" {print $2}')"
-R=0; [ -n "$ID" ] && docker logs "$PROXY" 2>&1 | grep -q "\"requestId\":\"$ID\"" || R=1
+LOGS_PROXY="$(docker logs "$PROXY" 2>&1)"
+R=0; { [ -n "$ID" ] && echo "$LOGS_PROXY" | grep -q "\"requestId\":\"$ID\""; } || R=1
 conferir "o log de acesso do proxy leva o X-Request-Id da aplicação (id $ID)" $R
-LINHA="$(docker logs "$PROXY" 2>&1 | grep '"logger_name":"nginx"' | tail -1)"
+LINHA="$(echo "$LOGS_PROXY" | grep '"logger_name":"nginx"' | tail -1)"
 R=0; echo "$LINHA" | grep -q '^{.*}$' && ! echo "$LINHA" | grep -qiE 'authorization|bearer' || R=1
 conferir "o log de acesso é JSON de uma linha, sem Authorization" $R
 
