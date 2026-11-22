@@ -77,6 +77,10 @@ um PostgreSQL descartável e os dois papéis do banco, e conferem saúde, `X-Req
 inicial e o IP do cliente atrás de proxy (o CI roda o mesmo script e o Trivy). O IP do cliente só é aceito de
 `X-Real-IP` quando a conexão vem da rede privada (`10.x`); ver o `Dockerfile`.
 
+### Deploy
+
+Publicação no Railway (staging e produção, domínio próprio): [`docs/deploy.md`](docs/deploy.md).
+
 ### Proxy reverso
 
 Em produção o único serviço público é um Nginx (`deploy/proxy/`), na frente da aplicação e do banco, que ficam na
