@@ -106,11 +106,12 @@ Pastas principais em `src/main/java/com/app/registro_ponto/`:
 
 ## Fluxo Git (para contribuir e para recrutadores)
 
-Usamos **trunk + feature branches** e **Conventional Commits**:
+Usamos **`develop` + `main` + feature branches** e **Conventional Commits**. A `develop` publica o
+ambiente de **staging**; a `main` publica a **produção**. Toda mudança passa pelo staging antes da release.
 
 ```
-main          ← produção estável (só via PR verde)
-  └── developer   ← integração contínua
+main          ← produção (só recebe release da develop, via PR verde)
+  └── develop     ← integração e staging
         ├── feat/nome-curto
         ├── fix/nome-curto
         └── chore/nome-curto
@@ -123,10 +124,11 @@ fix: saldo do banco não cobrar dia incompleto
 chore: adicionar pipeline CI com GitHub Actions
 ```
 
-1. Crie a branch a partir de `developer`
-2. Abra PR para `developer` (ou `main` em hotfix)
-3. Aguarde o **CI** (build + testes) passar
-4. Merge com histórico legível — preferir **squash** em features pequenas
+1. Crie a branch a partir da `develop` atualizada
+2. Abra PR para a `develop` (um PR por issue, com `Closes #N`)
+3. Aguarde o **CI** (build + testes + segurança) passar
+4. Merge com **merge commit**, nunca squash (ADR-0005)
+5. Release: PR `develop` → `main`, também com merge commit, depois de validar no staging
 
 Detalhes: [CONTRIBUTING.md](CONTRIBUTING.md)
 

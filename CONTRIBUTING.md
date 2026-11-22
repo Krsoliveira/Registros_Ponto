@@ -17,13 +17,13 @@ Este documento padroniza branches e commits para o histórico do GitHub ficar cl
 Todo trabalho começa numa issue (templates em `.github/ISSUE_TEMPLATE/`) com contexto e critérios de aceite verificáveis, que viram testes. Use as labels por tema (`rep-p`, `seguranca`, `lgpd`, `ci`, `testes`...) e o milestone da fase. Issues maiores ficam listadas num epic. Uma issue gera uma branch e um PR com `Closes #N`; mudança de API pública, schema, autenticação ou dados pessoais descreve riscos e rollback na própria issue antes de codar.
 
 **Fluxo**
-1. Atualize a branch base (hoje `main`; a reconciliação com `developer` está na issue #23) e confira que a issue existe
+1. Atualize a `develop` e confira que a issue existe
 2. Crie a branch: `git checkout -b feat/minha-feature`
 3. Commits pequenos e frequentes
-4. Push + Pull Request para `developer`
+4. Push + Pull Request para a `develop`
 5. CI verde → review → merge
 
-`main` deve refletir o que está estável. Evite commit direto em `main`.
+A `develop` publica o staging e a `main` publica a produção; a `main` só recebe release da `develop` (PR com merge commit). Evite commit direto em `develop` e em `main`.
 
 ## Conventional Commits
 

@@ -23,6 +23,12 @@ O trabalho era feito em branches sem rastreio de motivo, e `main` e `developer` 
 | Desativar o teste vermelho para a suíte ficar verde | Esconde defeito de segurança; proibido pela regra do projeto |
 
 ## Consequências
-- **Pendência**: a branch `developer` continua defasada em relação à `main` (#23). O README ainda a cita no fluxo; a base real é a `main`.
+- ~~Pendência: a branch `developer` continua defasada em relação à `main` (#23).~~ Resolvida no adendo de 2026-11-22.
 - Dependabot abre PRs sozinho assim que a configuração entra; eles passam pelos mesmos checks e são avaliados como qualquer outro (o #63 foi avaliado com contrato e auditoria antes do merge).
 - Verificar sempre o `state` do PR: `mergeable=UNKNOWN` em PR já mesclado não significa "calculando".
+
+## Adendo (2026-11-22, #23): `develop` publica o staging, `main` publica a produção
+- **Contexto**: o deploy (#95) exige dois ambientes, e toda mudança deve passar pelo staging antes da produção.
+- **Decisão**: volta a existir a `develop`, criada a partir da `main` (a `developer` antiga, defasada em 128 commits e com um único commit próprio, o merge do PR #10, já contido na `main`, foi descartada). As branches de tarefa partem da `develop` e os PRs apontam para ela; a `develop` publica o staging. A `main` só recebe **release**: PR `develop` → `main` com **merge commit**, que publica a produção. O item 2 da decisão acima passa a dizer `develop` onde diz `main`; o item 5 (PRs empilhados) continua valendo.
+- **Cuidado**: a configuração do GitHub "apagar a branch ao mergear" fica **desligada** (um merge `develop` → `main` apagaria a `develop`). Hotfix de produção parte da `main`, vai à `main` e volta à `develop`.
+- **Consequência**: Dependabot e CI passam a mirar a `develop`. Sem proteção de branch no plano gratuito de repositório privado, a regra é de processo e os checks são o filtro (ADR-0004).
