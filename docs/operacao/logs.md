@@ -30,6 +30,10 @@ Uma linha de acesso por chamada à API (`requisicao <método> <caminho> -> <stat
 
 Erros inesperados (5xx) saem em ERROR com a pilha; o cliente recebe só a mensagem genérica.
 
+## Log do proxy (Nginx)
+
+O proxy (`deploy/proxy/`) escreve uma linha JSON por requisição em stdout, com `@timestamp`, `level`, `logger_name` (`nginx`), `metodo`, `caminho` (sem a query), `status`, `duracaoS`, `ip`, `requestId` (o `X-Request-Id` devolvido pela aplicação, vazio quando o proxy responde sozinho: 404 do `/actuator`, 413, 429) e `idProxy`. Para seguir uma requisição de ponta a ponta, filtre o `requestId` no proxy e na aplicação. Nunca registra `Authorization` nem corpo.
+
 ## O que nunca entra no log
 
 Senha (digitada ou provisória), token, CPF, login digitado, coordenada, corpo de requisição e query string. O IP só aparece nos bloqueios de login (decisão da #19). Isto é vigiado por teste (`LogsSemDadoPessoalTest`): ele roda os fluxos que tocam esses dados, captura o log e falha se qualquer um aparecer.

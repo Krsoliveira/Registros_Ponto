@@ -77,6 +77,14 @@ um PostgreSQL descartável e os dois papéis do banco, e conferem saúde, `X-Req
 inicial e o IP do cliente atrás de proxy (o CI roda o mesmo script e o Trivy). O IP do cliente só é aceito de
 `X-Real-IP` quando a conexão vem da rede privada (`10.x`); ver o `Dockerfile`.
 
+### Proxy reverso
+
+Em produção o único serviço público é um Nginx (`deploy/proxy/`), na frente da aplicação e do banco, que ficam na
+rede privada. Ele devolve o IP real do cliente (só da borda confiável), limita corpo e prazos, esconde o
+`/actuator`, aplica os cabeçalhos de segurança e escreve o log de acesso em JSON com o `X-Request-Id` da aplicação.
+`deploy/smoke-do-proxy.sh <imagem-da-app> <imagem-do-proxy>` prova tudo isso com os contêineres reais (o CI roda o
+mesmo script e o Trivy).
+
 ### Logs e saúde
 
 Em produção o log sai em JSON (uma linha por evento, em stdout); no perfil `dev`, em texto. Toda resposta traz

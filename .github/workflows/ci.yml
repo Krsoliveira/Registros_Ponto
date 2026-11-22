@@ -83,7 +83,7 @@ jobs:
         run: semgrep scan --config p/java --config p/owasp-top-ten --metrics=off --error --exclude target .
 
   imagem:
-    name: Imagem (Docker, Trivy e fumaça)
+    name: Imagens (Docker, Trivy e fumaça)
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -91,12 +91,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Construir a imagem
-        run: docker build -t registro-ponto:ci .
+      - name: Construir as imagens (aplicação e proxy)
+        run: |
+          docker build -t registro-ponto:ci .
+          docker build -t registro-ponto-proxy:ci deploy/proxy
 
       - name: Trivy (HIGH e CRITICAL com correção disponível)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock             ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb             image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress registro-ponto:ci
+          for imagem in registro-ponto:ci registro-ponto-proxy:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock               ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb               image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$imagem"
+          done
 
-      - name: Fumaça da imagem (banco, papel restrito, saúde, IP do cliente)
+      - name: Fumaça da aplicação (banco, papel restrito, saúde, IP do cliente)
         run: bash deploy/smoke-da-imagem.sh registro-ponto:ci
+
+      - name: Fumaça do proxy (cabeçalhos, limites, IP real, log correlacionado)
+        run: bash deploy/smoke-do-proxy.sh registro-ponto:ci registro-ponto-proxy:ci
