@@ -1,10 +1,14 @@
 package com.app.registro_ponto.config;
 
+import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -34,6 +38,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<String> handleAccessDenied(AccessDeniedException e) {
+        EventosDeSeguranca.acessoNegado(usuarioAtual());
         return ResponseEntity.status(403).body("Acesso negado.");
     }
 
@@ -46,6 +51,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<String> handleRotaInexistente(NoResourceFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Recurso não encontrado.");
+    }
+
+    private static Long usuarioAtual() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof Usuario usuario
+                ? usuario.getId()
+                : null;
     }
 
     @ExceptionHandler(Exception.class)

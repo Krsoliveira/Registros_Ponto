@@ -4,6 +4,7 @@ import com.app.registro_ponto.dto.LoginRequestDTO;
 import com.app.registro_ponto.dto.LoginResponseDTO;
 import com.app.registro_ponto.dto.TrocaDeSenhaDTO;
 import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
 import com.app.registro_ponto.seguranca.ControleDeTentativas;
 import com.app.registro_ponto.seguranca.JwtUtil;
 import com.app.registro_ponto.servico.ContaServico;
@@ -56,6 +57,7 @@ public class AuthControlador {
             return ResponseEntity.ok(respostaDeLogin((Usuario) auth.getPrincipal()));
         } catch (AuthenticationException e) {
             tentativas.registrarFalha(request.getLogin(), ip);
+            EventosDeSeguranca.loginFalhou();
             // Senha errada, usuário inexistente, conta desativada ou bloqueada: a mesma resposta,
             // para não revelar se a conta existe nem em que estado está.
             return ResponseEntity.status(401).body("Login ou senha incorretos.");

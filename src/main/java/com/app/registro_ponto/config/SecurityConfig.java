@@ -49,6 +49,11 @@ public class SecurityConfig {
                                         "/js/**",
                                         "/favicon.ico")
                                 .permitAll()
+                                // Sondas do deploy: só o estado (UP/DOWN), sem detalhe; os demais
+                                // endpoints
+                                // do Actuator nem são expostos (ver management.endpoints).
+                                .requestMatchers("/actuator/health", "/actuator/health/**")
+                                .permitAll()
                                 // O auditor é somente leitura: nenhuma escrita na API vale para ele
                                 // (negado por padrão, vale para rotas futuras). Login e troca de
                                 // senha já passaram nas regras acima.

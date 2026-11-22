@@ -1,6 +1,7 @@
 package com.app.registro_ponto.seguranca;
 
 import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -53,6 +54,8 @@ public class JwtFiltro extends OncePerRequestFilter {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                 if (jwtUtil.isTokenValid(token, userDetails) && contaDisponivel(userDetails)) {
                     if (exigeTrocaDeSenha(userDetails, request)) {
+                        EventosDeSeguranca.senhaProvisoriaBarrouAcesso(
+                                ((Usuario) userDetails).getId());
                         responderTrocaDeSenhaObrigatoria(response);
                         return;
                     }
