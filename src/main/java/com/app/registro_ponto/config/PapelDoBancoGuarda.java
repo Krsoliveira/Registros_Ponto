@@ -24,7 +24,8 @@ public class PapelDoBancoGuarda implements SmartInitializingSingleton {
     /**
      * Tabelas de só inserção. Tabela imutável nova entra aqui, na migração e no teste da guarda.
      */
-    static final List<String> TABELAS_IMUTAVEIS = List.of("registros_ponto", "evento_arp");
+    static final List<String> TABELAS_IMUTAVEIS =
+            List.of("registros_ponto", "evento_arp", "tratamento_marcacao");
 
     private static final String CONSULTA =
             "SELECT r.rolname, r.rolsuper,"

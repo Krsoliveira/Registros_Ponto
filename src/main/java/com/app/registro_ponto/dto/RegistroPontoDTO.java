@@ -27,6 +27,15 @@ public class RegistroPontoDTO {
      */
     private boolean localizacaoRestrita;
 
+    /**
+     * Verdadeiro para o que o funcionário incluiu depois (marcação esquecida): a marcação original
+     * nunca vira "incluída". Quem lê o histórico sempre distingue uma da outra.
+     */
+    private boolean incluida;
+
+    /** A justificativa da inclusão; nula nas marcações originais. */
+    private String justificativa;
+
     public RegistroPontoDTO() {}
 
     public RegistroPontoDTO(
@@ -142,5 +151,21 @@ public class RegistroPontoDTO {
 
     public void setLongitude(Double longitude) {
         this.longitude = longitude;
+    }
+
+    public boolean isIncluida() {
+        return incluida;
+    }
+
+    public void setIncluida(boolean incluida) {
+        this.incluida = incluida;
+    }
+
+    public String getJustificativa() {
+        return justificativa;
+    }
+
+    public void setJustificativa(String justificativa) {
+        this.justificativa = justificativa;
     }
 }

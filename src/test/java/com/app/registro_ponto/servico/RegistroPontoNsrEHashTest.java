@@ -19,6 +19,7 @@ import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
+import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -78,7 +79,12 @@ class RegistroPontoNsrEHashTest {
 
     private RegistroPontoServico servicoCom(Clock relogio) {
         return new RegistroPontoServico(
-                funcionarios, registros, estabelecimentos, relogio, entityManager);
+                funcionarios,
+                registros,
+                estabelecimentos,
+                relogio,
+                entityManager,
+                new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class)));
     }
 
     private RegistroPontoServico servico() {

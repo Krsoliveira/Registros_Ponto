@@ -1,5 +1,6 @@
 package com.app.registro_ponto.controlador;
 
+import com.app.registro_ponto.dominio.JanelaDeTratamento;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
 import com.app.registro_ponto.dto.PendenciaDeMarcacaoDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
@@ -7,6 +8,7 @@ import com.app.registro_ponto.dto.ResumoDTO;
 import com.app.registro_ponto.dto.TiposDisponiveisDTO;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.servico.BancoHorasServico;
+import com.app.registro_ponto.servico.InclusaoDeMarcacaoServico;
 import com.app.registro_ponto.servico.PaginacaoDaApi;
 import com.app.registro_ponto.servico.RegistroPontoServico;
 import java.time.*;
@@ -27,22 +29,28 @@ public class RegistroPontoControlador {
 
     private final RegistroPontoServico registroPontoServico;
     private final BancoHorasServico bancoHorasServico;
+    private final InclusaoDeMarcacaoServico inclusoes;
     private final Clock relogio;
 
     public RegistroPontoControlador(
             RegistroPontoServico registroPontoServico,
             BancoHorasServico bancoHorasServico,
+            InclusaoDeMarcacaoServico inclusoes,
             Clock relogio) {
         this.registroPontoServico = registroPontoServico;
         this.bancoHorasServico = bancoHorasServico;
+        this.inclusoes = inclusoes;
         this.relogio = relogio;
     }
 
     @GetMapping("/tipos-disponiveis")
     public ResponseEntity<TiposDisponiveisDTO> tiposDisponiveis(
             @AuthenticationPrincipal Usuario usuario) {
-        return ResponseEntity.ok(
-                registroPontoServico.getTiposDisponiveis(resolverMatricula(usuario)));
+        TiposDisponiveisDTO tipos =
+                registroPontoServico.getTiposDisponiveis(resolverMatricula(usuario));
+        tipos.setInclusaoDeMarcacaoHabilitada(inclusoes.habilitada());
+        tipos.setDiasDaJanelaDeInclusao(JanelaDeTratamento.DIAS);
+        return ResponseEntity.ok(tipos);
     }
 
     /** As marcações incompletas do próprio usuário (só avisa; nunca bloqueia a marcação). */

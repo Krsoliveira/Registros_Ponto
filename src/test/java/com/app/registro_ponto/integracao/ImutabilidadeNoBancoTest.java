@@ -92,6 +92,59 @@ class ImutabilidadeNoBancoTest extends IntegracaoBase {
         assertThat(marcacoesDe(est)).isEqualTo(1);
     }
 
+    // ── tratamento de marcação (inclusão): mesma garantia ───────
+
+    private static final String ALTERAR_INCLUSAO =
+            "UPDATE tratamento_marcacao SET justificativa = 'outra justificativa qualquer' WHERE id = ?";
+    private static final String APAGAR_INCLUSAO = "DELETE FROM tratamento_marcacao WHERE id = ?";
+
+    private Long umaInclusao() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        return comoAplicacao()
+                .queryForObject(
+                        "INSERT INTO tratamento_marcacao (funcionario_id, estabelecimento_id,"
+                                + " tipo_marcacao, instante_declarado, fuso_minutos, hora_declarada,"
+                                + " justificativa, instante_registro, ator_usuario_id, ator_login)"
+                                + " SELECT ?, ?, 'ENTRADA', t.i, -180,"
+                                + " (t.i AT TIME ZONE 'UTC') - interval '180 minutes',"
+                                + " 'Esqueci de bater a entrada', now(), ?, ?"
+                                + " FROM (SELECT date_trunc('microseconds', now() - interval '1 day') AS i) t"
+                                + " RETURNING id",
+                        Long.class,
+                        u.getFuncionario().getId(),
+                        est.getId(),
+                        u.getId(),
+                        u.getLogin());
+    }
+
+    @Test
+    @DisplayName("a aplicação e até o dono não alteram nem apagam uma inclusão")
+    void inclusaoImutavel() throws Exception {
+        Long id = umaInclusao();
+
+        assertThatThrownBy(() -> comoAplicacao().update(ALTERAR_INCLUSAO, id))
+                .rootCause()
+                .hasMessageContaining(SEM_PERMISSAO);
+        assertThatThrownBy(() -> comoAplicacao().update(APAGAR_INCLUSAO, id))
+                .rootCause()
+                .hasMessageContaining(SEM_PERMISSAO);
+        assertThatThrownBy(() -> dono.jdbc().update(ALTERAR_INCLUSAO, id))
+                .hasMessageContaining(GATILHO);
+        assertThatThrownBy(() -> dono.jdbc().update(APAGAR_INCLUSAO, id))
+                .hasMessageContaining(GATILHO);
+        assertThatThrownBy(() -> dono.jdbc().execute("TRUNCATE TABLE tratamento_marcacao CASCADE"))
+                .hasMessageContaining(GATILHO);
+
+        assertThat(
+                        comoAplicacao()
+                                .queryForObject(
+                                        "SELECT justificativa FROM tratamento_marcacao WHERE id = ?",
+                                        String.class,
+                                        id))
+                .isEqualTo("Esqueci de bater a entrada");
+    }
+
     // ── gatilho, mesmo para o dono ──────────────────────────────
 
     @Test

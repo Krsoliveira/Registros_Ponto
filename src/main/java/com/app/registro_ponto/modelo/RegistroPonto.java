@@ -8,7 +8,7 @@ import org.hibernate.annotations.Immutable;
 @Entity
 @Immutable
 @Table(name = "registros_ponto")
-public class RegistroPonto {
+public class RegistroPonto implements com.app.registro_ponto.dominio.Marcacao {
 
     /** Como o registro nasceu: gravado pelo sistema ou preenchido pela migração dos legados. */
     public enum Origem {
@@ -123,6 +123,11 @@ public class RegistroPonto {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    @Override
+    public Long idDoFuncionario() {
+        return funcionario.getId();
     }
 
     public Funcionario getFuncionario() {

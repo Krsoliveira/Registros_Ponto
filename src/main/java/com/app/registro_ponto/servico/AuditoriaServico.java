@@ -1,6 +1,7 @@
 package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dto.FuncionarioAuditoriaDTO;
+import com.app.registro_ponto.dto.InclusaoAuditoriaDTO;
 import com.app.registro_ponto.dto.MarcacaoAuditoriaDTO;
 import com.app.registro_ponto.dto.PaginaDTO;
 import com.app.registro_ponto.modelo.Funcionario;
@@ -9,6 +10,7 @@ import com.app.registro_ponto.modelo.TipoEvento;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
+import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -36,14 +38,17 @@ public class AuditoriaServico {
     private final FuncionarioRepositorio funcionarios;
     private final RegistroPontoRepositorio registros;
     private final TrilhaServico trilha;
+    private final TratamentoMarcacaoRepositorio tratamentos;
 
     public AuditoriaServico(
             FuncionarioRepositorio funcionarios,
             RegistroPontoRepositorio registros,
-            TrilhaServico trilha) {
+            TrilhaServico trilha,
+            TratamentoMarcacaoRepositorio tratamentos) {
         this.funcionarios = funcionarios;
         this.registros = registros;
         this.trilha = trilha;
+        this.tratamentos = tratamentos;
     }
 
     /** Lista de funcionários (CPF mascarado). Não traz localização, então não gera evento. */
@@ -108,6 +113,34 @@ public class AuditoriaServico {
                                 itens.size(),
                                 comLocalizacao));
         return pagina(encontradas.map(MarcacaoAuditoriaDTO::de));
+    }
+
+    /**
+     * As inclusões de marcação esquecida do período, com a justificativa. Elas não têm coordenada,
+     * então esta consulta não gera o evento de consulta de localização.
+     */
+    @Transactional(readOnly = true)
+    public PaginaDTO<InclusaoAuditoriaDTO> consultarInclusoes(
+            String matricula, String inicioTexto, String fimTexto, int pagina, int tamanho) {
+        if (matricula == null || matricula.isBlank()) {
+            throw new IllegalArgumentException("Informe a matrícula do funcionário.");
+        }
+        LocalDate inicio = data(inicioTexto, "inicial");
+        LocalDate fim = data(fimTexto, "final");
+        validarPeriodo(inicio, fim);
+        Funcionario funcionario =
+                funcionarios
+                        .findByMatricula(matricula.trim())
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
+        return pagina(
+                tratamentos
+                        .findByFuncionarioIdAndHoraDeclaradaBetween(
+                                funcionario.getId(),
+                                inicio.atStartOfDay(),
+                                fim.atTime(LocalTime.MAX),
+                                pedido(pagina, tamanho, Sort.by("horaDeclarada", "id").ascending()))
+                        .map(InclusaoAuditoriaDTO::de));
     }
 
     private static PageRequest pedido(int pagina, int tamanho, Sort ordem) {

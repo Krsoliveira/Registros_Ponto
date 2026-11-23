@@ -2,6 +2,8 @@ package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
 import com.app.registro_ponto.dominio.HashMarcacao;
+import com.app.registro_ponto.dominio.JanelaDeTratamento;
+import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
 import com.app.registro_ponto.dto.PendenciaDeMarcacaoDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
@@ -11,6 +13,7 @@ import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
+import com.app.registro_ponto.modelo.TratamentoMarcacao;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
@@ -34,26 +37,26 @@ public class RegistroPontoServico {
     private static final DateTimeFormatter FMT_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FMT_HORA = DateTimeFormatter.ofPattern("HH:mm");
 
-    /** Quantos dias para trás a tela avisa de marcação incompleta (ver spec, RN-12). */
-    static final int DIAS_DA_JANELA_DE_PENDENCIAS = 30;
-
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final RegistroPontoRepositorio registroPontoRepositorio;
     private final EstabelecimentoRepositorio estabelecimentoRepositorio;
     private final Clock relogio;
     private final EntityManager entityManager;
+    private final MarcacoesEfetivas marcacoesEfetivas;
 
     public RegistroPontoServico(
             FuncionarioRepositorio funcionarioRepositorio,
             RegistroPontoRepositorio registroPontoRepositorio,
             EstabelecimentoRepositorio estabelecimentoRepositorio,
             Clock relogio,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            MarcacoesEfetivas marcacoesEfetivas) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.registroPontoRepositorio = registroPontoRepositorio;
         this.estabelecimentoRepositorio = estabelecimentoRepositorio;
         this.relogio = relogio;
         this.entityManager = entityManager;
+        this.marcacoesEfetivas = marcacoesEfetivas;
     }
 
     // ── TIPOS DISPONÍVEIS ──────────────────────────────────────
@@ -198,29 +201,29 @@ public class RegistroPontoServico {
     // ── MARCAÇÕES INCOMPLETAS ──────────────────────────────────
 
     /**
-     * Marcações que ficaram sem par nos últimos {@value #DIAS_DA_JANELA_DE_PENDENCIAS} dias, sem
-     * contar hoje. Só avisa: a marcação do dia nunca é bloqueada por causa de pendência anterior.
+     * Marcações que ficaram sem par nos últimos {@value JanelaDeTratamento#DIAS} dias, sem contar
+     * hoje, olhando as originais e as incluídas (incluir a que faltava resolve a pendência). Só
+     * avisa: a marcação do dia nunca é bloqueada por causa de pendência anterior.
      */
     @Transactional(readOnly = true)
     public List<PendenciaDeMarcacaoDTO> pendenciasDeMarcacao(String matricula) {
         Funcionario f = buscarFuncionario(matricula);
         LocalDate hoje = LocalDate.now(relogio);
-        List<RegistroPonto> registros =
-                registroPontoRepositorio
-                        .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                                f.getId(),
-                                hoje.minusDays(DIAS_DA_JANELA_DE_PENDENCIAS).atStartOfDay(),
-                                hoje.atStartOfDay());
-        return pendenciasDe(registros, hoje);
+        List<Marcacao> marcacoes =
+                marcacoesEfetivas.doFuncionario(
+                        f.getId(),
+                        hoje.minusDays(JanelaDeTratamento.DIAS).atStartOfDay(),
+                        hoje.atStartOfDay());
+        return pendenciasDe(marcacoes, hoje);
     }
 
     private List<PendenciaDeMarcacaoDTO> pendenciasDe(
-            List<RegistroPonto> registros, LocalDate hoje) {
+            List<? extends Marcacao> marcacoes, LocalDate hoje) {
         List<AnaliseDeMarcacoes.Marca> marcas =
-                registros.stream()
-                        .map(r ->
+                marcacoes.stream()
+                        .map(m ->
                                 new AnaliseDeMarcacoes.Marca(
-                                        r.getHoraMarcacao(), r.getTipoMarcacao()))
+                                        m.getHoraMarcacao(), m.getTipoMarcacao()))
                         .toList();
         return AnaliseDeMarcacoes.pendenciasDosDiasFechados(marcas, hoje).stream()
                 .map(this::paraDTO)
@@ -258,10 +261,10 @@ public class RegistroPontoServico {
             double saldoBancoHoras,
             boolean ocultarLocalizacao) {
         Funcionario f = buscarFuncionario(matricula);
-        List<RegistroPonto> registros =
-                registroPontoRepositorio
-                        .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoDesc(
-                                f.getId(), inicio, fim);
+        // Originais e incluídas, da mais recente para a mais antiga (a ordem da tela).
+        List<Marcacao> registros =
+                new ArrayList<>(marcacoesEfetivas.doFuncionario(f.getId(), inicio, fim));
+        java.util.Collections.reverse(registros);
 
         double totalHoras = calcularTotalHoras(registros);
         double semanasNoPeriodo = Math.max(1.0, Duration.between(inicio, fim).toDays() / 7.0);
@@ -281,7 +284,7 @@ public class RegistroPontoServico {
                         totalHoras,
                         horasExtras,
                         saldoBancoHoras,
-                        ocultarLocalizacao ? toDTOSemLocalizacao(registros) : toDTO(registros));
+                        paraDTOs(registros, ocultarLocalizacao));
         // O total acima não conta o trecho sem par: o resumo diz quais são, em vez de omitir.
         resumo.setPendencias(pendenciasDe(registros, LocalDate.now(relogio)));
         return resumo;
@@ -289,20 +292,21 @@ public class RegistroPontoServico {
 
     // ── CÁLCULO DE HORAS ───────────────────────────────────────
 
-    public double calcularTotalHoras(List<RegistroPonto> marcacoes) {
-        Map<LocalDate, List<RegistroPonto>> porDia =
+    public double calcularTotalHoras(List<? extends Marcacao> marcacoes) {
+        Map<LocalDate, List<Marcacao>> porDia =
                 marcacoes.stream()
                         .collect(Collectors.groupingBy(p -> p.getHoraMarcacao().toLocalDate()));
         double total = porDia.values().stream().mapToDouble(this::calcularHorasDia).sum();
         return Math.round(total * 100.0) / 100.0;
     }
 
-    public double calcularHorasDia(List<RegistroPonto> marcacoesDoDia) {
-        marcacoesDoDia.sort(Comparator.comparing(RegistroPonto::getHoraMarcacao));
+    public double calcularHorasDia(List<? extends Marcacao> marcacoesDoDia) {
+        List<Marcacao> emOrdem = new ArrayList<>(marcacoesDoDia);
+        emOrdem.sort(Comparator.comparing(Marcacao::getHoraMarcacao));
         double totalMinutos = 0;
         LocalDateTime entryTime = null;
 
-        for (RegistroPonto p : marcacoesDoDia) {
+        for (Marcacao p : emOrdem) {
             if (p.getTipoMarcacao().isEntrada()) {
                 entryTime = p.getHoraMarcacao();
             } else if (p.getTipoMarcacao().isSaida() && entryTime != null) {
@@ -327,7 +331,7 @@ public class RegistroPontoServico {
      * Marcar identifica o trabalhador (CPF) e o empregador (estabelecimento): sem isso não há
      * registro válido.
      */
-    private void exigirCadastroCompleto(Funcionario f) {
+    void exigirCadastroCompleto(Funcionario f) {
         pendenciaDoCadastro(f)
                 .ifPresent(motivo -> {
                     throw new IllegalArgumentException(motivo);
@@ -432,6 +436,45 @@ public class RegistroPontoServico {
     /** Sem a coordenada e marcado como restrito, sem revelar se havia coordenada. */
     public List<RegistroPontoDTO> toDTOSemLocalizacao(List<RegistroPonto> lista) {
         return lista.stream().map(r -> paraDTO(r, true)).collect(Collectors.toList());
+    }
+
+    /**
+     * Marcações originais e incluídas já ordenadas, como DTOs (as incluídas sempre identificadas).
+     */
+    public List<RegistroPontoDTO> toDTOEfetivas(List<Marcacao> marcacoes) {
+        return paraDTOs(marcacoes, false);
+    }
+
+    /**
+     * A lista do período, com as marcações originais e as incluídas (estas sempre identificadas).
+     */
+    private List<RegistroPontoDTO> paraDTOs(List<Marcacao> marcacoes, boolean ocultarLocalizacao) {
+        return marcacoes.stream()
+                .map(m ->
+                        m instanceof TratamentoMarcacao t
+                                ? paraDTO(t)
+                                : paraDTO((RegistroPonto) m, ocultarLocalizacao))
+                .collect(Collectors.toList());
+    }
+
+    /** A inclusão: sem coordenada nem NSR, com a justificativa e a marca de incluída. */
+    RegistroPontoDTO paraDTO(TratamentoMarcacao t) {
+        RegistroPontoDTO dto =
+                new RegistroPontoDTO(
+                        t.getId(),
+                        t.getHoraMarcacao().format(FMT_DATA),
+                        t.getHoraMarcacao().format(FMT_HORA),
+                        t.getTipoMarcacao().name(),
+                        t.getTipoMarcacao().getLabel(),
+                        null,
+                        null,
+                        null);
+        dto.setIncluida(true);
+        dto.setJustificativa(t.getJustificativa());
+        ZoneOffset deslocamento = ZoneOffset.ofTotalSeconds(t.getFusoMinutos() * 60);
+        dto.setInstanteMarcacao(t.getInstanteDeclarado().atOffset(deslocamento).toString());
+        dto.setInstanteGravacao(t.getInstanteRegistro().atOffset(deslocamento).toString());
+        return dto;
     }
 
     private RegistroPontoDTO paraDTO(RegistroPonto r, boolean ocultarLocalizacao) {

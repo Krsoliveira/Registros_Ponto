@@ -19,6 +19,7 @@ import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
+import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -59,7 +60,9 @@ class RegistroPontoServicoTest {
                         registros,
                         estabelecimentos,
                         relogio,
-                        mock(EntityManager.class));
+                        mock(EntityManager.class),
+                        new MarcacoesEfetivas(
+                                registros, mock(TratamentoMarcacaoRepositorio.class)));
         funcionario = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         funcionario.setId(ID);
         funcionario.setCpf("52998224725");
@@ -324,7 +327,7 @@ class RegistroPontoServicoTest {
             doze.add(marcacao(TipoMarcacao.ENTRADA, DIA.plusDays(i), 8, 0));
             doze.add(marcacao(TipoMarcacao.SAIDA_FINAL, DIA.plusDays(i), 16, 0));
         }
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoDesc(
+        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
                         ID, inicio, fim))
                 .thenReturn(doze);
 
@@ -340,7 +343,7 @@ class RegistroPontoServicoTest {
     void semHorasExtras() {
         LocalDateTime inicio = LocalDateTime.of(DIA, LocalTime.MIN);
         LocalDateTime fim = inicio.plusDays(7);
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoDesc(
+        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
                         ID, inicio, fim))
                 .thenReturn(List.of());
 

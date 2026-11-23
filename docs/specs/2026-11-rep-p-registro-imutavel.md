@@ -30,6 +30,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **RN-09** Não há restrição de horário para marcar, marcação automática nem exigência de autorização prévia de sobrejornada.
 - **RN-10** A confirmação só volta ao trabalhador depois da gravação durável; se a gravação falhar, a resposta é erro, nunca sucesso.
 - **RN-12** Marcação incompleta (entrada sem saída ou saída sem entrada, em dia anterior) é **sinalizada** ao trabalhador, ao RH e no resumo do período, nos últimos 30 dias, e **nunca bloqueia** a marcação seguinte (RN-09). O trecho incompleto continua fora do total de horas até ser tratado (RN-08); o resumo diz quais são em vez de omitir.
+- **RN-13** *(passo de teste, provisório)* Com a chave `app.tratamento.inclusao-pelo-funcionario` ligada, o funcionário **inclui as marcações que esqueceu**, só as próprias, dos últimos 30 dias, **sem aprovação**, com **justificativa obrigatória** (10 a 500 caracteres). É um tratamento (RN-08): a original nunca muda; a inclusão fica em `tratamento_marcacao` (imutável), sempre identificada como "Incluída", com a justificativa à vista, e deixa um evento `INCLUSAO_DE_MARCACAO` na trilha, na mesma transação (sem trilha, não há inclusão). A sequência do dia precisa continuar coerente: a inclusão não cria nem agrava pendência (RN-12) e não repete marcação existente. **Não existe excluir nem alterar.** A chave vem desligada; só o staging a liga, até o jurídico decidir o rigor definitivo (P9).
 - **RN-11** As marcações existentes migram preservadas: recebem NSR na ordem do tempo, hash encadeado calculado na migração e `origem = MIGRADA`; o CPF pode faltar só nelas.
 
 ## Critérios de aceite
@@ -47,6 +48,10 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **CA-12** (RN-10) Dado uma falha de gravação, quando o funcionário marca, então recebe erro e nenhuma confirmação.
 - **CA-14** (RN-12) Dado um dia anterior com entrada sem saída (ou saída sem entrada), quando o funcionário consulta as pendências, então a lista traz o dia, a hora e o tipo; dia completo, o dia de hoje e dias além da janela de 30 dias não aparecem; o RH e o admin consultam as de outra pessoa e funcionário comum e auditor recebem 403.
 - **CA-15** (RN-12) Dado uma pendência de ontem, quando o funcionário marca ponto hoje, então a marcação é aceita; e o resumo do período lista a pendência com o total de horas **igual ao de antes** (o trecho incompleto não conta).
+- **CA-16** (RN-13) Dado uma saída esquecida de ontem, quando o funcionário a inclui com justificativa, então a pendência some, as horas e o banco de horas passam a contar o dia, a marcação aparece identificada como incluída e a original segue intacta.
+- **CA-17** (RN-13) Dado justificativa vazia, curta ou longa demais, horário futuro, fora dos 30 dias, repetido, ou que deixaria a sequência incoerente, quando o funcionário tenta incluir, então recebe 400 e nada é gravado; com a chave desligada, 403.
+- **CA-18** (RN-13) Dado uma inclusão, quando alguém tenta alterá-la ou apagá-la (API, papel da aplicação ou dono do banco), então não há rota (404/405) e o banco recusa.
+- **CA-19** (RN-13) Dado uma inclusão, então há um evento na trilha com o autor; se o registro da trilha falhar, a inclusão inteira é desfeita; o auditor lista as inclusões com a justificativa; a justificativa nunca vai para o log.
 - **CA-13** (RN-11) Dado as marcações antigas, quando a migração roda, então NSR e hash são preenchidos na ordem do tempo, nenhuma é perdida e o rollback restaura o estado anterior.
 
 ## Contrato e dados
@@ -69,6 +74,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | P5 | Quem pode tratar marcações? *Premissa:* ADMIN e RH, por permissão nova `TRATAR_MARCACAO` | Kaique | 2026-11-20: premissa aprovada |
 | P6 | A sequência entrada, intervalo e saída conta como "restrição" do art. 74? Hoje recusa entrada em dobro | Jurídico | |
 | P7 | CPF opcional só nas marcações migradas (RN-11)? *Premissa:* sim | Kaique, jurídico | 2026-11-20: premissa aprovada; jurídico confirma junto com P2 |
+| P9 | Qual o rigor jurídico definitivo da inclusão (aprovação do RH, janela, limite por mês, assinatura do trabalhador, relatório de tratamentos)? *Premissa para o teste:* sem aprovação, 30 dias, só o próprio, justificativa obrigatória | Jurídico, Kaique | 2026-11-23: passo de teste decidido pelo Kaique; endurecer depois |
 | P8 | Exigir CPF no `POST /api/funcionarios` quebra o contrato (a CA-04 manda recusar sem CPF). Obrigatório agora ou opcional até a `/api/v1`? | Kaique | 2026-11-20: **obrigatório agora, como exceção aprovada**. Único cliente é a tela do próprio sistema, atualizada no mesmo PR; sem produção nem `/api/v1` (#17) |
 
 ## Riscos e rollback
@@ -94,6 +100,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T6a | Base da trilha: `evento_arp` imutável (V9), `TrilhaServico.registrar` na mesma transação da operação, guarda estendida; primeiro tipo `CONSULTA_LOCALIZACAO` (#79) | RN-06 (base) | Em revisão | #88 |
 | T6b | Eventos de cadastro, alteração e desativação de funcionário, do empregador e ajuste de relógio, e a consulta da trilha pelo ADMIN | CA-08 | A fazer | |
 | T7a | Detectar e avisar marcação incompleta, sem bloquear e sem mudar o total (#127) | CA-14, CA-15 | Em revisão | |
+| T7b | Incluir marcação esquecida pelo funcionário, com justificativa, sem aprovação, desligada por padrão (V11, ADR-0008) | CA-16 a CA-19 | Em revisão | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
 | T9 | Backup e restauração testados | RN-10 | A fazer | |
@@ -111,6 +118,10 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-12 | `RegistroComNsrEHashTest.falhaNaGravacaoNaoConsomeONsr`; `RegistroPontoNsrEHashTest.falhaNaGravacaoNaoConsomeONsr` |
 | CA-14 | `AnaliseDeMarcacoesTest` (entrada sem saída, saída sem entrada, duas entradas seguidas, retorno de intervalo, hoje fora, vários dias, ordem); `PendenciasDeMarcacaoApiTest` (dia, hora e mensagem, dia completo, hoje, janela de 30 dias, só as próprias, RH/admin 200, funcionário e auditor 403); conferência no Chromium (início, Bater Ponto e relatório, desktop e celular) |
 | CA-15 | `PendenciasDeMarcacaoApiTest.naoBloqueiaAMarcacaoDeHoje`, `resumoSinalizaENaoMudaOTotal` |
+| CA-16 | `InclusaoDeMarcacaoApiTest.incluiAsaidaEsquecida`, `originalIntacta`, `incluiOIntervaloInteiro`, `paineisComInclusoes`; `BancoHorasServicoTest`, `RegistroPontoServicoTest` (as 449 suítes anteriores provam o resultado idêntico sem inclusões) |
+| CA-17 | `InclusaoDeMarcacaoApiTest.justificativaObrigatoria`, `soNoPassado`, `janelaDeTrintaDias`, `sequenciaCoerente`, `semDuplicar`, `pedidoInvalido`, `quemNaoPodeIncluir`; `InclusaoDeMarcacaoDesligadaTest`; `ConfiguracaoPadraoTest` |
+| CA-18 | `InclusaoDeMarcacaoApiTest.semRotaParaAlterarOuApagar`; `ImutabilidadeNoBancoTest.inclusaoImutavel`; `PapelDoBancoGuardaTest.updateNosTratamentos` |
+| CA-19 | `InclusaoDeMarcacaoApiTest.deixaRastro`, `auditorVeAsInclusoes`, `justificativaForaDoLog`; `InclusaoSemTrilhaTest` |
 | CA-13 | `MigracaoMarcacoesLegadasTest.numeraEEncadeia`, `preencheOsCampos`, `tabelaVazia`, `recusaSemEstabelecimento`, `recusaCadeiaJaIniciada`, `migradaConfereComHashMarcacao` (2500 marcações, atravessa os lotes); `HashCongeladoDaMigracaoTest` |
 | CA-03 (banco) | `ContracaoDoRegistroTest` (sem NSR, NSR repetido, hora local incoerente, CPF só na migrada) |
 | RN-03 (telas) | `TelasDeCadastroApiTest` (opções, aviso, lote tudo ou nada, limites, permissões, documento travado); conferência no Chromium com Playwright (estabelecimentos, pendências, lote, edição, aviso ao marcar) |
