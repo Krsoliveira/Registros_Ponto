@@ -15,6 +15,7 @@ import com.app.registro_ponto.repositorio.CompensacaoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
+import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -46,16 +47,19 @@ class BancoHorasServicoTest {
         compensacoes = mock(CompensacaoRepositorio.class);
         // Mesmo relógio do código de teste, que calcula "hoje" com LocalDate.now()
         Clock relogio = Clock.systemDefaultZone();
+        MarcacoesEfetivas efetivas =
+                new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class));
         RegistroPontoServico registroPontoServico =
                 new RegistroPontoServico(
                         funcionarios,
                         registros,
                         mock(EstabelecimentoRepositorio.class),
                         relogio,
-                        mock(EntityManager.class));
+                        mock(EntityManager.class),
+                        efetivas);
         servico =
                 new BancoHorasServico(
-                        funcionarios, registros, compensacoes, registroPontoServico, relogio);
+                        funcionarios, efetivas, compensacoes, registroPontoServico, relogio);
     }
 
     private void funcionarioComCarga(int cargaSemanal) {

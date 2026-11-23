@@ -1,6 +1,7 @@
 package com.app.registro_ponto.controlador;
 
 import com.app.registro_ponto.dto.FuncionarioAuditoriaDTO;
+import com.app.registro_ponto.dto.InclusaoAuditoriaDTO;
 import com.app.registro_ponto.dto.MarcacaoAuditoriaDTO;
 import com.app.registro_ponto.dto.PaginaDTO;
 import com.app.registro_ponto.modelo.Usuario;
@@ -32,6 +33,19 @@ public class AuditoriaControlador {
             @RequestParam(defaultValue = "" + AuditoriaServico.TAMANHO_PADRAO_DA_PAGINA)
                     int tamanho) {
         return ResponseEntity.ok(auditoria.listarFuncionarios(busca, pagina, tamanho));
+    }
+
+    /** As inclusões de marcação esquecida do período, com a justificativa. */
+    @GetMapping("/inclusoes")
+    public ResponseEntity<PaginaDTO<InclusaoAuditoriaDTO>> inclusoes(
+            @RequestParam(required = false) String matricula,
+            @RequestParam(required = false) String inicio,
+            @RequestParam(required = false) String fim,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "" + AuditoriaServico.TAMANHO_PADRAO_DA_PAGINA)
+                    int tamanho) {
+        return ResponseEntity.ok(
+                auditoria.consultarInclusoes(matricula, inicio, fim, pagina, tamanho));
     }
 
     @GetMapping("/marcacoes")

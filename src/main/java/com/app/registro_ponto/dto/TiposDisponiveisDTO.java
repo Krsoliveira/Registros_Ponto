@@ -14,6 +14,28 @@ public class TiposDisponiveisDTO {
     /** O que falta no cadastro, para mostrar antes de o funcionário tentar marcar. */
     private String pendenciaDoCadastro;
 
+    /** A inclusão de marcação esquecida está ligada neste ambiente (chave de configuração). */
+    private boolean inclusaoDeMarcacaoHabilitada;
+
+    /** Quantos dias para trás a inclusão aceita. */
+    private int diasDaJanelaDeInclusao;
+
+    public boolean isInclusaoDeMarcacaoHabilitada() {
+        return inclusaoDeMarcacaoHabilitada;
+    }
+
+    public void setInclusaoDeMarcacaoHabilitada(boolean inclusaoDeMarcacaoHabilitada) {
+        this.inclusaoDeMarcacaoHabilitada = inclusaoDeMarcacaoHabilitada;
+    }
+
+    public int getDiasDaJanelaDeInclusao() {
+        return diasDaJanelaDeInclusao;
+    }
+
+    public void setDiasDaJanelaDeInclusao(int diasDaJanelaDeInclusao) {
+        this.diasDaJanelaDeInclusao = diasDaJanelaDeInclusao;
+    }
+
     public static class TipoDisponivel {
         private String tipo;
         private String label;
