@@ -1,7 +1,9 @@
 package com.app.registro_ponto.servico;
 
+import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
 import com.app.registro_ponto.dominio.HashMarcacao;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
+import com.app.registro_ponto.dto.PendenciaDeMarcacaoDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.dto.ResumoDTO;
 import com.app.registro_ponto.dto.TiposDisponiveisDTO;
@@ -31,6 +33,9 @@ public class RegistroPontoServico {
 
     private static final DateTimeFormatter FMT_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FMT_HORA = DateTimeFormatter.ofPattern("HH:mm");
+
+    /** Quantos dias para trás a tela avisa de marcação incompleta (ver spec, RN-12). */
+    static final int DIAS_DA_JANELA_DE_PENDENCIAS = 30;
 
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final RegistroPontoRepositorio registroPontoRepositorio;
@@ -190,6 +195,51 @@ public class RegistroPontoServico {
         return encontradas.map(r -> paraDTO(r, false));
     }
 
+    // ── MARCAÇÕES INCOMPLETAS ──────────────────────────────────
+
+    /**
+     * Marcações que ficaram sem par nos últimos {@value #DIAS_DA_JANELA_DE_PENDENCIAS} dias, sem
+     * contar hoje. Só avisa: a marcação do dia nunca é bloqueada por causa de pendência anterior.
+     */
+    @Transactional(readOnly = true)
+    public List<PendenciaDeMarcacaoDTO> pendenciasDeMarcacao(String matricula) {
+        Funcionario f = buscarFuncionario(matricula);
+        LocalDate hoje = LocalDate.now(relogio);
+        List<RegistroPonto> registros =
+                registroPontoRepositorio
+                        .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
+                                f.getId(),
+                                hoje.minusDays(DIAS_DA_JANELA_DE_PENDENCIAS).atStartOfDay(),
+                                hoje.atStartOfDay());
+        return pendenciasDe(registros, hoje);
+    }
+
+    private List<PendenciaDeMarcacaoDTO> pendenciasDe(
+            List<RegistroPonto> registros, LocalDate hoje) {
+        List<AnaliseDeMarcacoes.Marca> marcas =
+                registros.stream()
+                        .map(r ->
+                                new AnaliseDeMarcacoes.Marca(
+                                        r.getHoraMarcacao(), r.getTipoMarcacao()))
+                        .toList();
+        return AnaliseDeMarcacoes.pendenciasDosDiasFechados(marcas, hoje).stream()
+                .map(this::paraDTO)
+                .toList();
+    }
+
+    private PendenciaDeMarcacaoDTO paraDTO(AnaliseDeMarcacoes.Pendencia p) {
+        String falta =
+                p.tipo() == AnaliseDeMarcacoes.Tipo.ENTRADA_SEM_SAIDA ? "a saída" : "a entrada";
+        String hora = p.hora().format(FMT_HORA);
+        return new PendenciaDeMarcacaoDTO(
+                p.dia().toString(),
+                p.tipo().name(),
+                hora,
+                p.marcacao().getLabel(),
+                "%s às %s ficou sem %s correspondente."
+                        .formatted(p.marcacao().getLabel(), hora, falta));
+    }
+
     // ── RESUMO ─────────────────────────────────────────────────
 
     public ResumoDTO gerarResumo(
@@ -223,14 +273,18 @@ public class RegistroPontoServico {
                                                 * 100.0)
                                 / 100.0);
 
-        return new ResumoDTO(
-                f.getNome(),
-                f.getTurno(),
-                f.getCargaHorariaSemanal(),
-                totalHoras,
-                horasExtras,
-                saldoBancoHoras,
-                ocultarLocalizacao ? toDTOSemLocalizacao(registros) : toDTO(registros));
+        ResumoDTO resumo =
+                new ResumoDTO(
+                        f.getNome(),
+                        f.getTurno(),
+                        f.getCargaHorariaSemanal(),
+                        totalHoras,
+                        horasExtras,
+                        saldoBancoHoras,
+                        ocultarLocalizacao ? toDTOSemLocalizacao(registros) : toDTO(registros));
+        // O total acima não conta o trecho sem par: o resumo diz quais são, em vez de omitir.
+        resumo.setPendencias(pendenciasDe(registros, LocalDate.now(relogio)));
+        return resumo;
     }
 
     // ── CÁLCULO DE HORAS ───────────────────────────────────────

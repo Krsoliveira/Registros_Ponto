@@ -29,6 +29,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **RN-08** Correção é um **tratamento** separado (incluir ou desconsiderar uma marcação) com autor, data e motivo. A marcação original nunca muda.
 - **RN-09** Não há restrição de horário para marcar, marcação automática nem exigência de autorização prévia de sobrejornada.
 - **RN-10** A confirmação só volta ao trabalhador depois da gravação durável; se a gravação falhar, a resposta é erro, nunca sucesso.
+- **RN-12** Marcação incompleta (entrada sem saída ou saída sem entrada, em dia anterior) é **sinalizada** ao trabalhador, ao RH e no resumo do período, nos últimos 30 dias, e **nunca bloqueia** a marcação seguinte (RN-09). O trecho incompleto continua fora do total de horas até ser tratado (RN-08); o resumo diz quais são em vez de omitir.
 - **RN-11** As marcações existentes migram preservadas: recebem NSR na ordem do tempo, hash encadeado calculado na migração e `origem = MIGRADA`; o CPF pode faltar só nelas.
 
 ## Critérios de aceite
@@ -44,6 +45,8 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **CA-10** (RN-08) Dado uma marcação errada, quando o RH a desconsidera com motivo, então a original continua intacta e o tratamento registra autor, data e motivo.
 - **CA-11** (RN-08) Dado um funcionário comum, quando tenta tratar uma marcação, então recebe 403.
 - **CA-12** (RN-10) Dado uma falha de gravação, quando o funcionário marca, então recebe erro e nenhuma confirmação.
+- **CA-14** (RN-12) Dado um dia anterior com entrada sem saída (ou saída sem entrada), quando o funcionário consulta as pendências, então a lista traz o dia, a hora e o tipo; dia completo, o dia de hoje e dias além da janela de 30 dias não aparecem; o RH e o admin consultam as de outra pessoa e funcionário comum e auditor recebem 403.
+- **CA-15** (RN-12) Dado uma pendência de ontem, quando o funcionário marca ponto hoje, então a marcação é aceita; e o resumo do período lista a pendência com o total de horas **igual ao de antes** (o trecho incompleto não conta).
 - **CA-13** (RN-11) Dado as marcações antigas, quando a migração roda, então NSR e hash são preenchidos na ordem do tempo, nenhuma é perdida e o rollback restaura o estado anterior.
 
 ## Contrato e dados
@@ -90,6 +93,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T5b | Dois papéis de banco (dono e aplicação com só INSERT/SELECT, V7), guarda que recusa subir com papel indevido, 404/405 em vez de 500 para rota inexistente, testes de rota | CA-06 (papel), CA-07 | Em revisão | #84 |
 | T6a | Base da trilha: `evento_arp` imutável (V9), `TrilhaServico.registrar` na mesma transação da operação, guarda estendida; primeiro tipo `CONSULTA_LOCALIZACAO` (#79) | RN-06 (base) | Em revisão | #88 |
 | T6b | Eventos de cadastro, alteração e desativação de funcionário, do empregador e ajuste de relógio, e a consulta da trilha pelo ADMIN | CA-08 | A fazer | |
+| T7a | Detectar e avisar marcação incompleta, sem bloquear e sem mudar o total (#127) | CA-14, CA-15 | Em revisão | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
 | T9 | Backup e restauração testados | RN-10 | A fazer | |
@@ -105,6 +109,8 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-03 | `RegistroComNsrEHashTest.instantesComFuso`, `horaLocalEspelhaOInstante`; `RegistroPontoNsrEHashTest.instantesComFuso`, `gravacaoNuncaAntesDaMarcacao` |
 | CA-05 | `RegistroComNsrEHashTest.cadeiaIntegra`, `marcacaoAlterada`, `cpfAlterado`, `marcacaoRemovida`, `ultimaMarcacaoRemovida`, `hashTrocado`; `HashMarcacaoTest` (vetores calculados em Python) |
 | CA-12 | `RegistroComNsrEHashTest.falhaNaGravacaoNaoConsomeONsr`; `RegistroPontoNsrEHashTest.falhaNaGravacaoNaoConsomeONsr` |
+| CA-14 | `AnaliseDeMarcacoesTest` (entrada sem saída, saída sem entrada, duas entradas seguidas, retorno de intervalo, hoje fora, vários dias, ordem); `PendenciasDeMarcacaoApiTest` (dia, hora e mensagem, dia completo, hoje, janela de 30 dias, só as próprias, RH/admin 200, funcionário e auditor 403); conferência no Chromium (início, Bater Ponto e relatório, desktop e celular) |
+| CA-15 | `PendenciasDeMarcacaoApiTest.naoBloqueiaAMarcacaoDeHoje`, `resumoSinalizaENaoMudaOTotal` |
 | CA-13 | `MigracaoMarcacoesLegadasTest.numeraEEncadeia`, `preencheOsCampos`, `tabelaVazia`, `recusaSemEstabelecimento`, `recusaCadeiaJaIniciada`, `migradaConfereComHashMarcacao` (2500 marcações, atravessa os lotes); `HashCongeladoDaMigracaoTest` |
 | CA-03 (banco) | `ContracaoDoRegistroTest` (sem NSR, NSR repetido, hora local incoerente, CPF só na migrada) |
 | RN-03 (telas) | `TelasDeCadastroApiTest` (opções, aviso, lote tudo ou nada, limites, permissões, documento travado); conferência no Chromium com Playwright (estabelecimentos, pendências, lote, edição, aviso ao marcar) |

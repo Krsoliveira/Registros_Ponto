@@ -317,6 +317,12 @@
           <div class="status-dot" id="statusDot"></div>
           <span id="statusText">Verificando...</span>
         </div>
+        <div
+          id="avisoPendenciasHome"
+          class="aviso-pendencias"
+          role="status"
+          style="display: none"
+        ></div>
         <div class="cards-row">
           <div class="stat-card">
             <div class="stat-icon purple"><i class="bi bi-clock-fill"></i></div>
@@ -415,6 +421,13 @@
             id="avisoCadastro"
             class="ponto-msg error"
             role="alert"
+            style="display: none"
+          ></div>
+
+          <div
+            id="avisoPendenciasPonto"
+            class="aviso-pendencias"
+            role="status"
             style="display: none"
           ></div>
 
@@ -1035,6 +1048,12 @@
             </form>
 
             <div id="relatorioResult" style="display: none; margin-top: 20px">
+              <div
+                id="avisoPendenciasRelatorio"
+                class="aviso-pendencias"
+                role="status"
+                style="display: none"
+              ></div>
               <div class="relatorio-header">
                 <div>
                   <h3 id="r-nome">--</h3>

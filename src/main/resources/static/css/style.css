@@ -728,6 +728,28 @@ select option {
 .btn-ponto:active {
   transform: translateY(0);
 }
+/* Marcação incompleta (#127): aviso, não erro; nunca bloqueia a marcação. */
+.aviso-pendencias {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--warning);
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: rgba(251, 146, 60, 0.1);
+  font-size: 0.9rem;
+  text-align: left;
+}
+.aviso-pendencias strong {
+  display: block;
+  margin-bottom: 4px;
+}
+.aviso-pendencias ul {
+  margin: 6px 0 6px 18px;
+}
+.aviso-pendencias small {
+  color: var(--text-muted);
+}
+
 .ponto-msg {
   margin-top: 20px;
   font-size: 0.9rem;
