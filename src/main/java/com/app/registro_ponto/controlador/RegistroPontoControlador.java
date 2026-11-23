@@ -1,6 +1,7 @@
 package com.app.registro_ponto.controlador;
 
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
+import com.app.registro_ponto.dto.PendenciaDeMarcacaoDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.dto.ResumoDTO;
 import com.app.registro_ponto.dto.TiposDisponiveisDTO;
@@ -13,6 +14,7 @@ import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,6 +43,22 @@ public class RegistroPontoControlador {
             @AuthenticationPrincipal Usuario usuario) {
         return ResponseEntity.ok(
                 registroPontoServico.getTiposDisponiveis(resolverMatricula(usuario)));
+    }
+
+    /** As marcações incompletas do próprio usuário (só avisa; nunca bloqueia a marcação). */
+    @GetMapping("/pendencias")
+    public ResponseEntity<List<PendenciaDeMarcacaoDTO>> minhasPendencias(
+            @AuthenticationPrincipal Usuario usuario) {
+        return ResponseEntity.ok(
+                registroPontoServico.pendenciasDeMarcacao(resolverMatricula(usuario)));
+    }
+
+    /** O RH (e o administrador) vê as pendências de qualquer funcionário. */
+    @GetMapping("/pendencias/{matricula}")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<List<PendenciaDeMarcacaoDTO>> pendenciasDe(
+            @PathVariable String matricula) {
+        return ResponseEntity.ok(registroPontoServico.pendenciasDeMarcacao(matricula.trim()));
     }
 
     @PostMapping("/bater")

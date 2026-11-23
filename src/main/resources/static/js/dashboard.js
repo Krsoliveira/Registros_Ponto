@@ -542,8 +542,56 @@ async function loadFuncionarioHome() {
     );
     renderChartFunc(d.horasPorDia);
     renderHistorico(d.historicoRecente);
+    carregarPendenciasDeMarcacao('avisoPendenciasHome');
   } catch (e) {
     console.error(e);
+  }
+}
+
+// ── MARCAÇÃO INCOMPLETA (#127) ───────────────────────────────
+// Só avisa: a marcação do dia nunca é bloqueada. O texto entra por textContent (nada de HTML).
+function dataBr(iso) {
+  const [ano, mes, dia] = String(iso).split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+function mostrarPendenciasDeMarcacao(idDoAviso, pendencias, nota) {
+  const aviso = document.getElementById(idDoAviso);
+  if (!aviso) return;
+  aviso.replaceChildren();
+  if (!pendencias || !pendencias.length) {
+    aviso.style.display = 'none';
+    return;
+  }
+  const titulo = document.createElement('strong');
+  titulo.textContent =
+    pendencias.length === 1
+      ? 'Há uma marcação incompleta'
+      : `Há ${pendencias.length} marcações incompletas`;
+  const lista = document.createElement('ul');
+  pendencias.forEach((p) => {
+    const item = document.createElement('li');
+    item.textContent = `${dataBr(p.dia)}: ${p.mensagem}`;
+    lista.appendChild(item);
+  });
+  const explicacao = document.createElement('small');
+  explicacao.textContent = nota;
+  aviso.append(titulo, lista, explicacao);
+  aviso.style.display = 'block';
+}
+
+async function carregarPendenciasDeMarcacao(idDoAviso) {
+  try {
+    const res = await API.get('/ponto/pendencias');
+    if (!res.ok) return mostrarPendenciasDeMarcacao(idDoAviso, [], '');
+    mostrarPendenciasDeMarcacao(
+      idDoAviso,
+      await res.json(),
+      'Esses trechos não entram no cálculo de horas enquanto estiverem incompletos. ' +
+        'Você pode continuar marcando o ponto normalmente.'
+    );
+  } catch (e) {
+    mostrarPendenciasDeMarcacao(idDoAviso, [], '');
   }
 }
 
@@ -664,6 +712,7 @@ async function carregarTiposPonto() {
       'statusDotPonto',
       'statusTextPonto'
     );
+    carregarPendenciasDeMarcacao('avisoPendenciasPonto');
     if (mostrarAvisoDeCadastro(d)) return;
     renderTiposBtns(d);
   } catch (e) {
@@ -1702,6 +1751,11 @@ async function buscarRelatorio() {
       )
       .join('');
 
+    mostrarPendenciasDeMarcacao(
+      'avisoPendenciasRelatorio',
+      data.pendencias,
+      'O total de horas deste período não conta esses trechos incompletos.'
+    );
     document.getElementById('relatorioResult').style.display = 'block';
   } catch (e) {
     console.error(e);

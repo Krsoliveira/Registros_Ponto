@@ -11,11 +11,19 @@ public class ResumoDTO {
     private double saldoBancoHoras;
     private List<RegistroPontoDTO> registros;
 
+    /** Marcações do período que ficaram sem par; o total de horas não as conta. */
+    private List<PendenciaDeMarcacaoDTO> pendencias = List.of();
+
     public ResumoDTO() {}
 
-    public ResumoDTO(String nomeFuncionario, String turno, int cargaHorariaSemanal,
-                     double totalHoras, double horasExtras, double saldoBancoHoras,
-                     List<RegistroPontoDTO> registros) {
+    public ResumoDTO(
+            String nomeFuncionario,
+            String turno,
+            int cargaHorariaSemanal,
+            double totalHoras,
+            double horasExtras,
+            double saldoBancoHoras,
+            List<RegistroPontoDTO> registros) {
         this.nomeFuncionario = nomeFuncionario;
         this.turno = turno;
         this.cargaHorariaSemanal = cargaHorariaSemanal;
@@ -25,24 +33,67 @@ public class ResumoDTO {
         this.registros = registros;
     }
 
-    public String getNomeFuncionario() { return nomeFuncionario; }
-    public void setNomeFuncionario(String v) { this.nomeFuncionario = v; }
+    public String getNomeFuncionario() {
+        return nomeFuncionario;
+    }
 
-    public String getTurno() { return turno; }
-    public void setTurno(String v) { this.turno = v; }
+    public void setNomeFuncionario(String v) {
+        this.nomeFuncionario = v;
+    }
 
-    public int getCargaHorariaSemanal() { return cargaHorariaSemanal; }
-    public void setCargaHorariaSemanal(int v) { this.cargaHorariaSemanal = v; }
+    public String getTurno() {
+        return turno;
+    }
 
-    public double getTotalHoras() { return totalHoras; }
-    public void setTotalHoras(double v) { this.totalHoras = v; }
+    public void setTurno(String v) {
+        this.turno = v;
+    }
 
-    public double getHorasExtras() { return horasExtras; }
-    public void setHorasExtras(double v) { this.horasExtras = v; }
+    public int getCargaHorariaSemanal() {
+        return cargaHorariaSemanal;
+    }
 
-    public double getSaldoBancoHoras() { return saldoBancoHoras; }
-    public void setSaldoBancoHoras(double v) { this.saldoBancoHoras = v; }
+    public void setCargaHorariaSemanal(int v) {
+        this.cargaHorariaSemanal = v;
+    }
 
-    public List<RegistroPontoDTO> getRegistros() { return registros; }
-    public void setRegistros(List<RegistroPontoDTO> v) { this.registros = v; }
+    public double getTotalHoras() {
+        return totalHoras;
+    }
+
+    public void setTotalHoras(double v) {
+        this.totalHoras = v;
+    }
+
+    public double getHorasExtras() {
+        return horasExtras;
+    }
+
+    public void setHorasExtras(double v) {
+        this.horasExtras = v;
+    }
+
+    public double getSaldoBancoHoras() {
+        return saldoBancoHoras;
+    }
+
+    public void setSaldoBancoHoras(double v) {
+        this.saldoBancoHoras = v;
+    }
+
+    public List<RegistroPontoDTO> getRegistros() {
+        return registros;
+    }
+
+    public void setRegistros(List<RegistroPontoDTO> v) {
+        this.registros = v;
+    }
+
+    public List<PendenciaDeMarcacaoDTO> getPendencias() {
+        return pendencias;
+    }
+
+    public void setPendencias(List<PendenciaDeMarcacaoDTO> v) {
+        this.pendencias = v;
+    }
 }
