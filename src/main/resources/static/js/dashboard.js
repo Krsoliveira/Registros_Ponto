@@ -595,6 +595,195 @@ async function carregarPendenciasDeMarcacao(idDoAviso) {
   }
 }
 
+// ── INCLUSÃO DE MARCAÇÃO ESQUECIDA (passo de teste) ───────────
+// Só aparece com a chave ligada no servidor. Quem decide e valida é o servidor; aqui só se ajuda a preencher.
+const TIPOS_DE_INCLUSAO = [
+  ['ENTRADA', 'Entrada'],
+  ['SAIDA_INTERVALO', 'Saída Intervalo'],
+  ['RETORNO_INTERVALO', 'Retorno Intervalo'],
+  ['SAIDA_INTERMEDIARIA', 'Saída Intermediária'],
+  ['RETORNO_INTERMEDIARIO', 'Retorno Intermediário'],
+  ['SAIDA_FINAL', 'Saída Final'],
+];
+const MAXIMO_DE_LINHAS_DE_INCLUSAO = 6;
+const MINIMO_DA_JUSTIFICATIVA = 10;
+
+function dataLocalIso(data) {
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+  return `${data.getFullYear()}-${mes}-${dia}`;
+}
+
+function prepararInclusaoDeMarcacao(habilitada, diasDaJanela) {
+  const bloco = document.getElementById('inclusaoBloco');
+  if (!bloco) return;
+  bloco.style.display = habilitada ? 'block' : 'none';
+  if (!habilitada) return;
+  const dias = diasDaJanela || 30;
+  document.getElementById('inclusaoDias').textContent = dias;
+  const hoje = new Date();
+  const maisAntigo = new Date();
+  maisAntigo.setDate(hoje.getDate() - dias);
+  const campoData = document.getElementById('inclusaoData');
+  campoData.max = dataLocalIso(hoje);
+  campoData.min = dataLocalIso(maisAntigo);
+  carregarMinhasInclusoes();
+}
+
+function alternarFormularioDeInclusao() {
+  const form = document.getElementById('inclusaoForm');
+  const abrir = form.style.display === 'none';
+  form.style.display = abrir ? 'block' : 'none';
+  document.getElementById('btnAbrirInclusao').style.display = abrir
+    ? 'none'
+    : 'inline-flex';
+  if (abrir) {
+    document.getElementById('inclusaoLinhas').replaceChildren();
+    adicionarLinhaDeInclusao();
+    document.getElementById('inclusaoMsg').textContent = '';
+    document.getElementById('inclusaoMsg').className = 'ponto-msg';
+  }
+}
+
+function adicionarLinhaDeInclusao() {
+  const linhas = document.getElementById('inclusaoLinhas');
+  if (linhas.children.length >= MAXIMO_DE_LINHAS_DE_INCLUSAO) return;
+  const linha = document.createElement('div');
+  linha.className = 'inclusao-linha';
+  const tipo = document.createElement('select');
+  tipo.className = 'inclusao-tipo';
+  tipo.setAttribute('aria-label', 'Tipo da marcação');
+  TIPOS_DE_INCLUSAO.forEach(([valor, rotulo]) => {
+    const opcao = document.createElement('option');
+    opcao.value = valor;
+    opcao.textContent = rotulo;
+    tipo.appendChild(opcao);
+  });
+  const hora = document.createElement('input');
+  hora.type = 'time';
+  hora.className = 'inclusao-hora';
+  hora.required = true;
+  hora.setAttribute('aria-label', 'Horário da marcação');
+  const remover = document.createElement('button');
+  remover.type = 'button';
+  remover.className = 'btn-cancelar inclusao-remover';
+  remover.setAttribute('aria-label', 'Tirar esta marcação');
+  remover.innerHTML = '<i class="bi bi-x-lg"></i>';
+  remover.onclick = () => {
+    if (linhas.children.length > 1) linha.remove();
+    atualizarBotaoDeMaisMarcacao();
+  };
+  linha.append(tipo, hora, remover);
+  linhas.appendChild(linha);
+  atualizarBotaoDeMaisMarcacao();
+}
+
+function atualizarBotaoDeMaisMarcacao() {
+  document.getElementById('btnMaisUmaMarcacao').disabled =
+    document.getElementById('inclusaoLinhas').children.length >=
+    MAXIMO_DE_LINHAS_DE_INCLUSAO;
+}
+
+function atualizarContadorDaInclusao() {
+  const tamanho = document
+    .getElementById('inclusaoJustificativa')
+    .value.trim().length;
+  document.getElementById('inclusaoContador').textContent = `${tamanho}/500`;
+}
+
+function mostrarMensagemDeInclusao(texto, sucesso) {
+  const msg = document.getElementById('inclusaoMsg');
+  msg.textContent = texto;
+  msg.className = 'ponto-msg ' + (sucesso ? 'success' : 'error');
+}
+
+async function mensagemDeErro(res) {
+  const texto = await res.text();
+  try {
+    const corpo = JSON.parse(texto);
+    return corpo.detail || corpo.message || corpo.mensagem || texto;
+  } catch (e) {
+    return texto || 'Não foi possível incluir a marcação.';
+  }
+}
+
+async function enviarInclusao(evento) {
+  evento.preventDefault();
+  const dia = document.getElementById('inclusaoData').value;
+  const justificativa = document
+    .getElementById('inclusaoJustificativa')
+    .value.trim();
+  if (justificativa.length < MINIMO_DA_JUSTIFICATIVA) {
+    mostrarMensagemDeInclusao(
+      `A justificativa precisa ter ao menos ${MINIMO_DA_JUSTIFICATIVA} caracteres.`,
+      false
+    );
+    return false;
+  }
+  const marcacoes = [...document.querySelectorAll('.inclusao-linha')].map(
+    (linha) => ({
+      tipoMarcacao: linha.querySelector('.inclusao-tipo').value,
+      dataHora: `${dia}T${linha.querySelector('.inclusao-hora').value}`,
+    })
+  );
+  const botao = document.getElementById('btnEnviarInclusao');
+  botao.disabled = true;
+  try {
+    const res = await API.post('/ponto/inclusoes', { marcacoes, justificativa });
+    if (!res.ok) {
+      mostrarMensagemDeInclusao(await mensagemDeErro(res), false);
+      return false;
+    }
+    document.getElementById('inclusaoJustificativa').value = '';
+    atualizarContadorDaInclusao();
+    alternarFormularioDeInclusao();
+    mostrarMensagemDeInclusao(
+      'Marcação incluída. Ela aparece identificada como "Incluída" e fica na trilha de auditoria.',
+      true
+    );
+    carregarMinhasInclusoes();
+    carregarPendenciasDeMarcacao('avisoPendenciasPonto');
+  } catch (e) {
+    mostrarMensagemDeInclusao('Erro de conexão.', false);
+  } finally {
+    botao.disabled = false;
+  }
+  return false;
+}
+
+async function carregarMinhasInclusoes() {
+  const area = document.getElementById('minhasInclusoes');
+  try {
+    const res = await API.get('/ponto/inclusoes?tamanho=10');
+    if (!res.ok) return;
+    const lista = await res.json();
+    area.style.display = lista.length ? 'block' : 'none';
+    const tbody = document.querySelector('#tableInclusoes tbody');
+    tbody.replaceChildren(
+      ...lista.map((r) => {
+        const linha = document.createElement('tr');
+        [`${r.data} ${r.hora}`, r.tipoLabel, r.justificativa || ''].forEach(
+          (texto) => {
+            const celula = document.createElement('td');
+            celula.textContent = texto;
+            linha.appendChild(celula);
+          }
+        );
+        return linha;
+      })
+    );
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Selo para o que não veio do REP: a origem nunca se esconde.
+function seloDeInclusao(r) {
+  return r.incluida
+    ? ` <span class="badge badge-warn" title="Marcação incluída pelo funcionário, com justificativa">Incluída</span><br><small>${escapeHtml(r.justificativa)}</small>`
+    : '';
+}
+
 function setStatusBanner(dentro, bannerId, dotId, textId) {
   const dot = document.getElementById(dotId),
     text = document.getElementById(textId);
@@ -660,7 +849,7 @@ function renderHistorico(lista) {
       (r) => `
         <tr>
             <td><strong>${escapeHtml(r.data)}</strong> ${escapeHtml(r.hora)}</td>
-            <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
+            <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
             <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
@@ -713,6 +902,10 @@ async function carregarTiposPonto() {
       'statusTextPonto'
     );
     carregarPendenciasDeMarcacao('avisoPendenciasPonto');
+    prepararInclusaoDeMarcacao(
+      d.inclusaoDeMarcacaoHabilitada,
+      d.diasDaJanelaDeInclusao
+    );
     if (mostrarAvisoDeCadastro(d)) return;
     renderTiposBtns(d);
   } catch (e) {
@@ -1745,7 +1938,7 @@ async function buscarRelatorio() {
             <tr>
                 <td>${relatorioEscapeHtml(r.data)}</td>
                 <td>${relatorioEscapeHtml(r.hora)}</td>
-                <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span></td>
+                <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
                 <td style="color:var(--text-muted)">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
             </tr>`
       )

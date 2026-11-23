@@ -479,6 +479,93 @@
           </div>
 
           <div id="pontoMsg" class="ponto-msg"></div>
+
+          <!-- Inclusão de marcação esquecida (passo de teste; só aparece com a chave ligada) -->
+          <div id="inclusaoBloco" class="inclusao-bloco" style="display: none">
+            <button
+              type="button"
+              class="btn-cancelar"
+              id="btnAbrirInclusao"
+              onclick="alternarFormularioDeInclusao()"
+            >
+              <i class="bi bi-clock-history"></i> Incluir marcação esquecida
+            </button>
+
+            <form
+              id="inclusaoForm"
+              class="inclusao-form"
+              style="display: none"
+              onsubmit="return enviarInclusao(event)"
+            >
+              <p class="inclusao-explica">
+                Inclua só o que você realmente esqueceu de marcar nos últimos
+                <span id="inclusaoDias">30</span> dias. A justificativa é
+                obrigatória, a inclusão fica identificada e registrada na
+                trilha de auditoria, e não pode ser alterada nem apagada
+                depois.
+              </p>
+              <div class="field-group">
+                <label for="inclusaoData">Dia</label>
+                <input type="date" id="inclusaoData" required />
+              </div>
+              <div id="inclusaoLinhas"></div>
+              <button
+                type="button"
+                class="btn-cancelar"
+                id="btnMaisUmaMarcacao"
+                onclick="adicionarLinhaDeInclusao()"
+              >
+                <i class="bi bi-plus-circle"></i> Mais uma marcação
+              </button>
+              <div class="field-group mt-16">
+                <label for="inclusaoJustificativa"
+                  >Justificativa
+                  <small>(obrigatória, 10 a 500 caracteres)</small></label
+                >
+                <textarea
+                  id="inclusaoJustificativa"
+                  rows="3"
+                  maxlength="500"
+                  required
+                  oninput="atualizarContadorDaInclusao()"
+                ></textarea>
+                <small id="inclusaoContador" class="inclusao-contador"
+                  >0/500</small
+                >
+              </div>
+              <div class="ponto-actions">
+                <button
+                  type="submit"
+                  class="btn-confirmar"
+                  id="btnEnviarInclusao"
+                >
+                  <i class="bi bi-check-circle"></i> Incluir marcação
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  onclick="alternarFormularioDeInclusao()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+            <div id="inclusaoMsg" class="ponto-msg" role="status"></div>
+
+            <div id="minhasInclusoes" style="display: none">
+              <p class="tipos-title">Minhas inclusões</p>
+              <table class="data-table" id="tableInclusoes">
+                <thead>
+                  <tr>
+                    <th>Dia e hora</th>
+                    <th>Tipo</th>
+                    <th>Justificativa</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
 
