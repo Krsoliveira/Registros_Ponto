@@ -10,4 +10,5 @@ Decisão difícil de reverter vira ADR: contexto, alternativas, decisão, conseq
 | [0004](0004-qualidade-ci-e-cadeia-de-suprimentos.md) | Qualidade, CI e cadeia de suprimentos | Aceita |
 | [0005](0005-fluxo-de-trabalho-com-issues.md) | Fluxo de trabalho com issues e PRs pequenos | Aceita |
 | [0006](0006-seguranca-de-acesso-segredos-perfis-e-autorizacao.md) | Segurança de acesso: segredos, perfis e autorização | Aceita |
+| [0008](0008-inclusao-de-marcacao-esquecida-pelo-funcionario.md) | Inclusão de marcação esquecida pelo funcionário, sem aprovação, como passo de teste | Provisória |
 | 0007 | Assinatura digital e custódia do certificado (reservado; depende da P1 da spec de arquivos fiscais) | A criar |

@@ -53,7 +53,7 @@ rodam como `registro_ponto_app`.
 ## Tabelas imutáveis novas (T6, T7)
 
 Cada tabela nova de só inserção precisa, na própria migração: o gatilho `bloquear_alteracao()` e um
-`REVOKE UPDATE, DELETE, TRUNCATE ... FROM registro_ponto_app`. A guarda confere `registros_ponto` e `evento_arp`; ao criar
+`REVOKE UPDATE, DELETE, TRUNCATE ... FROM registro_ponto_app`. A guarda confere `registros_ponto`, `evento_arp` e `tratamento_marcacao`; ao criar
 outra tabela imutável, acrescente-a a `PapelDoBancoGuarda.TABELAS_IMUTAVEIS` e ao teste.
 
 ## O dono ainda pode desligar o gatilho

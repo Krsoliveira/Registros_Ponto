@@ -61,6 +61,7 @@ produção para o staging.
 | `DB_OWNER_USER` | `${{Postgres.PGUSER}}` | Só o Flyway |
 | `DB_OWNER_PASSWORD` | `${{Postgres.PGPASSWORD}}` | |
 | `CORS_ORIGENS` | vazio (padrão) **ou** o domínio público do ambiente | Vazio = sem CORS (o front é servido pela própria aplicação). Se definida, **precisa incluir o domínio público**, senão o POST do front leva 403 |
+| `TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO` | vazio (desligada) | **Só no staging**: `true` deixa o funcionário incluir marcação esquecida, com justificativa e sem aprovação (ADR-0008, passo de teste). Em produção fica sem definir até o jurídico decidir (P9) |
 
 **Não definir:** `SPRING_PROFILES_ACTIVE` (o `dev` ligaria segredos efêmeros e Docker Compose),
 `APP_BANCO_EXIGIR_PAPEL_RESTRITO=false` (a aplicação deve **recusar subir** se o papel do banco puder alterar marcações).
