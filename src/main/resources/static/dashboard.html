@@ -94,15 +94,29 @@
           <div class="user-name" id="userName">--</div>
           <div class="user-role" id="userRole">--</div>
         </div>
-        <button class="btn-logout" onclick="logout()" title="Sair">
-          <i class="bi bi-box-arrow-right"></i>
+        <button
+          type="button"
+          class="btn-logout"
+          onclick="logout()"
+          aria-label="Sair da conta"
+        >
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i
+          ><span>Sair</span>
         </button>
       </div>
     </aside>
 
     <!-- TOGGLE SIDEBAR (mobile) -->
-    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
-      <i class="bi bi-list"></i>
+    <button
+      type="button"
+      class="sidebar-toggle"
+      id="sidebarToggle"
+      onclick="toggleSidebar()"
+      aria-label="Abrir menu"
+      aria-controls="sidebar"
+      aria-expanded="false"
+    >
+      <i class="bi bi-list" aria-hidden="true"></i>
     </button>
 
     <!-- MAIN -->

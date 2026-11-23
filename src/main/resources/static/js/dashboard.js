@@ -328,10 +328,21 @@ function logout() {
   window.location.href = '/index.html';
 }
 
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebarOverlay').classList.toggle('active');
+function toggleSidebar(abrir) {
+  const gaveta = document.getElementById('sidebar');
+  const aberta = typeof abrir === 'boolean' ? abrir : !gaveta.classList.contains('open');
+  gaveta.classList.toggle('open', aberta);
+  document.getElementById('sidebarOverlay').classList.toggle('active', aberta);
+  const botao = document.getElementById('sidebarToggle');
+  botao.setAttribute('aria-expanded', String(aberta));
+  botao.setAttribute('aria-label', aberta ? 'Fechar menu' : 'Abrir menu');
+  botao.querySelector('i').className = aberta ? 'bi bi-x-lg' : 'bi bi-list';
 }
+
+// No celular a gaveta cobre a tela: fecha com Esc e ao escolher uma tela (ver showView).
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') toggleSidebar(false);
+});
 
 // ── VIEW ROUTING ─────────────────────────────────────────────
 function showView(viewName, linkEl) {
@@ -395,7 +406,8 @@ function showView(viewName, linkEl) {
     }
   }
 
-  if (window.innerWidth <= 768) toggleSidebar();
+  // Escolher uma tela fecha a gaveta do celular (fechar explicitamente: toggle sem argumento reabriria).
+  if (window.innerWidth <= 768) toggleSidebar(false);
 }
 
 // ── ADMIN HOME ───────────────────────────────────────────────
