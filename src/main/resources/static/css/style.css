@@ -1211,8 +1211,18 @@ select option {
   .sidebar-toggle {
     display: flex;
   }
+  /* Título e data dividem a linha e, sem espaço, a data desce: nenhuma largura estoura a página (#99). */
   .top-bar {
     padding: 14px 16px 14px 60px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .top-bar > div:first-child {
+    min-width: 0;
+  }
+  .date-badge {
+    white-space: normal;
+    max-width: 100%;
   }
   .view {
     padding: 16px;
@@ -1238,6 +1248,12 @@ select option {
 @media (max-width: 480px) {
   .cards-row {
     grid-template-columns: 1fr;
+  }
+  .relatorio-cards {
+    flex-wrap: wrap;
+  }
+  .relatorio-cards .mini-card {
+    flex: 1 1 7rem;
   }
 }
 
