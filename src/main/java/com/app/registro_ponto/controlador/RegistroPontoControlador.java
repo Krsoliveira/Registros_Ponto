@@ -3,6 +3,7 @@ package com.app.registro_ponto.controlador;
 import com.app.registro_ponto.dominio.JanelaDeTratamento;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
 import com.app.registro_ponto.dto.PendenciaDeMarcacaoDTO;
+import com.app.registro_ponto.dto.PendenciasDaPessoaDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.dto.ResumoDTO;
 import com.app.registro_ponto.dto.TiposDisponiveisDTO;
@@ -10,6 +11,7 @@ import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.servico.BancoHorasServico;
 import com.app.registro_ponto.servico.InclusaoDeMarcacaoServico;
 import com.app.registro_ponto.servico.PaginacaoDaApi;
+import com.app.registro_ponto.servico.PendenciasDaEquipeServico;
 import com.app.registro_ponto.servico.RegistroPontoServico;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
@@ -30,16 +32,19 @@ public class RegistroPontoControlador {
     private final RegistroPontoServico registroPontoServico;
     private final BancoHorasServico bancoHorasServico;
     private final InclusaoDeMarcacaoServico inclusoes;
+    private final PendenciasDaEquipeServico pendenciasDaEquipe;
     private final Clock relogio;
 
     public RegistroPontoControlador(
             RegistroPontoServico registroPontoServico,
             BancoHorasServico bancoHorasServico,
             InclusaoDeMarcacaoServico inclusoes,
+            PendenciasDaEquipeServico pendenciasDaEquipe,
             Clock relogio) {
         this.registroPontoServico = registroPontoServico;
         this.bancoHorasServico = bancoHorasServico;
         this.inclusoes = inclusoes;
+        this.pendenciasDaEquipe = pendenciasDaEquipe;
         this.relogio = relogio;
     }
 
@@ -67,6 +72,16 @@ public class RegistroPontoControlador {
     public ResponseEntity<List<PendenciaDeMarcacaoDTO>> pendenciasDe(
             @PathVariable String matricula) {
         return ResponseEntity.ok(registroPontoServico.pendenciasDeMarcacao(matricula.trim()));
+    }
+
+    /** O RH (e o administrador) vê quem da equipe tem marcação incompleta, só quem tem. */
+    @GetMapping("/pendencias-da-equipe")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<List<PendenciasDaPessoaDTO>> pendenciasDaEquipe(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "" + PaginacaoDaApi.TAMANHO_MAXIMO) int tamanho) {
+        return PaginacaoDaApi.resposta(
+                pendenciasDaEquipe.listar(PaginacaoDaApi.pedido(pagina, tamanho)));
     }
 
     @PostMapping("/bater")

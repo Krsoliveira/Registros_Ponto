@@ -221,8 +221,7 @@ public class RegistroPontoServico {
         return pendenciasDe(marcacoes, hoje);
     }
 
-    private List<PendenciaDeMarcacaoDTO> pendenciasDe(
-            List<? extends Marcacao> marcacoes, LocalDate hoje) {
+    List<PendenciaDeMarcacaoDTO> pendenciasDe(List<? extends Marcacao> marcacoes, LocalDate hoje) {
         List<AnaliseDeMarcacoes.Marca> marcas =
                 marcacoes.stream()
                         .map(m ->

@@ -54,6 +54,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **CA-18** (RN-13) Dado uma inclusão, quando alguém tenta alterá-la ou apagá-la (API, papel da aplicação ou dono do banco), então não há rota (404/405) e o banco recusa.
 - **CA-19** (RN-13) Dado uma inclusão, então há um evento na trilha com o autor; se o registro da trilha falhar, a inclusão inteira é desfeita; o auditor lista as inclusões com a justificativa; a justificativa nunca vai para o log.
 - **CA-20** (RN-14) Dado uma marcação depois das 23:30 (hora local), quando o funcionário a consulta, então ela vem com `aposLimiteDoDia = true` e o selo "Após 23:30"; até as 23:30 em ponto, `false`; a marcação é aceita e o total de horas é o mesmo.
+- **CA-21** (RN-12) Dado funcionários com marcação incompleta, quando o RH ou o admin abre "Marcações incompletas", então vê só quem tem pendência (ativo, em ordem de nome, paginado, com o total no cabeçalho) e o que falta; quem resolve com uma inclusão sai da lista; funcionário e auditor recebem 403. O funcionário também vê o aviso no banco de horas.
 - **CA-13** (RN-11) Dado as marcações antigas, quando a migração roda, então NSR e hash são preenchidos na ordem do tempo, nenhuma é perdida e o rollback restaura o estado anterior.
 
 ## Contrato e dados
@@ -102,6 +103,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T6a | Base da trilha: `evento_arp` imutável (V9), `TrilhaServico.registrar` na mesma transação da operação, guarda estendida; primeiro tipo `CONSULTA_LOCALIZACAO` (#79) | RN-06 (base) | Em revisão | #88 |
 | T6b | Eventos de cadastro, alteração e desativação de funcionário, do empregador e ajuste de relógio, e a consulta da trilha pelo ADMIN | CA-08 | A fazer | |
 | T7a | Detectar e avisar marcação incompleta, sem bloquear e sem mudar o total (#127) | CA-14, CA-15 | Em revisão | |
+| T7d | Tela do RH com as marcações incompletas da equipe e aviso no banco de horas (#127) | CA-21 | Em revisão | |
 | T7b | Incluir marcação esquecida pelo funcionário, com justificativa, sem aprovação, desligada por padrão (V11, ADR-0008) | CA-16 a CA-19 | Em revisão | |
 | T7c | Limite das 23:30: aceitar e sinalizar a marcação depois dele (#128) | CA-20 | Em revisão | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
@@ -126,6 +128,7 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-18 | `InclusaoDeMarcacaoApiTest.semRotaParaAlterarOuApagar`; `ImutabilidadeNoBancoTest.inclusaoImutavel`; `PapelDoBancoGuardaTest.updateNosTratamentos` |
 | CA-19 | `InclusaoDeMarcacaoApiTest.deixaRastro`, `auditorVeAsInclusoes`, `justificativaForaDoLog`; `InclusaoSemTrilhaTest` |
 | CA-20 | `LimiteDoDiaTest` (23:30 em ponto, 23:30:01, fim do dia, madrugada); `PendenciasDeMarcacaoApiTest.sinalizaDepoisDasVinteETresETrinta` |
+| CA-21 | `PendenciasDaEquipeApiTest` (só quem tem pendência, perfis, inclusão tira da lista, desativado, paginação); conferência no Chromium (RH e admin, 1280 e 390 px, aviso no banco de horas) |
 | CA-13 | `MigracaoMarcacoesLegadasTest.numeraEEncadeia`, `preencheOsCampos`, `tabelaVazia`, `recusaSemEstabelecimento`, `recusaCadeiaJaIniciada`, `migradaConfereComHashMarcacao` (2500 marcações, atravessa os lotes); `HashCongeladoDaMigracaoTest` |
 | CA-03 (banco) | `ContracaoDoRegistroTest` (sem NSR, NSR repetido, hora local incoerente, CPF só na migrada) |
 | RN-03 (telas) | `TelasDeCadastroApiTest` (opções, aviso, lote tudo ou nada, limites, permissões, documento travado); conferência no Chromium com Playwright (estabelecimentos, pendências, lote, edição, aviso ao marcar) |

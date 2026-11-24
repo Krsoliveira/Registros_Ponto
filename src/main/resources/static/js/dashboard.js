@@ -362,6 +362,7 @@ function showView(viewName, linkEl) {
     banco: 'Banco de Horas',
     funcionarios: 'Funcionários',
     cargos: 'Cargos',
+    incompletas: 'Marcações incompletas',
     estabelecimentos: 'Estabelecimentos',
     permissoes: 'Permissões',
     relatorio: 'Relatório',
@@ -389,6 +390,9 @@ function showView(viewName, linkEl) {
     document.getElementById('view-funcionarios').style.display = 'block';
     preencherSelectCargosFuncionario();
     carregarFuncionarios();
+  } else if (viewName === 'incompletas') {
+    document.getElementById('view-incompletas').style.display = 'block';
+    carregarIncompletas();
   } else if (viewName === 'cargos') {
     document.getElementById('view-cargos').style.display = 'block';
     preencherGruposNoFormCargo();
@@ -794,6 +798,57 @@ function seloDeIncluida(r) {
     : '';
 }
 
+// ── MARCAÇÕES INCOMPLETAS DA EQUIPE (#127) ───────────────────
+// Só leitura para o RH e o admin; o texto entra por textContent (nome e mensagem vêm do servidor).
+async function carregarIncompletas() {
+  const tbody = document.querySelector('#tableIncompletas tbody');
+  try {
+    const res = await API.get('/ponto/pendencias-da-equipe');
+    if (!res.ok) {
+      tbody.replaceChildren(linhaUnicaDaTabela(3, 'Não foi possível carregar.'));
+      return;
+    }
+    const pessoas = await res.json();
+    if (!pessoas.length) {
+      tbody.replaceChildren(
+        linhaUnicaDaTabela(3, 'Ninguém com marcação incompleta nos últimos 30 dias.')
+      );
+      return;
+    }
+    tbody.replaceChildren(
+      ...pessoas.map((p) => {
+        const linha = document.createElement('tr');
+        const matricula = document.createElement('td');
+        matricula.textContent = p.matricula;
+        const nome = document.createElement('td');
+        nome.textContent = p.nome;
+        const pendencias = document.createElement('td');
+        const lista = document.createElement('ul');
+        lista.className = 'lista-sem-marcador';
+        p.pendencias.forEach((x) => {
+          const item = document.createElement('li');
+          item.textContent = `${dataBr(x.dia)}: ${x.mensagem}`;
+          lista.appendChild(item);
+        });
+        pendencias.appendChild(lista);
+        linha.append(matricula, nome, pendencias);
+        return linha;
+      })
+    );
+  } catch (e) {
+    tbody.replaceChildren(linhaUnicaDaTabela(3, 'Erro de conexão.'));
+  }
+}
+
+function linhaUnicaDaTabela(colunas, texto) {
+  const linha = document.createElement('tr');
+  const celula = document.createElement('td');
+  celula.colSpan = colunas;
+  celula.textContent = texto;
+  linha.appendChild(celula);
+  return linha;
+}
+
 function setStatusBanner(dentro, bannerId, dotId, textId) {
   const dot = document.getElementById(dotId),
     text = document.getElementById(textId);
@@ -1097,6 +1152,7 @@ async function confirmarPonto() {
 
 // ── BANCO DE HORAS ───────────────────────────────────────────
 async function carregarBancoHoras() {
+  carregarPendenciasDeMarcacao('avisoPendenciasBanco');
   try {
     const res = await API.get('/banco-horas');
     if (!res.ok) return;

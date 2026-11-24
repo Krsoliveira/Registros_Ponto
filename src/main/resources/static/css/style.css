@@ -1291,3 +1291,10 @@ select option {
   color: var(--text-muted, #94a3b8);
   margin-left: 4px;
 }
+
+/* Lista dentro de célula de tabela, sem marcador (#127). */
+.lista-sem-marcador {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
