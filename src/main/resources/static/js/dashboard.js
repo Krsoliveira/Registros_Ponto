@@ -276,8 +276,11 @@ async function setupUI(user) {
     .toUpperCase();
 
   const isAdmin = user.perfil === 'ADMIN';
-  const isFuncionarioPuro = user.perfil === 'FUNCIONARIO';
   const isAuditor = user.perfil === 'AUDITOR';
+  // Quem marca ponto é quem tem funcionário vinculado, qualquer que seja o perfil de acesso (#124):
+  // o RH que também é empregado precisa bater o próprio ponto. O servidor é a barreira real.
+  const marcaPonto =
+    !isAuditor && (user.perfil === 'FUNCIONARIO' || user.funcionarioId != null);
 
   // Só o administrador concede os perfis ADMIN e AUDITOR (o servidor também recusa).
   if (!isAdmin) {
@@ -299,7 +302,7 @@ async function setupUI(user) {
     .forEach((el) => (el.style.display = isAdmin ? '' : 'none'));
   document
     .querySelectorAll('.funcionario-only')
-    .forEach((el) => (el.style.display = isFuncionarioPuro ? '' : 'none'));
+    .forEach((el) => (el.style.display = marcaPonto ? '' : 'none'));
 
   try {
     const res = await API.get('/permissoes/minhas');
