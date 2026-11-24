@@ -841,6 +841,7 @@
                     <th>Cargo</th>
                     <th>Turno</th>
                     <th>Estabelecimento</th>
+                    <th>Perfil</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
@@ -900,7 +901,7 @@
           <div class="panel">
             <div class="panel-header">
               <h3>
-                <i class="bi bi-pencil-square"></i> Completar cadastro:
+                <i class="bi bi-pencil-square"></i> Editar funcionário:
                 <span id="edicaoNome"></span>
               </h3>
             </div>
@@ -925,6 +926,19 @@
                       <option value="">— Selecione —</option>
                     </select>
                   </div>
+                </div>
+                <div class="field-group">
+                  <label for="e-perfil">Perfil de acesso</label>
+                  <select id="e-perfil" class="styled-select">
+                    <option value="FUNCIONARIO">Funcionário</option>
+                    <option value="RH">RH / Gestão</option>
+                    <option value="ADMIN">Administrador</option>
+                    <option value="AUDITOR">Auditor (somente leitura)</option>
+                  </select>
+                  <small class="field-help"
+                    >Só muda se você escolher outro. O último administrador
+                    ativo não pode ser rebaixado nem desativado.</small
+                  >
                 </div>
                 <div id="edicaoMsg" class="ponto-msg"></div>
                 <button type="submit" class="btn-full">Salvar</button>
