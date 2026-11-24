@@ -60,6 +60,15 @@
         </a>
         <a
           class="nav-item crud-funcionarios"
+          data-view="incompletas"
+          onclick="showView('incompletas', this)"
+          style="display: none"
+        >
+          <i class="bi bi-exclamation-triangle"></i
+          ><span>Marcações incompletas</span>
+        </a>
+        <a
+          class="nav-item crud-funcionarios"
           data-view="cargos"
           onclick="showView('cargos', this)"
           style="display: none"
@@ -575,6 +584,12 @@
         class="view funcionario-only"
         style="display: none"
       >
+        <div
+          id="avisoPendenciasBanco"
+          class="aviso-pendencias"
+          role="status"
+          style="display: none"
+        ></div>
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">
@@ -998,6 +1013,46 @@
                 <tbody></tbody>
               </table>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── MARCAÇÕES INCOMPLETAS (RH e ADMIN) ───────────────── -->
+      <section
+        id="view-incompletas"
+        class="view"
+        style="display: none"
+      >
+        <div class="panel">
+          <div class="panel-header">
+            <h3>
+              <i class="bi bi-exclamation-triangle"></i> Marcações incompletas
+              da equipe
+            </h3>
+            <button
+              class="btn-sm"
+              onclick="carregarIncompletas()"
+              aria-label="Atualizar"
+            >
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+          </div>
+          <div class="panel-body">
+            <p class="inclusao-explica" id="incompletasResumo">
+              Entradas sem saída e saídas sem entrada dos últimos 30 dias. O
+              trecho incompleto não entra no total de horas até ser
+              completado.
+            </p>
+            <table class="data-table" id="tableIncompletas">
+              <thead>
+                <tr>
+                  <th>Matrícula</th>
+                  <th>Nome</th>
+                  <th>Pendências</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
           </div>
         </div>
       </section>
