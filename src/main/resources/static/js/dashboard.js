@@ -780,8 +780,15 @@ async function carregarMinhasInclusoes() {
   }
 }
 
-// Selo para o que não veio do REP: a origem nunca se esconde.
+// Selos: a origem (incluída) e o horário fora do limite (depois das 23:30) nunca se escondem.
 function seloDeInclusao(r) {
+  const foraDoLimite = r.aposLimiteDoDia
+    ? ' <span class="badge badge-warn" title="Marcação depois das 23:30: aceita, mas sinalizada">Após 23:30</span>'
+    : '';
+  return foraDoLimite + seloDeIncluida(r);
+}
+
+function seloDeIncluida(r) {
   return r.incluida
     ? ` <span class="badge badge-warn" title="Marcação incluída pelo funcionário, com justificativa">Incluída</span><br><small>${escapeHtml(r.justificativa)}</small>`
     : '';

@@ -3,6 +3,7 @@ package com.app.registro_ponto.servico;
 import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
 import com.app.registro_ponto.dominio.HashMarcacao;
 import com.app.registro_ponto.dominio.JanelaDeTratamento;
+import com.app.registro_ponto.dominio.LimiteDoDia;
 import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
 import com.app.registro_ponto.dto.PendenciaDeMarcacaoDTO;
@@ -182,6 +183,9 @@ public class RegistroPontoServico {
                 + registro.getHoraMarcacao().format(FMT_HORA)
                 + (req.getNomeLocal() != null && !req.getNomeLocal().isBlank()
                         ? " — " + req.getNomeLocal()
+                        : "")
+                + (LimiteDoDia.passou(registro.getHoraMarcacao())
+                        ? ". Atenção: depois das 23:30 a marcação fica sinalizada no relatório."
                         : "");
     }
 
@@ -470,6 +474,7 @@ public class RegistroPontoServico {
                         null,
                         null);
         dto.setIncluida(true);
+        dto.setAposLimiteDoDia(LimiteDoDia.passou(t.getHoraMarcacao()));
         dto.setJustificativa(t.getJustificativa());
         ZoneOffset deslocamento = ZoneOffset.ofTotalSeconds(t.getFusoMinutos() * 60);
         dto.setInstanteMarcacao(t.getInstanteDeclarado().atOffset(deslocamento).toString());
@@ -489,6 +494,7 @@ public class RegistroPontoServico {
                         ocultarLocalizacao ? null : r.getLatitude(),
                         ocultarLocalizacao ? null : r.getLongitude());
         dto.setLocalizacaoRestrita(ocultarLocalizacao);
+        dto.setAposLimiteDoDia(LimiteDoDia.passou(r.getHoraMarcacao()));
         dto.setNsr(r.getNsr());
         if (r.getInstanteMarcacao() != null && r.getFusoMinutos() != null) {
             ZoneOffset deslocamento = ZoneOffset.ofTotalSeconds(r.getFusoMinutos() * 60);

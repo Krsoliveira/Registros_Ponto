@@ -141,7 +141,8 @@ class AnaliseDeMarcacoesTest {
                                 new Marca(saidaManha, TipoMarcacao.SAIDA_FINAL)),
                         HOJE.plusDays(1));
 
-        // Hoje existe um limite conhecido: o turno noturno ainda não é pareado entre dias (#127).
+        // Não há turno que atravesse a meia-noite (limite das 23:30, #128): cada dia é analisado
+        // sozinho.
         assertThat(pendencias)
                 .extracting(Pendencia::tipo)
                 .containsExactly(Tipo.ENTRADA_SEM_SAIDA, Tipo.SAIDA_SEM_ENTRADA);

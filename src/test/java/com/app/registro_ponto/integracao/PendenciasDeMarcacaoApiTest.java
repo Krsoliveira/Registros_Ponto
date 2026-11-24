@@ -1,6 +1,7 @@
 package com.app.registro_ponto.integracao;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Usuario;
@@ -147,5 +148,19 @@ class PendenciasDeMarcacaoApiTest extends IntegracaoBase {
                         .getContentAsString();
 
         assertThat(corpo).contains("\"totalHoras\":0.0").contains("ENTRADA_SEM_SAIDA");
+    }
+
+    @Test
+    @DisplayName("marcação depois das 23:30 é aceita e vem sinalizada; até as 23:30 não")
+    void sinalizaDepoisDasVinteETresETrinta() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", 1, "08:00");
+        semearMarcacaoEm(u.getFuncionario(), est, "SAIDA_FINAL", 1, "23:45");
+        String token = entrar(u);
+
+        consultar(token, "/api/ponto/registros")
+                .andExpect(jsonPath("$[?(@.hora=='23:45')].aposLimiteDoDia").value(true))
+                .andExpect(jsonPath("$[?(@.hora=='08:00')].aposLimiteDoDia").value(false));
     }
 }
