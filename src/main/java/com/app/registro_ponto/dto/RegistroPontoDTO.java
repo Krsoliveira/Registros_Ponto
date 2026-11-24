@@ -36,6 +36,9 @@ public class RegistroPontoDTO {
     /** A justificativa da inclusão; nula nas marcações originais. */
     private String justificativa;
 
+    /** Verdadeiro quando a marcação é depois das 23:30 (hora local): aceita, mas sinalizada. */
+    private boolean aposLimiteDoDia;
+
     public RegistroPontoDTO() {}
 
     public RegistroPontoDTO(
@@ -151,6 +154,14 @@ public class RegistroPontoDTO {
 
     public void setLongitude(Double longitude) {
         this.longitude = longitude;
+    }
+
+    public boolean isAposLimiteDoDia() {
+        return aposLimiteDoDia;
+    }
+
+    public void setAposLimiteDoDia(boolean aposLimiteDoDia) {
+        this.aposLimiteDoDia = aposLimiteDoDia;
     }
 
     public boolean isIncluida() {

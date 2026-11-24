@@ -31,6 +31,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **RN-10** A confirmação só volta ao trabalhador depois da gravação durável; se a gravação falhar, a resposta é erro, nunca sucesso.
 - **RN-12** Marcação incompleta (entrada sem saída ou saída sem entrada, em dia anterior) é **sinalizada** ao trabalhador, ao RH e no resumo do período, nos últimos 30 dias, e **nunca bloqueia** a marcação seguinte (RN-09). O trecho incompleto continua fora do total de horas até ser tratado (RN-08); o resumo diz quais são em vez de omitir.
 - **RN-13** *(passo de teste, provisório)* Com a chave `app.tratamento.inclusao-pelo-funcionario` ligada, o funcionário **inclui as marcações que esqueceu**, só as próprias, dos últimos 30 dias, **sem aprovação**, com **justificativa obrigatória** (10 a 500 caracteres). É um tratamento (RN-08): a original nunca muda; a inclusão fica em `tratamento_marcacao` (imutável), sempre identificada como "Incluída", com a justificativa à vista, e deixa um evento `INCLUSAO_DE_MARCACAO` na trilha, na mesma transação (sem trilha, não há inclusão). A sequência do dia precisa continuar coerente: a inclusão não cria nem agrava pendência (RN-12) e não repete marcação existente. **Não existe excluir nem alterar.** A chave vem desligada; só o staging a liga, até o jurídico decidir o rigor definitivo (P9).
+- **RN-14** O expediente não passa das **23:30** (hora local do estabelecimento; decisão de 2026-11-24, #128). Não há turno que atravesse a meia-noite, então cada dia é analisado sozinho. Marcar depois das 23:30 é **aceito** (RN-09) e **sinalizado** (`aposLimiteDoDia`, selo "Após 23:30", aviso na confirmação); não muda o cálculo de horas. Quem esqueceu a saída usa a inclusão (RN-13).
 - **RN-11** As marcações existentes migram preservadas: recebem NSR na ordem do tempo, hash encadeado calculado na migração e `origem = MIGRADA`; o CPF pode faltar só nelas.
 
 ## Critérios de aceite
@@ -52,6 +53,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **CA-17** (RN-13) Dado justificativa vazia, curta ou longa demais, horário futuro, fora dos 30 dias, repetido, ou que deixaria a sequência incoerente, quando o funcionário tenta incluir, então recebe 400 e nada é gravado; com a chave desligada, 403.
 - **CA-18** (RN-13) Dado uma inclusão, quando alguém tenta alterá-la ou apagá-la (API, papel da aplicação ou dono do banco), então não há rota (404/405) e o banco recusa.
 - **CA-19** (RN-13) Dado uma inclusão, então há um evento na trilha com o autor; se o registro da trilha falhar, a inclusão inteira é desfeita; o auditor lista as inclusões com a justificativa; a justificativa nunca vai para o log.
+- **CA-20** (RN-14) Dado uma marcação depois das 23:30 (hora local), quando o funcionário a consulta, então ela vem com `aposLimiteDoDia = true` e o selo "Após 23:30"; até as 23:30 em ponto, `false`; a marcação é aceita e o total de horas é o mesmo.
 - **CA-13** (RN-11) Dado as marcações antigas, quando a migração roda, então NSR e hash são preenchidos na ordem do tempo, nenhuma é perdida e o rollback restaura o estado anterior.
 
 ## Contrato e dados
@@ -101,6 +103,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T6b | Eventos de cadastro, alteração e desativação de funcionário, do empregador e ajuste de relógio, e a consulta da trilha pelo ADMIN | CA-08 | A fazer | |
 | T7a | Detectar e avisar marcação incompleta, sem bloquear e sem mudar o total (#127) | CA-14, CA-15 | Em revisão | |
 | T7b | Incluir marcação esquecida pelo funcionário, com justificativa, sem aprovação, desligada por padrão (V11, ADR-0008) | CA-16 a CA-19 | Em revisão | |
+| T7c | Limite das 23:30: aceitar e sinalizar a marcação depois dele (#128) | CA-20 | Em revisão | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
 | T9 | Backup e restauração testados | RN-10 | A fazer | |
@@ -122,6 +125,7 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-17 | `InclusaoDeMarcacaoApiTest.justificativaObrigatoria`, `soNoPassado`, `janelaDeTrintaDias`, `sequenciaCoerente`, `semDuplicar`, `pedidoInvalido`, `quemNaoPodeIncluir`; `InclusaoDeMarcacaoDesligadaTest`; `ConfiguracaoPadraoTest` |
 | CA-18 | `InclusaoDeMarcacaoApiTest.semRotaParaAlterarOuApagar`; `ImutabilidadeNoBancoTest.inclusaoImutavel`; `PapelDoBancoGuardaTest.updateNosTratamentos` |
 | CA-19 | `InclusaoDeMarcacaoApiTest.deixaRastro`, `auditorVeAsInclusoes`, `justificativaForaDoLog`; `InclusaoSemTrilhaTest` |
+| CA-20 | `LimiteDoDiaTest` (23:30 em ponto, 23:30:01, fim do dia, madrugada); `PendenciasDeMarcacaoApiTest.sinalizaDepoisDasVinteETresETrinta` |
 | CA-13 | `MigracaoMarcacoesLegadasTest.numeraEEncadeia`, `preencheOsCampos`, `tabelaVazia`, `recusaSemEstabelecimento`, `recusaCadeiaJaIniciada`, `migradaConfereComHashMarcacao` (2500 marcações, atravessa os lotes); `HashCongeladoDaMigracaoTest` |
 | CA-03 (banco) | `ContracaoDoRegistroTest` (sem NSR, NSR repetido, hora local incoerente, CPF só na migrada) |
 | RN-03 (telas) | `TelasDeCadastroApiTest` (opções, aviso, lote tudo ou nada, limites, permissões, documento travado); conferência no Chromium com Playwright (estabelecimentos, pendências, lote, edição, aviso ao marcar) |
