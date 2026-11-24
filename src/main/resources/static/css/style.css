@@ -12,6 +12,7 @@
   --bg-2: #1e293b;
   --glass: rgba(30, 41, 59, 0.75);
   --glass-border: rgba(255, 255, 255, 0.08);
+  --painel-solido: #1a2537; /* --glass (75% de #1e293b) sobre --bg, sem transparência */
   --text: #f8fafc;
   --text-muted: #94a3b8;
   --sidebar-w: 240px;
@@ -580,6 +581,14 @@ select option {
 .panel-body {
   padding: 16px 20px;
   overflow-x: auto;
+  /* Indício de rolagem (#99): uma sombra na borda onde ainda há conteúdo escondido. As faixas "local"
+     cobrem a sombra quando a rolagem chega ao fim; sem rolagem, as duas somem. O tom é o do painel
+     (--glass sobre --bg), porque o fundo do painel é translúcido. */
+  background:
+    linear-gradient(to right, var(--painel-solido) 30%, transparent) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--painel-solido) 30%, transparent) right center / 28px 100% no-repeat local,
+    linear-gradient(to right, rgba(148, 163, 184, 0.45), transparent) left center / 18px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(148, 163, 184, 0.45), transparent) right center / 18px 100% no-repeat scroll;
 }
 .mt-16 {
   margin-top: 16px;
