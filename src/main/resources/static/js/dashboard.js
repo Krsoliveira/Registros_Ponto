@@ -285,7 +285,9 @@ async function setupUI(user) {
   // Só o administrador concede os perfis ADMIN e AUDITOR (o servidor também recusa).
   if (!isAdmin) {
     document
-      .querySelectorAll('#c-perfil option[value=ADMIN], #c-perfil option[value=AUDITOR]')
+      .querySelectorAll(
+        '#c-perfil option[value=ADMIN], #c-perfil option[value=AUDITOR], #e-perfil option[value=ADMIN], #e-perfil option[value=AUDITOR]'
+      )
       .forEach((o) => o.remove());
   }
   if (isAuditor) {
@@ -1387,7 +1389,8 @@ function linhaDeFuncionario(f) {
                 <td>${f.cargo ? `${escapeHtml(f.cargo.titulo)} <small style="color:var(--text-muted)">(${escapeHtml(f.cargo.grupoNome)})</small>` : '—'}</td>
                 <td>${escapeHtml(f.turno)}<br><small style="color:var(--text-muted)">${f.cargaHorariaSemanal}h/sem</small></td>
                 <td>${celulaEstab}</td>
-                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})" aria-label="Editar CPF e estabelecimento de ${escapeHtml(f.nome)}" title="Editar CPF e estabelecimento"><i class="bi bi-pencil"></i></button></td>
+                <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>
+                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})" aria-label="Editar CPF, estabelecimento e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento e perfil"><i class="bi bi-pencil"></i></button></td>
             </tr>`;
 }
 
@@ -1475,6 +1478,8 @@ function editarFuncionario(id) {
     ? `CPF atual: ${f.cpfMascarado}.${ehAdmin ? ' Só preencha para trocar.' : ' Só um administrador altera.'}`
     : '';
   document.getElementById('edicaoNome').textContent = f.nome;
+  // Mostra o perfil atual; se for um que o usuário não pode conceder (ex.: RH vendo um ADMIN), fica sem seleção.
+  document.getElementById('e-perfil').value = f.perfil || 'FUNCIONARIO';
   const sel = document.getElementById('e-estabelecimento');
   sel.value = nomeDoEstabelecimento(f.estabelecimentoId)
     ? String(f.estabelecimentoId)
@@ -1542,8 +1547,11 @@ async function salvarEdicaoDeFuncionario(e) {
   if (!cpf.disabled && cpf.value.trim()) corpo.cpf = cpf.value.trim();
   const estab = document.getElementById('e-estabelecimento').value;
   if (estab) corpo.estabelecimentoId = parseInt(estab, 10);
+  // O perfil só vai se mudou: o servidor confere quem pode conceder cada um e protege o último administrador.
+  const perfil = document.getElementById('e-perfil').value;
+  if (perfil && perfil !== funcionarioEmEdicao.perfil) corpo.perfil = perfil;
   if (!Object.keys(corpo).length) {
-    msg.textContent = 'Informe o CPF ou o estabelecimento.';
+    msg.textContent = 'Informe o CPF, o estabelecimento ou o perfil.';
     msg.classList.add('error');
     return;
   }

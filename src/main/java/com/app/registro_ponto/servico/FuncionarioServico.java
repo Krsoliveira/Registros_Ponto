@@ -140,6 +140,9 @@ public class FuncionarioServico {
             exigirAdminParaAtribuir(parsePerfil(dto.getPerfil(), u.getPerfil()));
             exigirAdminParaMudarOProprioPerfil(f);
         }
+        if (deixaDeSerAdministradorAtivo(u, dto)) {
+            exigirOutroAdministradorAtivo(u);
+        }
 
         Cpf novoCpf = cpfParaAtualizar(f, dto.getCpf());
         Estabelecimento novoEstabelecimento =
@@ -243,7 +246,9 @@ public class FuncionarioServico {
                         .findById(id)
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
-        exigirAdminSeAlvoForAdmin(usuarioDe(f));
+        Usuario alvo = usuarioDe(f);
+        exigirAdminSeAlvoForAdmin(alvo);
+        exigirOutroAdministradorAtivo(alvo);
         aplicarAtivo(f, false);
         f = funcionarioRepositorio.save(f);
         return toResumo(f);
@@ -408,6 +413,33 @@ public class FuncionarioServico {
         }
         if (alvo.getPerfil() == Usuario.Perfil.AUDITOR) {
             negar("alterar um usuário auditor");
+        }
+    }
+
+    /** A atualização desativa o administrador ou troca o perfil dele por outro. */
+    private boolean deixaDeSerAdministradorAtivo(Usuario alvo, FuncionarioAtualizacaoDTO dto) {
+        boolean desativa = Boolean.FALSE.equals(dto.getAtivo());
+        boolean rebaixa =
+                dto.getPerfil() != null
+                        && !dto.getPerfil().isBlank()
+                        && parsePerfil(dto.getPerfil(), alvo.getPerfil()) != Usuario.Perfil.ADMIN;
+        return desativa || rebaixa;
+    }
+
+    /**
+     * Antes de desativar ou rebaixar um administrador ativo, confere (com as linhas bloqueadas) que
+     * sobra outro. Quem não é administrador ativo passa direto.
+     */
+    private void exigirOutroAdministradorAtivo(Usuario alvo) {
+        if (alvo == null || alvo.getPerfil() != Usuario.Perfil.ADMIN || !alvo.isAtivo()) {
+            return;
+        }
+        boolean haOutro =
+                usuarioRepositorio.administradoresAtivosBloqueados().stream()
+                        .anyMatch(admin -> !admin.getId().equals(alvo.getId()));
+        if (!haOutro) {
+            LOG.warn("Recusado: desativar ou rebaixar o último administrador ativo");
+            throw new UltimoAdministradorException();
         }
     }
 
