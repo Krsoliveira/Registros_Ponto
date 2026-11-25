@@ -84,9 +84,19 @@ CAB="$(cliente -si "$P/index.html" | tr -d '\r')"
 R=0
 [ "$(echo "$CAB" | grep -ci '^x-content-type-options:')" = "1" ] || R=1
 [ "$(echo "$CAB" | grep -ci '^x-frame-options:')" = "1" ] || R=1
+[ "$(echo "$CAB" | grep -ci '^permissions-policy:')" = "1" ] || R=1
+[ "$(echo "$CAB" | grep -ci '^referrer-policy:')" = "1" ] || R=1
 echo "$CAB" | grep -qi '^permissions-policy: geolocation=(self)' || R=1
-echo "$CAB" | grep -qi '^referrer-policy:' || R=1
-conferir "cabeçalhos de segurança presentes, cada um uma vez só" $R
+[ "$(echo "$CAB" | grep -ci '^cross-origin-opener-policy: same-origin')" = "1" ] || R=1
+[ "$(echo "$CAB" | grep -ci "^content-security-policy: .*frame-ancestors 'none'")" = "1" ] || R=1
+conferir "cabeçalhos de segurança presentes, cada um uma vez só (inclui COOP e frame-ancestors da aplicação)" $R
+R=0; echo "$CAB" | grep -qi '^cache-control: .*no-cache' || R=1
+echo "$CAB" | grep -qi '^etag:' || R=1
+conferir "o HTML sempre revalida (Cache-Control no-cache, ETag)" $R
+CAB_API="$(cliente -si -X POST -H 'Content-Type: application/json' -H 'X-Real-IP: 198.51.100.90' -d '{"login":"smoke-cab","senha":"errada-demais-1"}' "$P/api/auth/login" | tr -d '\r')"
+R=0; echo "$CAB_API" | grep -qi '^cache-control: .*no-store' || R=1
+[ "$(echo "$CAB_API" | grep -ci '^x-content-type-options:')" = "1" ] || R=1
+conferir "a API nunca é guardada (Cache-Control no-store) e leva os cabeçalhos pelo proxy" $R
 R=0; echo "$CAB" | grep -qi '^strict-transport-security:' && R=1
 conferir "sem HTTPS confirmado pela borda, não há HSTS" $R
 CAB_HTTPS="$(cliente -si -H 'X-Forwarded-Proto: https' "$P/index.html" | tr -d '\r')"

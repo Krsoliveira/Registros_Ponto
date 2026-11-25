@@ -11,11 +11,14 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
 @EnableWebSecurity
@@ -25,6 +28,9 @@ public class SecurityConfig {
     private static final String[] PERFIS_COM_ESCRITA = {
         "ROLE_ADMIN", "ROLE_RH", "ROLE_FUNCIONARIO"
     };
+
+    /** Geolocalização só para a própria página (é o que a marcação usa); o resto desligado. */
+    private static final String PERMISSIONS_POLICY = "geolocation=(self), camera=(), microphone=()";
 
     private final JwtFiltro jwtFiltro;
 
@@ -36,6 +42,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
+                .headers(SecurityConfig::cabecalhosDeSeguranca)
                 .authorizeHttpRequests(auth ->
                         auth.requestMatchers("/api/auth/trocar-senha")
                                 .authenticated()
@@ -72,6 +79,26 @@ public class SecurityConfig {
                 .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Cabeçalhos de segurança da própria aplicação (#111): valem também sem o proxy (dev, testes) e
+     * o proxy não os anula. O X-Content-Type-Options e o X-Frame-Options já vêm do Spring Security;
+     * o HSTS é do proxy, que é quem sabe se a borda confirmou HTTPS. A CSP completa vem junto das
+     * fontes e ícones locais (#102): por ora só impede que a página seja embutida em outra.
+     */
+    private static void cabecalhosDeSeguranca(HeadersConfigurer<HttpSecurity> cabecalhos) {
+        cabecalhos
+                .referrerPolicy(r ->
+                        r.policy(
+                                ReferrerPolicyHeaderWriter.ReferrerPolicy
+                                        .STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .permissionsPolicyHeader(p -> p.policy(PERMISSIONS_POLICY))
+                .crossOriginOpenerPolicy(c ->
+                        c.policy(
+                                CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
+                                        .SAME_ORIGIN))
+                .contentSecurityPolicy(c -> c.policyDirectives("frame-ancestors 'none'"));
     }
 
     @Bean
