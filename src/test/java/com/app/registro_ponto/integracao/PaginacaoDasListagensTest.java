@@ -117,20 +117,14 @@ class PaginacaoDasListagensTest extends IntegracaoBase {
     @Test
     @DisplayName("cargos também são paginados, com o total no cabeçalho")
     void cargos() throws Exception {
+        // Os quatro tipos existem desde a V12; o RH lê a lista (criar é só do administrador).
         String rh = entrar(criarUsuario(Perfil.RH));
-        long sufixo = System.nanoTime();
-        for (int i = 0; i < 3; i++) {
-            enviar(
-                    rh,
-                    "/api/cargos",
-                    "{\"titulo\":\"Cargo %d-%d\",\"grupo\":\"OPERACIONAL\"}".formatted(sufixo, i));
-        }
 
         MockHttpServletResponse r = get(rh, "/api/cargos?tamanho=2");
 
         assertThat(r.getStatus()).isEqualTo(200);
         assertThat(itens(r.getContentAsString())).isEqualTo(2);
-        assertThat(total(r)).isGreaterThanOrEqualTo(3);
+        assertThat(total(r)).isGreaterThanOrEqualTo(4);
         assertThat(get(rh, "/api/cargos?grupo=OPERACIONAL&tamanho=1").getHeader(TOTAL)).isNotNull();
     }
 

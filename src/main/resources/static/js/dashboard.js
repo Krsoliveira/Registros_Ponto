@@ -49,6 +49,10 @@ const ACOES = {
   carregarTabelaCargos: () => carregarTabelaCargos(),
   salvarPermissoesCrud: () => salvarPermissoesCrud(),
   prosseguirSemGeo: () => prosseguirSemGeo(),
+  cancelarEdicaoDeCargo: () => cancelarEdicaoDeCargo(),
+  editarCargo: (el) => editarCargo(Number(el.dataset.id)),
+  alternarCargo: (el) => alternarCargo(Number(el.dataset.id)),
+  excluirCargo: (el) => excluirCargo(Number(el.dataset.id)),
   solicitarGeolocalizacao: () => solicitarGeolocalizacao(),
   auditoriaSelecionar: (el) => auditoriaSelecionar(Number(el.dataset.id)),
   editarFuncionario: (el) => editarFuncionario(Number(el.dataset.id)),
@@ -1328,22 +1332,22 @@ async function preencherSelectCargosFuncionario() {
   if (!sel) return;
   const atual = sel.value;
   try {
-    const res = await API.get('/cargos');
+    const res = await API.get('/cargos?somenteAtivos=true');
     if (!res.ok) return;
     const lista = await res.json();
     sel.innerHTML =
       '<option value="">— Sem cargo —</option>' +
       lista
-        .map(
-          (c) =>
-            `<option value="${c.id}">${escapeHtml(c.titulo)} (${escapeHtml(c.grupoNome)})</option>`
-        )
+        .map((c) => `<option value="${c.id}">${escapeHtml(c.grupoNome)}</option>`)
         .join('');
     if (atual) sel.value = atual;
   } catch (e) {
     console.error(e);
   }
 }
+
+let cargoEmEdicao = null;
+let cargosCarregados = [];
 
 async function carregarTabelaCargos() {
   const tbody = document.querySelector('#tableCargos tbody');
@@ -1352,24 +1356,114 @@ async function carregarTabelaCargos() {
   try {
     const res = await API.get('/cargos');
     if (!res.ok) return;
-    const lista = await res.json();
-    if (!lista.length) {
-      tbody.innerHTML = '';
+    cargosCarregados = await res.json();
+    if (!cargosCarregados.length) {
+      tbody.replaceChildren();
       if (empty) empty.style.display = 'block';
       return;
     }
     if (empty) empty.style.display = 'none';
-    tbody.innerHTML = lista
-      .map(
-        (c) => `
-            <tr>
-                <td><strong>${escapeHtml(c.titulo)}</strong></td>
-                <td><span class="badge badge-blue">${escapeHtml(c.grupoNome)}</span></td>
-            </tr>`
-      )
-      .join('');
+    tbody.replaceChildren(...cargosCarregados.map(linhaDeCargo));
   } catch (e) {
     console.error(e);
+  }
+}
+
+// Texto sempre por textContent; as ações são botões com data-acao e data-id (sem manipulador inline).
+function linhaDeCargo(c) {
+  const linha = document.createElement('tr');
+  const tipo = document.createElement('td');
+  const forte = document.createElement('strong');
+  forte.textContent = c.grupoNome;
+  tipo.appendChild(forte);
+  const quantos = document.createElement('td');
+  quantos.textContent = String(c.funcionarios);
+  const situacao = document.createElement('td');
+  const selo = document.createElement('span');
+  selo.className = 'badge ' + (c.ativo ? 'badge-in' : 'badge-warn');
+  selo.textContent = c.ativo ? 'Ativo' : 'Inativo';
+  situacao.appendChild(selo);
+  const acoes = document.createElement('td');
+  acoes.className = 'acoes-da-linha';
+  acoes.append(
+    botaoDeCargo('editarCargo', c.id, 'bi-pencil', `Alterar o tipo do cargo ${c.grupoNome}`),
+    botaoDeCargo(
+      'alternarCargo',
+      c.id,
+      c.ativo ? 'bi-toggle-on' : 'bi-toggle-off',
+      `${c.ativo ? 'Desativar' : 'Ativar'} o cargo ${c.grupoNome}`
+    ),
+    botaoDeCargo('excluirCargo', c.id, 'bi-trash', `Excluir o cargo ${c.grupoNome}`)
+  );
+  linha.append(tipo, quantos, situacao, acoes);
+  return linha;
+}
+
+function botaoDeCargo(acao, id, icone, rotulo) {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'btn-sm';
+  botao.dataset.acao = acao;
+  botao.dataset.id = String(id);
+  botao.title = rotulo;
+  botao.setAttribute('aria-label', rotulo);
+  const i = document.createElement('i');
+  i.className = 'bi ' + icone;
+  botao.appendChild(i);
+  return botao;
+}
+
+function mensagemDoCargo(texto, sucesso) {
+  const msg = document.getElementById('cargoMsg');
+  msg.textContent = texto;
+  definirMensagem(msg, sucesso ? 'success' : 'error');
+}
+
+function editarCargo(id) {
+  const c = cargosCarregados.find((x) => x.id === id);
+  if (!c) return;
+  cargoEmEdicao = c;
+  document.getElementById('cargoFormTitulo').textContent = 'Alterar o tipo do cargo';
+  document.getElementById('cargo-grupo').value = c.grupo;
+  document.getElementById('btnSalvarCargo').textContent = 'Salvar alteração';
+  exibir(document.getElementById('btnCancelarCargo'), true);
+  mensagemDoCargo('', true);
+}
+
+function cancelarEdicaoDeCargo() {
+  cargoEmEdicao = null;
+  document.getElementById('cargoFormTitulo').textContent = 'Novo cargo';
+  document.getElementById('btnSalvarCargo').textContent = 'Cadastrar cargo';
+  exibir(document.getElementById('btnCancelarCargo'), false);
+  mensagemDoCargo('', true);
+}
+
+async function alternarCargo(id) {
+  const c = cargosCarregados.find((x) => x.id === id);
+  if (!c) return;
+  await mudarCargo(API.patch(`/cargos/${id}/${c.ativo ? 'desativar' : 'ativar'}`));
+}
+
+async function excluirCargo(id) {
+  const c = cargosCarregados.find((x) => x.id === id);
+  if (!c) return;
+  if (!window.confirm(`Excluir o cargo ${c.grupoNome}? Isso não pode ser desfeito.`)) return;
+  await mudarCargo(API.request('DELETE', `/cargos/${id}`));
+}
+
+// Executa a chamada e mostra o que o servidor respondeu (ele explica a recusa, ex.: cargo em uso).
+async function mudarCargo(chamada) {
+  try {
+    const res = await chamada;
+    if (res.ok) {
+      mensagemDoCargo('', true);
+      if (cargoEmEdicao) cancelarEdicaoDeCargo();
+      await carregarTabelaCargos();
+    } else {
+      mensagemDoCargo(await res.text(), false);
+    }
+  } catch (e) {
+    mensagemDoCargo('Erro de conexão.', false);
   }
 }
 
@@ -1378,27 +1472,24 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!formCargo) return;
   formCargo.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msgDiv = document.getElementById('cargoMsg');
     const btn = formCargo.querySelector('button[type=submit]');
-    const titulo = document.getElementById('cargo-titulo').value.trim();
     const grupo = document.getElementById('cargo-grupo').value;
     btn.disabled = true;
-    msgDiv.textContent = 'Salvando...';
-    definirMensagem(msgDiv, '');
+    mensagemDoCargo('Salvando...', true);
     try {
-      const res = await API.post('/cargos', { titulo, grupo });
+      const res = cargoEmEdicao
+        ? await API.put(`/cargos/${cargoEmEdicao.id}`, { grupo })
+        : await API.post('/cargos', { grupo });
       if (res.ok) {
-        msgDiv.textContent = 'Cargo cadastrado!';
-        msgDiv.classList.add('success');
-        document.getElementById('cargo-titulo').value = '';
+        const alterou = !!cargoEmEdicao;
+        if (alterou) cancelarEdicaoDeCargo();
+        mensagemDoCargo(alterou ? 'Cargo alterado!' : 'Cargo cadastrado!', true);
         carregarTabelaCargos();
       } else {
-        msgDiv.textContent = await res.text();
-        msgDiv.classList.add('error');
+        mensagemDoCargo(await res.text(), false);
       }
     } catch (err) {
-      msgDiv.textContent = 'Erro de conexão.';
-      msgDiv.classList.add('error');
+      mensagemDoCargo('Erro de conexão.', false);
     } finally {
       btn.disabled = false;
     }
@@ -1444,7 +1535,7 @@ function linhaDeFuncionario(f) {
             <tr>
                 <td>${escapeHtml(f.matricula)}</td>
                 <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
-                <td>${f.cargo ? `${escapeHtml(f.cargo.titulo)} <small class="texto-suave">(${escapeHtml(f.cargo.grupoNome)})</small>` : '—'}</td>
+                <td>${f.cargo ? escapeHtml(f.cargo.grupoNome) : '—'}</td>
                 <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${f.cargaHorariaSemanal}h/sem</small></td>
                 <td>${celulaEstab}</td>
                 <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>

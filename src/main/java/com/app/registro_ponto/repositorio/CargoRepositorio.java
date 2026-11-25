@@ -10,9 +10,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface CargoRepositorio extends JpaRepository<Cargo, Long> {
 
-    Page<Cargo> findAllByOrderByGrupoAscTituloAsc(Pageable pagina);
+    Page<Cargo> findAllByOrderByGrupoAsc(Pageable pagina);
 
     Page<Cargo> findAllByGrupoOrderByTituloAsc(GrupoCargo grupo, Pageable pagina);
 
-    boolean existsByTituloIgnoreCaseAndGrupo(String titulo, GrupoCargo grupo);
+    boolean existsByGrupo(GrupoCargo grupo);
+
+    Page<Cargo> findAllByAtivoTrueOrderByGrupoAsc(Pageable pagina);
 }

@@ -2,13 +2,15 @@ package com.app.registro_ponto.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
+/**
+ * Cadastro e troca de tipo de um cargo. O {@code titulo} ainda é aceito para não quebrar quem já o
+ * envia, mas é ignorado: o cargo é só o tipo ({@code grupo}).
+ */
 public class CargoCadastroDTO {
 
-    @NotBlank
     private String titulo;
 
-    @NotBlank
-    private String grupo;
+    @NotBlank private String grupo;
 
     public String getTitulo() {
         return titulo;
