@@ -3,6 +3,8 @@ package com.app.registro_ponto.repositorio;
 import com.app.registro_ponto.modelo.Funcionario;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +25,13 @@ public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long>
     boolean existsByMatricula(String matricula);
 
     boolean existsByCpf(String cpf);
+
+    long countByCargoId(Long cargoId);
+
+    /** Quantos funcionários há em cada cargo da lista, numa consulta só (sem uma por cargo). */
+    @Query(
+            "SELECT f.cargo.id, COUNT(f) FROM Funcionario f WHERE f.cargo.id IN :cargoIds GROUP BY f.cargo.id")
+    List<Object[]> contarPorCargo(Collection<Long> cargoIds);
 
     Optional<Funcionario> findByCpf(String cpf);
 

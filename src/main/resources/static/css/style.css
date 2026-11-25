@@ -1339,3 +1339,9 @@ select option {
 .oculto.oculto {
   display: none;
 }
+
+/* Botões de ação numa célula de tabela (cargos). */
+.acoes-da-linha {
+  display: flex;
+  gap: 6px;
+}

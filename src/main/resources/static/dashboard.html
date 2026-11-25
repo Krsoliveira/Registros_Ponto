@@ -58,7 +58,7 @@
           ><span>Marcações incompletas</span>
         </a>
         <a
-          class="nav-item crud-funcionarios oculto"
+          class="nav-item admin-only"
           data-view="cargos"
          
         >
@@ -1057,33 +1057,39 @@
 
       <!-- ── CARGOS (ADMIN) ───────────────────────────────────── -->
       <section id="view-cargos" class="view admin-only oculto">
-        <div class="content-row">
+        <div class="content-row lista-larga">
           <div class="panel">
             <div class="panel-header">
-              <h3><i class="bi bi-plus-square"></i> Novo cargo</h3>
+              <h3>
+                <i class="bi bi-plus-square"></i>
+                <span id="cargoFormTitulo">Novo cargo</span>
+              </h3>
             </div>
             <div class="panel-body">
               <form id="formCargo">
                 <div class="field-group">
-                  <label>Grupo global</label>
+                  <label for="cargo-grupo">Tipo de cargo</label>
                   <select
                     id="cargo-grupo"
                     class="styled-select"
                     required
                   ></select>
-                </div>
-                <div class="field-group">
-                  <label>Título do cargo</label>
-                  <input
-                    type="text"
-                    id="cargo-titulo"
-                    placeholder="Ex: Coordenador de Produção"
-                    maxlength="120"
-                    required
-                  />
+                  <small class="field-help"
+                    >O cargo é só o tipo. Há no máximo um cargo de cada tipo.</small
+                  >
                 </div>
                 <div id="cargoMsg" class="ponto-msg"></div>
-                <button type="submit" class="btn-full">Cadastrar cargo</button>
+                <button type="submit" class="btn-full" id="btnSalvarCargo">
+                  Cadastrar cargo
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar oculto"
+                  id="btnCancelarCargo"
+                  data-acao="cancelarEdicaoDeCargo"
+                >
+                  Cancelar
+                </button>
               </form>
             </div>
           </div>
@@ -1098,8 +1104,10 @@
               <table class="data-table" id="tableCargos">
                 <thead>
                   <tr>
-                    <th>Título</th>
-                    <th>Grupo</th>
+                    <th>Tipo</th>
+                    <th>Funcionários</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -1129,7 +1137,8 @@
           <div class="panel-body">
             <p class="texto-suave mb-16">
               Selecione os perfis que podem cadastrar, editar, desativar e
-              resetar senha de funcionários (e cargos). O perfil
+              resetar senha de funcionários (e ler a lista de cargos; criar, alterar e excluir
+              cargos é só do administrador). O perfil
               <strong>Administrador</strong> sempre mantém acesso.
             </p>
             <div id="permCrudLista" class="perm-checkboxes"></div>

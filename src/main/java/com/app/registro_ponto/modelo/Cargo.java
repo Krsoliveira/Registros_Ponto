@@ -7,11 +7,10 @@ import jakarta.persistence.*;
 @Entity
 @Table(
         name = "cargos",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_cargo_titulo_grupo",
-                columnNames = {"titulo", "grupo"}
-        )
-)
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_cargo_grupo",
+                        columnNames = {"grupo"}))
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Cargo {
 
@@ -26,11 +25,27 @@ public class Cargo {
     @Column(nullable = false, length = 30)
     private GrupoCargo grupo;
 
+    @Column(nullable = false)
+    private boolean ativo = true;
+
     public Cargo() {}
 
     public Cargo(String titulo, GrupoCargo grupo) {
         this.titulo = titulo;
         this.grupo = grupo;
+    }
+
+    /** O cargo é só o tipo: o título é o nome do tipo (regra também imposta pelo banco). */
+    public static Cargo doTipo(GrupoCargo grupo) {
+        return new Cargo(grupo.getTitulo(), grupo);
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
     }
 
     public Long getId() {
@@ -53,8 +68,10 @@ public class Cargo {
         return grupo;
     }
 
+    /** Trocar o tipo troca também o título, que é sempre o nome do tipo. */
     public void setGrupo(GrupoCargo grupo) {
         this.grupo = grupo;
+        this.titulo = grupo.getTitulo();
     }
 
     @JsonProperty("grupoNome")

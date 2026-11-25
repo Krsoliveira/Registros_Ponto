@@ -101,6 +101,7 @@ public class FuncionarioServico {
                             .findById(dto.getCargoId())
                             .orElseThrow(
                                     () -> new IllegalArgumentException("Cargo não encontrado."));
+            exigirCargoAtivoSeFoiTrocado(f, cargo);
             f.setCargo(cargo);
         } else {
             f.setCargo(null);
@@ -171,6 +172,7 @@ public class FuncionarioServico {
                             .findById(dto.getCargoId())
                             .orElseThrow(
                                     () -> new IllegalArgumentException("Cargo não encontrado."));
+            exigirCargoAtivoSeFoiTrocado(f, cargo);
             f.setCargo(cargo);
         }
 
@@ -393,6 +395,14 @@ public class FuncionarioServico {
         } catch (DataIntegrityViolationException e) {
             LOG.warn("Cadastro recusado por violação de unicidade (matrícula ou CPF)");
             throw new IllegalArgumentException("Matrícula ou CPF já cadastrado.");
+        }
+    }
+
+    /** Cargo desativado não é escolhido de novo, mas quem já o tem continua com ele. */
+    private static void exigirCargoAtivoSeFoiTrocado(Funcionario f, Cargo escolhido) {
+        boolean jaEraDele = f.getCargo() != null && escolhido.getId().equals(f.getCargo().getId());
+        if (!escolhido.isAtivo() && !jaEraDele) {
+            throw new IllegalArgumentException("Este cargo está desativado. Escolha outro.");
         }
     }
 

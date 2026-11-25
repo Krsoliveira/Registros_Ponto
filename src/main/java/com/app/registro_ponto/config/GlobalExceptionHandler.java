@@ -2,6 +2,7 @@ package com.app.registro_ponto.config;
 
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
+import com.app.registro_ponto.servico.CargoEmConflitoException;
 import com.app.registro_ponto.servico.UltimoAdministradorException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<String> handleIllegalArgument(IllegalArgumentException e) {
         return ResponseEntity.badRequest().body(e.getMessage());
+    }
+
+    @ExceptionHandler(CargoEmConflitoException.class)
+    public ResponseEntity<String> handleCargoEmConflito(CargoEmConflitoException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
     }
 
     @ExceptionHandler(UltimoAdministradorException.class)
