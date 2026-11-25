@@ -16,6 +16,14 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 public class RespostaDeSessaoInvalida implements AuthenticationEntryPoint {
 
     static final String MENSAGEM = "Sessão expirada ou inválida. Entre novamente.";
+    static final String MENSAGEM_SUBSTITUIDA =
+            "Sua sessão foi encerrada porque você entrou em outro aparelho.";
+
+    /** Atributo da requisição em que o filtro do token anota por que a sessão não vale. */
+    public static final String ATRIBUTO_MOTIVO = "motivoDaSessaoInvalida";
+
+    public static final String SESSAO_SUBSTITUIDA = "SESSAO_SUBSTITUIDA";
+    public static final String SESSAO_INVALIDA = "SESSAO_INVALIDA";
 
     @Override
     public void commence(
@@ -25,7 +33,13 @@ public class RespostaDeSessaoInvalida implements AuthenticationEntryPoint {
             throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setHeader("WWW-Authenticate", "Bearer");
-        response.setContentType("text/plain;charset=UTF-8");
-        response.getOutputStream().write(MENSAGEM.getBytes(StandardCharsets.UTF_8));
+        boolean substituida = SESSAO_SUBSTITUIDA.equals(request.getAttribute(ATRIBUTO_MOTIVO));
+        String corpo =
+                "{\"codigo\":\"%s\",\"mensagem\":\"%s\"}"
+                        .formatted(
+                                substituida ? SESSAO_SUBSTITUIDA : SESSAO_INVALIDA,
+                                substituida ? MENSAGEM_SUBSTITUIDA : MENSAGEM);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getOutputStream().write(corpo.getBytes(StandardCharsets.UTF_8));
     }
 }

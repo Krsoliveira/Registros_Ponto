@@ -9,6 +9,7 @@ import com.app.registro_ponto.seguranca.ControleDeTentativas;
 import com.app.registro_ponto.seguranca.JwtUtil;
 import com.app.registro_ponto.servico.ContaServico;
 import com.app.registro_ponto.servico.SenhaAtualIncorretaException;
+import com.app.registro_ponto.servico.SessaoServico;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import org.springframework.http.ResponseEntity;
@@ -27,13 +28,16 @@ public class AuthControlador {
     private final JwtUtil jwtUtil;
     private final ControleDeTentativas tentativas;
     private final ContaServico conta;
+    private final SessaoServico sessoes;
 
     public AuthControlador(
             AuthenticationManager authenticationManager,
             JwtUtil jwtUtil,
             ControleDeTentativas tentativas,
-            ContaServico conta) {
+            ContaServico conta,
+            SessaoServico sessoes) {
         this.conta = conta;
+        this.sessoes = sessoes;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.tentativas = tentativas;
@@ -54,7 +58,9 @@ public class AuthControlador {
                             new UsernamePasswordAuthenticationToken(
                                     request.getLogin(), request.getSenha()));
             tentativas.registrarSucesso(request.getLogin(), ip);
-            return ResponseEntity.ok(respostaDeLogin((Usuario) auth.getPrincipal()));
+            // Cada login abre uma sessão nova: a de outro aparelho deixa de valer.
+            Usuario comSessaoNova = sessoes.iniciar((Usuario) auth.getPrincipal());
+            return ResponseEntity.ok(respostaDeLogin(comSessaoNova));
         } catch (AuthenticationException e) {
             tentativas.registrarFalha(request.getLogin(), ip);
             EventosDeSeguranca.loginFalhou();
@@ -83,13 +89,25 @@ public class AuthControlador {
             Usuario atualizado =
                     conta.trocarSenha(logado.getLogin(), dto.getSenhaAtual(), dto.getNovaSenha());
             tentativas.registrarSucesso(logado.getLogin(), ip);
-            return ResponseEntity.ok(respostaDeLogin(atualizado));
+            return ResponseEntity.ok(respostaDeLogin(sessoes.iniciar(atualizado)));
         } catch (SenhaAtualIncorretaException e) {
             tentativas.registrarFalha(logado.getLogin(), ip);
             // 400 e não 401: o front trata 401 como sessão expirada e deslogaria quem só errou a
             // senha.
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    /**
+     * Sair encerra a sessão no servidor: o token que ficou no navegador deixa de valer na hora. Sem
+     * sessão válida não há o que encerrar e a resposta é a mesma.
+     */
+    @PostMapping("/sair")
+    public ResponseEntity<Void> sair(@AuthenticationPrincipal Usuario logado) {
+        if (logado != null) {
+            sessoes.encerrar(logado);
+        }
+        return ResponseEntity.noContent().build();
     }
 
     private LoginResponseDTO respostaDeLogin(Usuario usuario) {

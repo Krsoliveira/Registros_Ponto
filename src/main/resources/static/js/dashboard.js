@@ -390,8 +390,8 @@ async function setupUI(user) {
   });
 }
 
-function logout() {
-  API.clearSession();
+async function logout() {
+  await API.sair();
   window.location.href = '/index.html';
 }
 

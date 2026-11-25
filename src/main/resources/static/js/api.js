@@ -42,8 +42,16 @@ const API = {
     const response = await fetch(this.base + path, options);
 
     if (response.status === 401) {
+      // O servidor diz o motivo: outro login derrubou esta sessão ou ela expirou. A tela de login
+      // explica, em vez de só pedir a senha de novo.
+      const corpo = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      const motivo =
+        corpo && corpo.codigo === 'SESSAO_SUBSTITUIDA' ? 'outro-aparelho' : 'sessao-expirada';
       this.clearSession();
-      window.location.href = '/index.html';
+      window.location.href = `/index.html?motivo=${motivo}`;
       throw new Error('Sessão expirada.');
     }
     if (response.status === 403) {
@@ -58,6 +66,19 @@ const API = {
       }
     }
     return response;
+  },
+
+  // Sair encerra a sessão no servidor (o token deixa de valer em qualquer lugar) e depois no
+  // navegador. Se o servidor não responder, sai do mesmo jeito: o navegador nunca fica preso.
+  async sair() {
+    const token = this.getToken();
+    if (token) {
+      await fetch(this.base + '/auth/sair', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => null);
+    }
+    this.clearSession();
   },
 
   get(path) {

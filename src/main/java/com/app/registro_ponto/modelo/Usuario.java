@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -61,6 +62,10 @@ public class Usuario implements UserDetails {
     /** Tokens emitidos antes deste instante deixam de valer. */
     @Column(name = "senha_alterada_em")
     private Instant senhaAlteradaEm;
+
+    /** A sessão que vale agora (claim "sid" do token). Vazio: nenhuma sessão ativa. */
+    @Column(name = "sessao_atual")
+    private UUID sessaoAtual;
 
     public Usuario() {}
 
@@ -145,6 +150,14 @@ public class Usuario implements UserDetails {
 
     public void setSenhaProvisoria(boolean senhaProvisoria) {
         this.senhaProvisoria = senhaProvisoria;
+    }
+
+    public UUID getSessaoAtual() {
+        return sessaoAtual;
+    }
+
+    public void setSessaoAtual(UUID sessaoAtual) {
+        this.sessaoAtual = sessaoAtual;
     }
 
     public Instant getSenhaAlteradaEm() {
