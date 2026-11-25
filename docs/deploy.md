@@ -55,7 +55,7 @@ produção para o staging.
 | `PORT` | `8080` | O proxy aponta para ela |
 | `JWT_SECRET` | `openssl rand -base64 48` | Novo por ambiente. Trocar invalida todos os tokens |
 | `ADMIN_SENHA_INICIAL` | senha forte gerada | Só vale na **criação** do usuário `admin`; trocar depois não muda a senha (a troca é pela tela). A conta nasce com troca obrigatória |
-| `DB_URL` | `jdbc:postgresql://${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/${{Postgres.PGDATABASE}}?connectTimeout=5&socketTimeout=30` | Prazos explícitos (regra do projeto) |
+| `DB_URL` | `jdbc:postgresql://${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/${{Postgres.PGDATABASE}}?connectTimeout=5&socketTimeout=30&sslmode=require` | Prazos explícitos (regra do projeto) e TLS obrigatório (seção "TLS da conexão com o banco") |
 | `DB_USER` | `registro_ponto_app` | Papel **restrito** (seção 5) |
 | `DB_PASSWORD` | senha do papel restrito (gerada) | sealed |
 | `DB_OWNER_USER` | `${{Postgres.PGUSER}}` | Só o Flyway |
@@ -205,4 +205,32 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
 | E-mail (Resend: ativação e recuperação de senha); no staging fica desligado | #96 |
 | Consentimento e RIPD antes de dado pessoal real | #78, #80 |
 | Backup agendado e ensaio de restauração em produção | #38 (T9) |
-| TLS da conexão com o banco (`sslmode`) na rede privada (hoje `prefer`, o padrão do driver) | #119
+| Confirmar a identidade do servidor do banco (`verify-ca` ou `verify-full`, exige levar a CA do Railway ao contêiner e acompanhar a rotação) — hoje só se exige TLS | #119 |
+
+## TLS da conexão com o banco (#119)
+
+**Decisão (2026-11-25):** `sslmode=require` no `DB_URL` da aplicação, e nada mais.
+
+**O que foi medido no staging** (consulta só de leitura, `pg_stat_ssl`, `SHOW ssl` e `pg_hba_file_rules`):
+- O servidor (imagem `postgres-ssl` do Railway) está com `ssl = on`, TLS mínimo 1.2 e certificado próprio.
+- Todas as sessões da aplicação já estavam em **TLSv1.3, AES-256-GCM**: o `sslmode=prefer` (padrão do driver)
+  já negociava TLS.
+- O `pg_hba` do servidor é `host all all all scram-sha-256` (aceita com ou sem SSL), e vem da imagem; não se muda.
+
+**Por que `require`:** com `prefer`, se o servidor deixasse de oferecer TLS (troca de imagem, configuração) ou algo
+na rede forçasse a recusa, a aplicação cairia para texto puro **sem avisar**. Com `require` ela **não conecta**
+(falha fechada), em vez de seguir sem criptografia. Não exige certificado nem CA no contêiner.
+
+**Limitação aceita:** `require` não confirma a identidade do servidor (não há verificação de certificado). Isso só
+importaria diante de um atacante dentro da rede privada do próprio projeto no Railway. Confirmar a identidade
+(`verify-ca`/`verify-full`) pede levar a CA do Railway ao contêiner e acompanhar a rotação do certificado, o que é
+frágil e desproporcional ao risco hoje; fica registrado na tabela de pendências acima.
+
+**Prova:** no staging a variável foi trocada e o serviço reiniciou, aplicou a checagem do Flyway e passou a atender
+(login e demais rotas respondem), o que só acontece com TLS, porque `require` falha sem ele. Em produção, definir o
+mesmo `DB_URL` desde o primeiro deploy.
+
+**Só no Railway:** `sslmode=require` fica na variável do ambiente, nunca no `application.properties`: o PostgreSQL
+local (Docker Compose e testes) não tem SSL.
+
+**Rollback:** voltar o `DB_URL` ao valor sem `sslmode` (a aplicação reinicia sozinha).
