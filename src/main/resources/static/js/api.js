@@ -73,3 +73,15 @@ const API = {
     return this.request('PATCH', path, body);
   },
 };
+
+// Abas do mesmo navegador dividem a sessão (localStorage). Se outra aba entrou com outro usuário ou
+// saiu, esta aba não pode seguir mostrando a tela de quem estava antes: recarrega com a sessão atual
+// ou volta ao login. O evento "storage" só dispara nas OUTRAS abas, nunca na que fez a mudança.
+window.addEventListener('storage', (evento) => {
+  if (evento.key !== 'token' && evento.key !== 'user' && evento.key !== null) return;
+  if (!localStorage.getItem('token')) {
+    window.location.href = '/index.html';
+    return;
+  }
+  window.location.reload();
+});

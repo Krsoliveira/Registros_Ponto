@@ -1,6 +1,7 @@
 package com.app.registro_ponto.config;
 
 import com.app.registro_ponto.seguranca.JwtFiltro;
+import com.app.registro_ponto.seguranca.RespostaDeSessaoInvalida;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -55,6 +56,8 @@ public class SecurityConfig {
         http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .headers(SecurityConfig::cabecalhosDeSeguranca)
+                // Sem autenticação válida: 401 (a tela volta ao login). Sem permissão segue 403.
+                .exceptionHandling(e -> e.authenticationEntryPoint(new RespostaDeSessaoInvalida()))
                 .authorizeHttpRequests(auth ->
                         auth.requestMatchers("/api/auth/trocar-senha")
                                 .authenticated()
