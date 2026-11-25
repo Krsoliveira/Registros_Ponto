@@ -9,6 +9,21 @@
     }
 })();
 
+// Voltou ao login por causa da sessão: explica o porquê (o servidor mandou o motivo no 401).
+(function () {
+    const MOTIVOS = {
+        'outro-aparelho': 'Sua sessão foi encerrada porque você entrou em outro aparelho.',
+        'sessao-expirada': 'Sua sessão expirou. Entre novamente.'
+    };
+    const motivo = new URLSearchParams(window.location.search).get('motivo');
+    const texto = MOTIVOS[motivo];
+    if (!texto) return;
+    const aviso = document.getElementById('loginError');
+    aviso.textContent = texto;
+    aviso.style.display = 'block';
+    window.history.replaceState(null, '', '/index.html');
+})();
+
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 

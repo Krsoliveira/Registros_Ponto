@@ -17,9 +17,9 @@
     msg.style.display = 'block';
   }
 
-  document.getElementById('sair').addEventListener('click', (e) => {
+  document.getElementById('sair').addEventListener('click', async (e) => {
     e.preventDefault();
-    API.clearSession();
+    await API.sair();
     window.location.href = '/index.html';
   });
 

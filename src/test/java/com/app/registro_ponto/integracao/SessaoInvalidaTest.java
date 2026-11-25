@@ -78,8 +78,10 @@ class SessaoInvalidaTest extends IntegracaoBase {
     void contaQueNaoValeMais() throws Exception {
         Usuario desativado = criarUsuario(Perfil.FUNCIONARIO);
         String tokenDoDesativado = entrar(desativado);
-        desativado.setAtivo(false);
-        usuarios.save(desativado);
+        // Recarrega: o objeto criado antes do login não tem a sessão aberta por ele.
+        Usuario recarregado = usuarios.findById(desativado.getId()).orElseThrow();
+        recarregado.setAtivo(false);
+        usuarios.save(recarregado);
         Usuario apagado = criarUsuario(Perfil.FUNCIONARIO);
         String tokenDoApagado = entrar(apagado);
         dono.jdbc().update("DELETE FROM usuarios WHERE id = ?", apagado.getId());
@@ -103,8 +105,9 @@ class SessaoInvalidaTest extends IntegracaoBase {
     void senhaProvisoriaContinua403() throws Exception {
         Usuario u = criarUsuario(Perfil.FUNCIONARIO);
         String token = entrar(u);
-        u.setSenhaProvisoria(true);
-        usuarios.save(u);
+        Usuario recarregado = usuarios.findById(u.getId()).orElseThrow();
+        recarregado.setSenhaProvisoria(true);
+        usuarios.save(recarregado);
 
         MockHttpServletResponse r = pedir(token, ROTA);
 

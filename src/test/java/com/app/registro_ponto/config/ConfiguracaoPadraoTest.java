@@ -51,6 +51,13 @@ class ConfiguracaoPadraoTest {
     }
 
     @Test
+    @DisplayName("o token vale 12 horas: uma sessão esquecida não passa de um dia para o outro")
+    void tokenDeDozeHoras() throws IOException {
+        assertThat(carregar("application.properties").getProperty("jwt.expiration"))
+                .isEqualTo(String.valueOf(12 * 60 * 60 * 1000));
+    }
+
+    @Test
     @DisplayName("só o perfil dev liga os atalhos de desenvolvimento")
     void soODevLigaOsAtalhos() throws IOException {
         Properties dev = carregar("application-dev.properties");

@@ -34,6 +34,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **RN-14** O expediente não passa das **23:30** (hora local do estabelecimento; decisão de 2026-11-24, #128). Não há turno que atravesse a meia-noite, então cada dia é analisado sozinho. Marcar depois das 23:30 é **aceito** (RN-09) e **sinalizado** (`aposLimiteDoDia`, selo "Após 23:30", aviso na confirmação); não muda o cálculo de horas. Quem esqueceu a saída usa a inclusão (RN-13).
 - **RN-15** O sistema nunca fica sem administrador: desativar ou rebaixar o **último ADMIN ativo** é recusado (409), por qualquer rota e por qualquer pessoa, inclusive ele mesmo; duas requisições simultâneas são serializadas (linhas bloqueadas). O perfil de acesso se edita pela tela, com os mesmos limites do cadastro (só o ADMIN concede ADMIN e AUDITOR; quem tem só o cadastro não muda o próprio perfil).
 - **RN-16** O cargo é **só o tipo** (Gerência, Liderança, Administrativo ou Operacional), sem título livre: no máximo um cargo por tipo (regra também no banco, V12). Só o administrador cria, troca o tipo, ativa, desativa e exclui; quem gerencia funcionários só lê a lista para escolher. Cargo desativado não é escolhido de novo, mas quem já o tem continua com ele. Excluir um cargo com funcionário vinculado é recusado (409); trocar para um tipo que já existe também. A API segue devolvendo `titulo` (sempre o nome do tipo) e ignora o `titulo` enviado.
+- **RN-17** Uma sessão por usuário, em todos os perfis: cada login (e cada troca de senha) abre uma sessão nova e a anterior deixa de valer na próxima requisição dela, que recebe 401 com o motivo `SESSAO_SUBSTITUIDA` (a tela explica "você entrou em outro aparelho"). Sair encerra a sessão no servidor. O token vale 12 horas. Sem autenticação válida a resposta é 401 (`SESSAO_INVALIDA`); sem permissão segue 403.
 - **RN-11** As marcações existentes migram preservadas: recebem NSR na ordem do tempo, hash encadeado calculado na migração e `origem = MIGRADA`; o CPF pode faltar só nelas.
 
 ## Critérios de aceite
@@ -60,6 +61,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **CA-22** (RN-15) Dado um único administrador ativo, quando ele tenta se desativar ou se rebaixar (PATCH ou PUT), então recebe 409 com a explicação e nada muda; com dois, um desativa o outro e o que sobra fica protegido; dois administradores se desativando ao mesmo tempo nunca zeram os ativos; o rebaixado perde o acesso administrativo na hora.
 - **CA-23** (RN-16) Dado cargos antigos com título e funcionários vinculados, quando a V12 roda, então sobra um cargo genérico por tipo, cada funcionário passa para o genérico do seu tipo e nenhum se perde; o banco recusa um segundo cargo do mesmo tipo e um título que não seja o do tipo.
 - **CA-24** (RN-16) Dado o administrador, quando cria, troca o tipo, ativa, desativa ou exclui um cargo, então funciona; tipo repetido e exclusão com funcionário vinculado dão 409 com explicação; RH lê a lista mas recebe 403 nas demais ações; funcionário e auditor recebem 403 em tudo.
+- **CA-25** (RN-17) Dado o mesmo usuário em dois aparelhos, quando entra no segundo, então o primeiro recebe 401 `SESSAO_SUBSTITUIDA` na próxima ação e volta ao login com a explicação; vale para todos os perfis; Sair invalida o token no servidor; a troca de senha abre sessão nova; token sem sessão é recusado; o token vale 12 horas.
 - **CA-13** (RN-11) Dado as marcações antigas, quando a migração roda, então NSR e hash são preenchidos na ordem do tempo, nenhuma é perdida e o rollback restaura o estado anterior.
 
 ## Contrato e dados
@@ -111,6 +113,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T7d | Tela do RH com as marcações incompletas da equipe e aviso no banco de horas (#127) | CA-21 | Em revisão | |
 | T7e | Último administrador protegido e edição do perfil pela tela (#107, #124) | CA-22 | Em revisão | |
 | T7f | Cargo por tipo, sem título, com CRUD do administrador (V12) | CA-23, CA-24 | Em revisão | |
+| T7g | Sessão única por usuário, Sair no servidor e token de 12 h (V13) | CA-25 | Em revisão | |
 | T7b | Incluir marcação esquecida pelo funcionário, com justificativa, sem aprovação, desligada por padrão (V11, ADR-0008) | CA-16 a CA-19 | Em revisão | |
 | T7c | Limite das 23:30: aceitar e sinalizar a marcação depois dele (#128) | CA-20 | Em revisão | |
 | T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
@@ -139,6 +142,7 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-22 | `UltimoAdministradorApiTest` (único, dois administradores, rebaixar vale na hora, concorrência em 5 rodadas, não administrador); mutação: sem o bloqueio a concorrência falha, sem a conferência 3 testes falham; conferência no Chromium (editar perfil, recusa explicada, RH sem ADMIN/AUDITOR) |
 | CA-23 | `MigracaoCargoPorTipoTest` (títulos viram genéricos, ninguém perde o vínculo, reaproveita o genérico, tabela vazia, o banco impõe a regra) |
 | CA-24 | `CargoCrudApiTest` (lista, cadastrar, tipo repetido, tipo inválido, trocar o tipo, ativar e desativar, excluir, perfis, cargo desativado); mutações: sem a autorização do DELETE e sem a conferência de uso, 2 testes falham; conferência no Chromium |
+| CA-25 | `SessaoUnicaTest` (último login derruba o anterior, todos os perfis, Sair, Sair sem sessão, Sair com senha provisória, troca de senha, token sem sessão, evento no log); `SessaoInvalidaTest`; `ConfiguracaoPadraoTest.tokenDeDozeHoras`; mutação: sem a conferência da sessão, 4 testes falham; conferência no Chromium com dois aparelhos |
 | CA-13 | `MigracaoMarcacoesLegadasTest.numeraEEncadeia`, `preencheOsCampos`, `tabelaVazia`, `recusaSemEstabelecimento`, `recusaCadeiaJaIniciada`, `migradaConfereComHashMarcacao` (2500 marcações, atravessa os lotes); `HashCongeladoDaMigracaoTest` |
 | CA-03 (banco) | `ContracaoDoRegistroTest` (sem NSR, NSR repetido, hora local incoerente, CPF só na migrada) |
 | RN-03 (telas) | `TelasDeCadastroApiTest` (opções, aviso, lote tudo ou nada, limites, permissões, documento travado); conferência no Chromium com Playwright (estabelecimentos, pendências, lote, edição, aviso ao marcar) |
