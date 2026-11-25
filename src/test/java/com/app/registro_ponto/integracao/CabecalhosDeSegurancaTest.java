@@ -64,6 +64,53 @@ class CabecalhosDeSegurancaTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName(
+            "a CSP fecha tudo no próprio domínio: sem unsafe-inline, unsafe-eval nem origem externa")
+    void politicaDeConteudoRestrita() throws Exception {
+        MockHttpServletResponse r =
+                comEtag.perform(get("/dashboard.html")).andReturn().getResponse();
+
+        String csp = r.getHeader("Content-Security-Policy");
+
+        assertThat(csp)
+                .contains("default-src 'self'")
+                .contains("script-src 'self'")
+                .contains("style-src 'self'")
+                .contains("font-src 'self'")
+                .contains("connect-src 'self'")
+                .contains("object-src 'none'")
+                .contains("base-uri 'self'")
+                .contains("form-action 'self'")
+                .contains("frame-ancestors 'none'")
+                .doesNotContain("unsafe-inline")
+                .doesNotContain("unsafe-eval")
+                .doesNotContain("http:")
+                .doesNotContain("https:")
+                .doesNotContain("*");
+    }
+
+    @Test
+    @DisplayName(
+            "fontes, ícones e Chart.js saem do próprio domínio, sem login, com cache de um ano")
+    void arquivosDeTerceirosLocais() throws Exception {
+        for (String caminho :
+                List.of(
+                        "/vendor/chartjs-4.4.4/chart.umd.js",
+                        "/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css",
+                        "/vendor/bootstrap-icons-1.11.3/fonts/bootstrap-icons.woff2",
+                        "/vendor/inter-5.1.1/inter-latin-wght-normal.woff2")) {
+            MockHttpServletResponse r = comEtag.perform(get(caminho)).andReturn().getResponse();
+
+            assertThat(r.getStatus()).as(caminho).isEqualTo(200);
+            assertThat(r.getHeader("Cache-Control"))
+                    .as(caminho)
+                    .contains("max-age=31536000")
+                    .contains("immutable");
+            exigirCabecalhosDeSeguranca(r, caminho);
+        }
+    }
+
+    @Test
     @DisplayName("páginas, scripts e estilos trazem os cabeçalhos de segurança")
     void estaticos() throws Exception {
         for (String caminho :

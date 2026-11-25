@@ -16,6 +16,64 @@ const PERFIL_LABELS = {
   AUDITOR: 'Auditor',
 };
 
+// ── CLIQUES E FORMULÁRIOS SEM MANIPULADOR INLINE (CSP, #102) ──
+// Mostrar ou esconder: a classe "oculto" esconde, o style.display (que vale mais) mostra. Quem queria
+// "voltar ao padrão" com style.display = '' passa por aqui, senão a classe continuaria escondendo.
+function exibir(elemento, visivel) {
+  elemento.classList.toggle('oculto', !visivel);
+  elemento.style.display = '';
+}
+
+// Mensagem de resultado: troca só o estado (success ou error) e mantém as demais classes do elemento
+// (margens, oculto). Antes, className = 'ponto-msg' apagava tudo; com o estilo inline isso não importava.
+function definirMensagem(elemento, estado) {
+  elemento.classList.remove('success', 'error');
+  elemento.classList.add('ponto-msg');
+  if (estado) elemento.classList.add(estado);
+}
+
+// Cada elemento com data-acao chama a função de mesmo nome (lista fechada: nada de eval nem window[nome]).
+// O data-id, quando existe, vai como número.
+const ACOES = {
+  toggleSidebar: () => toggleSidebar(),
+  logout: () => logout(),
+  irParaBanco: () => showView('banco', document.querySelector('.nav-item[data-view=banco]')),
+  confirmarPonto: () => confirmarPonto(),
+  cancelarSelecao: () => cancelarSelecao(),
+  alternarFormularioDeInclusao: () => alternarFormularioDeInclusao(),
+  adicionarLinhaDeInclusao: () => adicionarLinhaDeInclusao(),
+  carregarBancoHoras: () => carregarBancoHoras(),
+  carregarFuncionarios: () => carregarFuncionarios(),
+  carregarEstabelecimentos: () => carregarEstabelecimentos(),
+  carregarIncompletas: () => carregarIncompletas(),
+  carregarTabelaCargos: () => carregarTabelaCargos(),
+  salvarPermissoesCrud: () => salvarPermissoesCrud(),
+  prosseguirSemGeo: () => prosseguirSemGeo(),
+  solicitarGeolocalizacao: () => solicitarGeolocalizacao(),
+  auditoriaSelecionar: (el) => auditoriaSelecionar(Number(el.dataset.id)),
+  editarFuncionario: (el) => editarFuncionario(Number(el.dataset.id)),
+  editarEstabelecimento: (el) => editarEstabelecimento(Number(el.dataset.id)),
+  alternarEstabelecimento: (el) => alternarEstabelecimento(Number(el.dataset.id)),
+};
+
+document.addEventListener('click', (evento) => {
+  const navegacao = evento.target.closest('.nav-item[data-view]');
+  if (navegacao) {
+    showView(navegacao.dataset.view, navegacao);
+    return;
+  }
+  const alvo = evento.target.closest('[data-acao]');
+  const acao = alvo && ACOES[alvo.dataset.acao];
+  if (acao) acao(alvo);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  const formDeInclusao = document.getElementById('inclusaoForm');
+  if (formDeInclusao) formDeInclusao.addEventListener('submit', enviarInclusao);
+  const justificativa = document.getElementById('inclusaoJustificativa');
+  if (justificativa) justificativa.addEventListener('input', atualizarContadorDaInclusao);
+});
+
 // ── INIT ─────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   const user = API.getUser();
@@ -162,8 +220,8 @@ async function auditoriaCarregarFuncionarios(pagina) {
           .map(
             (f) => `
             <tr>
-                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(f.matricula)}${f.cpfMascarado ? ' · CPF ' + escapeHtml(f.cpfMascarado) : ''}${f.ativo ? '' : ' · inativo'}</small></td>
-                <td><button type="button" class="btn-sm" onclick="auditoriaSelecionar(${f.id})" aria-label="Escolher ${escapeHtml(f.nome)}">Escolher</button></td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${escapeHtml(f.matricula)}${f.cpfMascarado ? ' · CPF ' + escapeHtml(f.cpfMascarado) : ''}${f.ativo ? '' : ' · inativo'}</small></td>
+                <td><button type="button" class="btn-sm" data-acao="auditoriaSelecionar" data-id="${f.id}" aria-label="Escolher ${escapeHtml(f.nome)}">Escolher</button></td>
             </tr>`
           )
           .join('')
@@ -185,7 +243,7 @@ function auditoriaSelecionar(id) {
   document.getElementById('audPaginacao').innerHTML = '';
   const msg = document.getElementById('audMsg');
   msg.textContent = '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   document.getElementById('audCadeiaMsg').textContent = '';
   document.getElementById('btnCadeiaAuditoria').style.display =
     f.estabelecimentoId == null ? 'none' : '';
@@ -198,7 +256,7 @@ async function auditoriaConsultar(pagina) {
   const tbody = document.querySelector('#tableAuditoriaMarcacoes tbody');
   const inicio = document.getElementById('aud-inicio').value;
   const fim = document.getElementById('aud-fim').value;
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   msg.textContent = 'Consultando...';
   btn.disabled = true;
   try {
@@ -223,7 +281,7 @@ async function auditoriaConsultar(pagina) {
                 <td>${m.nsr == null ? '--' : escapeHtml(String(m.nsr))}</td>
                 <td>${escapeHtml(formatarInstanteComFuso(m.instanteMarcacao))}</td>
                 <td>${escapeHtml(m.tipoLabel)}</td>
-                <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}</td>
+                <td class="texto-suave fs-80">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}</td>
                 <td><code title="${escapeHtml(m.hash || '')}">${escapeHtml((m.hash || '').slice(0, 12))}${m.hash ? '…' : ''}</code></td>
             </tr>`
           )
@@ -245,7 +303,7 @@ async function auditoriaConsultar(pagina) {
 async function auditoriaConferirCadeia() {
   if (!auditoriaAlvo || auditoriaAlvo.estabelecimentoId == null) return;
   const msg = document.getElementById('audCadeiaMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   msg.textContent = 'Conferindo...';
   const res = await API.get(
     `/estabelecimentos/${auditoriaAlvo.estabelecimentoId}/verificacao-da-cadeia`
@@ -301,10 +359,10 @@ async function setupUI(user) {
 
   document
     .querySelectorAll('.admin-only')
-    .forEach((el) => (el.style.display = isAdmin ? '' : 'none'));
+    .forEach((el) => exibir(el, isAdmin));
   document
     .querySelectorAll('.funcionario-only')
-    .forEach((el) => (el.style.display = marcaPonto ? '' : 'none'));
+    .forEach((el) => exibir(el, marcaPonto));
 
   try {
     const res = await API.get('/permissoes/minhas');
@@ -319,11 +377,11 @@ async function setupUI(user) {
   const podeCrud = recursosUsuario.includes('FUNCIONARIO_CRUD');
   document.querySelectorAll('.crud-funcionarios').forEach((el) => {
     if (el.classList.contains('nav-item')) {
-      el.style.display = podeCrud ? '' : 'none';
+      exibir(el, podeCrud);
     } else if (el.classList.contains('view')) {
       // views ficam hidden até showView
     } else {
-      el.style.display = podeCrud ? '' : 'none';
+      exibir(el, podeCrud);
     }
   });
 }
@@ -491,9 +549,9 @@ function renderTopExtras(lista) {
     .map(
       (f) => `
         <tr>
-            <td><strong>${f.nome}</strong><br><small style="color:var(--text-muted)">${f.matricula}</small></td>
+            <td><strong>${f.nome}</strong><br><small class="texto-suave">${f.matricula}</small></td>
             <td>${f.totalHoras.toFixed(1)}h</td>
-            <td style="color:var(--success);font-weight:600">+${f.horasExtras.toFixed(1)}h</td>
+            <td class="texto-sucesso negrito">+${f.horasExtras.toFixed(1)}h</td>
         </tr>`
     )
     .join('');
@@ -513,10 +571,10 @@ function renderUltimosRegistros(lista) {
     .map(
       (r) => `
         <tr>
-            <td><strong>${escapeHtml(r.nomeFuncionario)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(r.matricula)}</small></td>
+            <td><strong>${escapeHtml(r.nomeFuncionario)}</strong><br><small class="texto-suave">${escapeHtml(r.matricula)}</small></td>
             <td><span class="badge ${tipoColors[r.tipo] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
             <td>${escapeHtml(r.horario)}</td>
-            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
+            <td class="texto-suave fs-80">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
     .join('');
@@ -641,7 +699,7 @@ function prepararInclusaoDeMarcacao(habilitada, diasDaJanela) {
 
 function alternarFormularioDeInclusao() {
   const form = document.getElementById('inclusaoForm');
-  const abrir = form.style.display === 'none';
+  const abrir = getComputedStyle(form).display === 'none';
   form.style.display = abrir ? 'block' : 'none';
   document.getElementById('btnAbrirInclusao').style.display = abrir
     ? 'none'
@@ -650,7 +708,7 @@ function alternarFormularioDeInclusao() {
     document.getElementById('inclusaoLinhas').replaceChildren();
     adicionarLinhaDeInclusao();
     document.getElementById('inclusaoMsg').textContent = '';
-    document.getElementById('inclusaoMsg').className = 'ponto-msg';
+    definirMensagem(document.getElementById('inclusaoMsg'), '');
   }
 }
 
@@ -703,7 +761,7 @@ function atualizarContadorDaInclusao() {
 function mostrarMensagemDeInclusao(texto, sucesso) {
   const msg = document.getElementById('inclusaoMsg');
   msg.textContent = texto;
-  msg.className = 'ponto-msg ' + (sucesso ? 'success' : 'error');
+  definirMensagem(msg, sucesso ? 'success' : 'error');
 }
 
 async function mensagemDeErro(res) {
@@ -917,7 +975,7 @@ function renderHistorico(lista) {
         <tr>
             <td><strong>${escapeHtml(r.data)}</strong> ${escapeHtml(r.hora)}</td>
             <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
-            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
+            <td class="texto-suave fs-80">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
     .join('');
@@ -950,7 +1008,7 @@ async function carregarTiposPonto() {
   document.getElementById('tiposContainer').style.display = 'block';
   document.getElementById('pontoForm').style.display = 'none';
   document.getElementById('pontoMsg').textContent = '';
-  document.getElementById('pontoMsg').className = 'ponto-msg';
+  definirMensagem(document.getElementById('pontoMsg'), '');
 
   try {
     const res = await API.get('/ponto/tipos-disponiveis');
@@ -1062,7 +1120,7 @@ function solicitarGeolocalizacao() {
   if (!navigator.geolocation) {
     geoStatus.innerHTML =
       '<i class="bi bi-exclamation-triangle"></i> Geolocalização não suportada neste navegador.<br>' +
-      '<button class="btn-geo-skip" onclick="prosseguirSemGeo()">Prosseguir sem GPS</button>';
+      '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>';
     geoStatus.className = 'geo-status geo-error';
     return;
   }
@@ -1080,8 +1138,8 @@ function solicitarGeolocalizacao() {
     () => {
       geoStatus.innerHTML =
         '<i class="bi bi-geo-alt-fill"></i> Permissão de localização negada.<br>' +
-        '<button class="btn-geo-retry" onclick="solicitarGeolocalizacao()"><i class="bi bi-arrow-clockwise"></i> Tentar novamente</button>' +
-        '<button class="btn-geo-skip" onclick="prosseguirSemGeo()">Prosseguir sem GPS</button>';
+        '<button class="btn-geo-retry" data-acao="solicitarGeolocalizacao"><i class="bi bi-arrow-clockwise"></i> Tentar novamente</button>' +
+        '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>';
       geoStatus.className = 'geo-status geo-error';
     },
     { timeout: 10000, enableHighAccuracy: true }
@@ -1124,7 +1182,7 @@ async function confirmarPonto() {
   const msgDiv = document.getElementById('pontoMsg');
   btn.disabled = true;
   msgDiv.textContent = 'Registrando...';
-  msgDiv.className = 'ponto-msg';
+  definirMensagem(msgDiv, '');
 
   try {
     const res = await API.post('/ponto/bater', {
@@ -1213,7 +1271,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btn.disabled = true;
     msgDiv.textContent = 'Registrando...';
-    msgDiv.className = 'ponto-msg';
+    definirMensagem(msgDiv, '');
 
     try {
       const res = await API.post('/banco-horas/compensacao', {
@@ -1326,7 +1384,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const grupo = document.getElementById('cargo-grupo').value;
     btn.disabled = true;
     msgDiv.textContent = 'Salvando...';
-    msgDiv.className = 'ponto-msg';
+    definirMensagem(msgDiv, '');
     try {
       const res = await API.post('/cargos', { titulo, grupo });
       if (res.ok) {
@@ -1385,12 +1443,12 @@ function linhaDeFuncionario(f) {
   return `
             <tr>
                 <td>${escapeHtml(f.matricula)}</td>
-                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
-                <td>${f.cargo ? `${escapeHtml(f.cargo.titulo)} <small style="color:var(--text-muted)">(${escapeHtml(f.cargo.grupoNome)})</small>` : '—'}</td>
-                <td>${escapeHtml(f.turno)}<br><small style="color:var(--text-muted)">${f.cargaHorariaSemanal}h/sem</small></td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
+                <td>${f.cargo ? `${escapeHtml(f.cargo.titulo)} <small class="texto-suave">(${escapeHtml(f.cargo.grupoNome)})</small>` : '—'}</td>
+                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${f.cargaHorariaSemanal}h/sem</small></td>
                 <td>${celulaEstab}</td>
                 <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>
-                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})" aria-label="Editar CPF, estabelecimento e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento e perfil"><i class="bi bi-pencil"></i></button></td>
+                <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}" aria-label="Editar CPF, estabelecimento e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento e perfil"><i class="bi bi-pencil"></i></button></td>
             </tr>`;
 }
 
@@ -1458,9 +1516,9 @@ function renderPendencias() {
       return `
             <tr>
                 <td>${selecionavel ? `<input type="checkbox" class="pendencia-check" value="${f.id}" aria-label="Selecionar ${escapeHtml(f.nome)}">` : ''}</td>
-                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(f.matricula)}</small></td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${escapeHtml(f.matricula)}</small></td>
                 <td>${faltas.map((x) => `<span class="badge badge-warn">${escapeHtml(x)}</span>`).join(' ')}</td>
-                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})">Completar</button></td>
+                <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}">Completar</button></td>
             </tr>`;
     })
     .join('');
@@ -1486,9 +1544,9 @@ function editarFuncionario(id) {
     : '';
   const msg = document.getElementById('edicaoMsg');
   msg.textContent = '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const painel = document.getElementById('painelEdicaoFuncionario');
-  painel.style.display = '';
+  exibir(painel, true);
   painel.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -1499,7 +1557,7 @@ function fecharEdicaoDeFuncionario() {
 
 async function vincularSelecionadosEmLote() {
   const msg = document.getElementById('loteMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const ids = [...document.querySelectorAll('.pendencia-check:checked')].map(
     (c) => parseInt(c.value, 10)
   );
@@ -1541,7 +1599,7 @@ async function salvarEdicaoDeFuncionario(e) {
   e.preventDefault();
   if (!funcionarioEmEdicao) return;
   const msg = document.getElementById('edicaoMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const corpo = {};
   const cpf = document.getElementById('e-cpf');
   if (!cpf.disabled && cpf.value.trim()) corpo.cpf = cpf.value.trim();
@@ -1630,12 +1688,12 @@ function linhaDeEstabelecimento(e) {
     .join(' · ');
   return `
             <tr>
-                <td><strong>${escapeHtml(e.nome)}</strong><br><small style="color:var(--text-muted)">${detalhe}</small></td>
+                <td><strong>${escapeHtml(e.nome)}</strong><br><small class="texto-suave">${detalhe}</small></td>
                 <td>${situacao}</td>
                 <td>${e.nsrAtual > 0 ? e.nsrAtual : 'Nenhuma'}</td>
                 <td>
-                    <button type="button" class="btn-sm" onclick="editarEstabelecimento(${e.id})" aria-label="Editar ${escapeHtml(e.nome)}" title="Editar"><i class="bi bi-pencil"></i></button>
-                    <button type="button" class="btn-sm" onclick="alternarEstabelecimento(${e.id})" aria-label="${e.ativo ? 'Desativar' : 'Ativar'} ${escapeHtml(e.nome)}" title="${e.ativo ? 'Desativar' : 'Ativar'}"><i class="bi ${e.ativo ? 'bi-toggle-on' : 'bi-toggle-off'}"></i></button>
+                    <button type="button" class="btn-sm" data-acao="editarEstabelecimento" data-id="${e.id}" aria-label="Editar ${escapeHtml(e.nome)}" title="Editar"><i class="bi bi-pencil"></i></button>
+                    <button type="button" class="btn-sm" data-acao="alternarEstabelecimento" data-id="${e.id}" aria-label="${e.ativo ? 'Desativar' : 'Ativar'} ${escapeHtml(e.nome)}" title="${e.ativo ? 'Desativar' : 'Ativar'}"><i class="bi ${e.ativo ? 'bi-toggle-on' : 'bi-toggle-off'}"></i></button>
                 </td>
             </tr>`;
 }
@@ -1653,13 +1711,13 @@ function editarEstabelecimento(id) {
   document.getElementById('estabFormTitulo').textContent =
     'Editar estabelecimento';
   document.getElementById('btnSalvarEstab').textContent = 'Salvar alterações';
-  document.getElementById('btnCancelarEstab').style.display = '';
+  exibir(document.getElementById('btnCancelarEstab'), true);
   const msg = document.getElementById('estabMsg');
   msg.textContent =
     e.nsrAtual > 0
       ? 'O documento não pode mais ser alterado: já há marcações registradas.'
       : '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
 }
 
 function limparFormularioDeEstabelecimento() {
@@ -1684,7 +1742,7 @@ async function alternarEstabelecimento(id) {
   )
     return;
   const msg = document.getElementById('estabMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const res = await API.put(`/estabelecimentos/${id}`, { ativo: !e.ativo });
   if (res.ok) {
     msg.textContent = '';
@@ -1713,7 +1771,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!doc.disabled) corpo.documento = doc.value.trim();
     btn.disabled = true;
     msg.textContent = 'Salvando...';
-    msg.className = 'ponto-msg';
+    definirMensagem(msg, '');
     try {
       const res = estabelecimentoEmEdicao
         ? await API.put(`/estabelecimentos/${estabelecimentoEmEdicao.id}`, corpo)
@@ -1751,7 +1809,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.disabled = true;
     ocultarSenhaGerada();
     msgDiv.textContent = 'Cadastrando...';
-    msgDiv.className = 'ponto-msg';
+    definirMensagem(msgDiv, '');
     try {
       const cargoVal = document.getElementById('c-cargo').value;
       const body = {
@@ -1840,12 +1898,12 @@ async function carregarPermissoesCrud() {
   const msg = document.getElementById('permMsg');
   if (!box) return;
   msg.textContent = '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   try {
     const res = await API.get('/permissoes/recursos/FUNCIONARIO_CRUD');
     if (!res.ok) {
       msg.textContent = await res.text();
-      msg.className = 'ponto-msg error';
+      definirMensagem(msg, 'error');
       return;
     }
     const data = await res.json();
@@ -1863,7 +1921,7 @@ async function carregarPermissoesCrud() {
       .join('');
   } catch (e) {
     msg.textContent = 'Erro ao carregar permissões.';
-    msg.className = 'ponto-msg error';
+    definirMensagem(msg, 'error');
   }
 }
 
@@ -1876,21 +1934,21 @@ async function salvarPermissoesCrud() {
   if (!perfis.includes('ADMIN')) perfis.push('ADMIN');
 
   msg.textContent = 'Salvando...';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   try {
     const res = await API.put('/permissoes/recursos/FUNCIONARIO_CRUD', { perfis });
     const text = await res.text();
     if (!res.ok) {
       msg.textContent = text || 'Falha ao salvar.';
-      msg.className = 'ponto-msg error';
+      definirMensagem(msg, 'error');
       return;
     }
     msg.textContent = 'Permissões atualizadas.';
-    msg.className = 'ponto-msg success';
+    definirMensagem(msg, 'success');
     carregarPermissoesCrud();
   } catch (e) {
     msg.textContent = 'Erro de conexão.';
-    msg.className = 'ponto-msg error';
+    definirMensagem(msg, 'error');
   }
 }
 
@@ -1906,7 +1964,7 @@ function limparRelatorioErro() {
   const el = document.getElementById('relatorioMsg');
   if (!el) return;
   el.textContent = '';
-  el.className = 'ponto-msg';
+  definirMensagem(el, '');
   el.style.display = 'none';
 }
 
@@ -1914,7 +1972,7 @@ function mostrarRelatorioErro(msg) {
   const el = document.getElementById('relatorioMsg');
   if (!el) return;
   el.textContent = msg;
-  el.className = 'ponto-msg error';
+  definirMensagem(el, 'error');
   el.style.display = 'block';
 }
 
@@ -2013,7 +2071,7 @@ async function buscarRelatorio() {
                 <td>${relatorioEscapeHtml(r.data)}</td>
                 <td>${relatorioEscapeHtml(r.hora)}</td>
                 <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
-                <td style="color:var(--text-muted)">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
+                <td class="texto-suave">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
             </tr>`
       )
       .join('');

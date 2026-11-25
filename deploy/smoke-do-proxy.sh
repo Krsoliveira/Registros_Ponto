@@ -97,6 +97,15 @@ CAB_API="$(cliente -si -X POST -H 'Content-Type: application/json' -H 'X-Real-IP
 R=0; echo "$CAB_API" | grep -qi '^cache-control: .*no-store' || R=1
 [ "$(echo "$CAB_API" | grep -ci '^x-content-type-options:')" = "1" ] || R=1
 conferir "a API nunca é guardada (Cache-Control no-store) e leva os cabeçalhos pelo proxy" $R
+# Só os cabeçalhos (-D - com o corpo descartado): o arquivo tem 200 KB e, no pipe, o grep -q o interromperia
+# (com pipefail, o SIGPIPE seria lido como falha).
+CAB_VENDOR="$(cliente -s -D - -o /dev/null "$P/vendor/chartjs-4.4.4/chart.umd.js" | tr -d '\r')"
+R=0; echo "$CAB_VENDOR" | grep -q '^HTTP/[0-9.]* 200' || R=1
+echo "$CAB_VENDOR" | grep -qi '^cache-control: .*immutable' || R=1
+conferir "fontes, ícones e Chart.js saem do próprio domínio, versionados e em cache longo (CDN nunca)" $R
+R=0; echo "$CAB" | grep -qi "^content-security-policy: .*script-src 'self'" || R=1
+echo "$CAB" | grep -qi "^content-security-policy: .*unsafe-inline" && R=1
+conferir "a CSP da aplicação passa pelo proxy inteira e sem unsafe-inline" $R
 R=0; echo "$CAB" | grep -qi '^strict-transport-security:' && R=1
 conferir "sem HTTPS confirmado pela borda, não há HSTS" $R
 CAB_HTTPS="$(cliente -si -H 'X-Forwarded-Proto: https' "$P/index.html" | tr -d '\r')"
