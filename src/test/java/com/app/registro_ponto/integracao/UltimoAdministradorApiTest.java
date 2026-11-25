@@ -165,7 +165,15 @@ class UltimoAdministradorApiTest extends IntegracaoBase {
 
                 List<Integer> respostas = List.of(fa.get(), fb.get());
 
-                assertThat(respostas).as("rodada %d", rodada).containsExactlyInAnyOrder(200, 409);
+                // Uma desativação passa e a outra não. A que não passa é 409 (o bloqueio a fez
+                // esperar e ela viu só um administrador) ou 403 (o outro já desativou quem pediu,
+                // e a conta perdeu o acesso antes de a requisição chegar à regra). Nunca 200 e 200.
+                assertThat(respostas).as("rodada %d", rodada).containsOnlyOnce(200);
+                assertThat(respostas)
+                        .as("rodada %d", rodada)
+                        .filteredOn(status -> status != 200)
+                        .singleElement()
+                        .isIn(409, 403);
                 long ativos =
                         dono.jdbc()
                                 .queryForObject(
