@@ -4,14 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Registro de Ponto</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-    />
+    <link rel="preload" href="vendor/inter-5.1.1/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="css/fontes.css" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body class="dashboard-page">
@@ -19,7 +14,7 @@
     <div
       class="sidebar-overlay"
       id="sidebarOverlay"
-      onclick="toggleSidebar()"
+      data-acao="toggleSidebar"
     ></div>
 
     <!-- SIDEBAR -->
@@ -32,67 +27,58 @@
         <a
           class="nav-item active"
           data-view="home"
-          onclick="showView('home', this)"
         >
           <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
         </a>
         <a
           class="nav-item funcionario-only"
           data-view="ponto"
-          onclick="showView('ponto', this)"
         >
           <i class="bi bi-fingerprint"></i><span>Bater Ponto</span>
         </a>
         <a
           class="nav-item funcionario-only"
           data-view="banco"
-          onclick="showView('banco', this)"
         >
           <i class="bi bi-wallet2"></i><span>Banco de Horas</span>
         </a>
         <a
-          class="nav-item crud-funcionarios"
+          class="nav-item crud-funcionarios oculto"
           data-view="funcionarios"
-          onclick="showView('funcionarios', this)"
-          style="display: none"
+         
         >
           <i class="bi bi-people"></i><span>Funcionários</span>
         </a>
         <a
-          class="nav-item crud-funcionarios"
+          class="nav-item crud-funcionarios oculto"
           data-view="incompletas"
-          onclick="showView('incompletas', this)"
-          style="display: none"
+         
         >
           <i class="bi bi-exclamation-triangle"></i
           ><span>Marcações incompletas</span>
         </a>
         <a
-          class="nav-item crud-funcionarios"
+          class="nav-item crud-funcionarios oculto"
           data-view="cargos"
-          onclick="showView('cargos', this)"
-          style="display: none"
+         
         >
           <i class="bi bi-briefcase"></i><span>Cargos</span>
         </a>
         <a
           class="nav-item admin-only"
           data-view="estabelecimentos"
-          onclick="showView('estabelecimentos', this)"
         >
           <i class="bi bi-building"></i><span>Estabelecimentos</span>
         </a>
         <a
           class="nav-item admin-only"
           data-view="permissoes"
-          onclick="showView('permissoes', this)"
         >
           <i class="bi bi-shield-lock"></i><span>Permissões</span>
         </a>
         <a
           class="nav-item"
           data-view="relatorio"
-          onclick="showView('relatorio', this)"
         >
           <i class="bi bi-bar-chart"></i><span>Relatório</span>
         </a>
@@ -106,7 +92,7 @@
         <button
           type="button"
           class="btn-logout"
-          onclick="logout()"
+          data-acao="logout"
           aria-label="Sair da conta"
         >
           <i class="bi bi-box-arrow-right" aria-hidden="true"></i
@@ -120,7 +106,7 @@
       type="button"
       class="sidebar-toggle"
       id="sidebarToggle"
-      onclick="toggleSidebar()"
+      data-acao="toggleSidebar"
       aria-label="Abrir menu"
       aria-controls="sidebar"
       aria-expanded="false"
@@ -140,7 +126,7 @@
 
       <!-- ── ADMIN HOME ───────────────────────────────────────── -->
       <!-- ── HOME DO AUDITOR ──────────────────────────────────── -->
-      <section id="view-home-auditor" class="view" style="display: none">
+      <section id="view-home-auditor" class="view oculto">
         <div class="panel">
           <div class="panel-body">
             <div class="ponto-msg success" role="note">
@@ -214,7 +200,7 @@
                 <tbody></tbody>
               </table>
               <div id="audPaginacao" class="ponto-msg"></div>
-              <button type="button" class="btn-sm" id="btnCadeiaAuditoria" style="display: none">
+              <button type="button" class="btn-sm oculto" id="btnCadeiaAuditoria">
                 <i class="bi bi-link-45deg"></i> Conferir a cadeia do estabelecimento
               </button>
               <div id="audCadeiaMsg" class="ponto-msg" role="status"></div>
@@ -287,9 +273,9 @@
                 <tbody></tbody>
               </table>
               <div
-                class="empty-state"
+                class="empty-state oculto"
                 id="emptyTopExtras"
-                style="display: none"
+               
               >
                 <i class="bi bi-check-circle"></i> Nenhuma hora extra.
               </div>
@@ -319,8 +305,8 @@
       <!-- ── FUNCIONÁRIO HOME ─────────────────────────────────── -->
       <section
         id="view-home-func"
-        class="view funcionario-only"
-        style="display: none"
+        class="view funcionario-only oculto"
+       
       >
         <div class="status-banner" id="statusBanner">
           <div class="status-dot" id="statusDot"></div>
@@ -328,9 +314,9 @@
         </div>
         <div
           id="avisoPendenciasHome"
-          class="aviso-pendencias"
+          class="aviso-pendencias oculto"
           role="status"
-          style="display: none"
+         
         ></div>
         <div class="cards-row">
           <div class="stat-card">
@@ -359,11 +345,9 @@
             </div>
           </div>
           <div
-            class="stat-card"
-            onclick="
-              showView('banco', document.querySelector('[data-view=banco]'))
-            "
-            style="cursor: pointer"
+            class="stat-card cursor-pointer"
+            data-acao="irParaBanco"
+           
           >
             <div class="stat-icon" id="saldoIcon">
               <i class="bi bi-wallet2"></i>
@@ -410,8 +394,8 @@
       <!-- ── BATER PONTO ──────────────────────────────────────── -->
       <section
         id="view-ponto"
-        class="view funcionario-only"
-        style="display: none"
+        class="view funcionario-only oculto"
+       
       >
         <div class="ponto-card glass">
           <div class="ponto-clock" id="pontoClock">00:00:00</div>
@@ -419,8 +403,8 @@
 
           <div
             id="statusBannerPonto"
-            class="status-banner"
-            style="margin: 16px auto; width: fit-content"
+            class="status-banner centralizado-ajustado"
+           
           >
             <div class="status-dot" id="statusDotPonto"></div>
             <span id="statusTextPonto">Verificando...</span>
@@ -428,16 +412,16 @@
 
           <div
             id="avisoCadastro"
-            class="ponto-msg error"
+            class="ponto-msg error oculto"
             role="alert"
-            style="display: none"
+           
           ></div>
 
           <div
             id="avisoPendenciasPonto"
-            class="aviso-pendencias"
+            class="aviso-pendencias oculto"
             role="status"
-            style="display: none"
+           
           ></div>
 
           <!-- Seleção de tipo -->
@@ -447,7 +431,7 @@
           </div>
 
           <!-- Form de confirmação (aparece após selecionar tipo) -->
-          <div id="pontoForm" style="display: none">
+          <div class="oculto" id="pontoForm">
             <div class="tipo-selecionado" id="tipoSelecionadoBadge"></div>
 
             <div class="field-group mt-16">
@@ -476,12 +460,12 @@
               <button
                 class="btn-confirmar"
                 id="btnConfirmar"
-                onclick="confirmarPonto()"
+                data-acao="confirmarPonto"
                 disabled
               >
                 <i class="bi bi-check-circle"></i> Confirmar Registro
               </button>
-              <button class="btn-cancelar" onclick="cancelarSelecao()">
+              <button class="btn-cancelar" data-acao="cancelarSelecao">
                 Cancelar
               </button>
             </div>
@@ -490,21 +474,21 @@
           <div id="pontoMsg" class="ponto-msg"></div>
 
           <!-- Inclusão de marcação esquecida (passo de teste; só aparece com a chave ligada) -->
-          <div id="inclusaoBloco" class="inclusao-bloco" style="display: none">
+          <div id="inclusaoBloco" class="inclusao-bloco oculto">
             <button
               type="button"
               class="btn-cancelar"
               id="btnAbrirInclusao"
-              onclick="alternarFormularioDeInclusao()"
+              data-acao="alternarFormularioDeInclusao"
             >
               <i class="bi bi-clock-history"></i> Incluir marcação esquecida
             </button>
 
             <form
               id="inclusaoForm"
-              class="inclusao-form"
-              style="display: none"
-              onsubmit="return enviarInclusao(event)"
+              class="inclusao-form oculto"
+             
+              
             >
               <p class="inclusao-explica">
                 Inclua só o que você realmente esqueceu de marcar nos últimos
@@ -522,7 +506,7 @@
                 type="button"
                 class="btn-cancelar"
                 id="btnMaisUmaMarcacao"
-                onclick="adicionarLinhaDeInclusao()"
+                data-acao="adicionarLinhaDeInclusao"
               >
                 <i class="bi bi-plus-circle"></i> Mais uma marcação
               </button>
@@ -536,7 +520,7 @@
                   rows="3"
                   maxlength="500"
                   required
-                  oninput="atualizarContadorDaInclusao()"
+                  
                 ></textarea>
                 <small id="inclusaoContador" class="inclusao-contador"
                   >0/500</small
@@ -553,7 +537,7 @@
                 <button
                   type="button"
                   class="btn-cancelar"
-                  onclick="alternarFormularioDeInclusao()"
+                  data-acao="alternarFormularioDeInclusao"
                 >
                   Cancelar
                 </button>
@@ -561,7 +545,7 @@
             </form>
             <div id="inclusaoMsg" class="ponto-msg" role="status"></div>
 
-            <div id="minhasInclusoes" style="display: none">
+            <div class="oculto" id="minhasInclusoes">
               <p class="tipos-title">Minhas inclusões</p>
               <table class="data-table" id="tableInclusoes">
                 <thead>
@@ -581,20 +565,20 @@
       <!-- ── BANCO DE HORAS ───────────────────────────────────── -->
       <section
         id="view-banco"
-        class="view funcionario-only"
-        style="display: none"
+        class="view funcionario-only oculto"
+       
       >
         <div
           id="avisoPendenciasBanco"
-          class="aviso-pendencias"
+          class="aviso-pendencias oculto"
           role="status"
-          style="display: none"
+         
         ></div>
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-wallet2"></i> Meu Saldo</h3>
-              <button class="btn-sm" onclick="carregarBancoHoras()">
+              <button class="btn-sm" data-acao="carregarBancoHoras">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -680,9 +664,9 @@
               <tbody></tbody>
             </table>
             <div
-              class="empty-state"
+              class="empty-state oculto"
               id="emptyCompensacoes"
-              style="display: none"
+             
             >
               <i class="bi bi-inbox"></i> Nenhuma compensação registrada.
             </div>
@@ -693,8 +677,8 @@
       <!-- ── FUNCIONÁRIOS (ADMIN) ─────────────────────────────── -->
       <section
         id="view-funcionarios"
-        class="view admin-only"
-        style="display: none"
+        class="view admin-only oculto"
+       
       >
         <div class="content-row">
           <div class="panel">
@@ -797,12 +781,12 @@
                 <div id="cadastroMsg" class="ponto-msg"></div>
                 <div
                   id="senhaGeradaBox"
-                  class="ponto-msg success"
-                  style="display: none"
+                  class="ponto-msg success oculto"
+                 
                   role="status"
                 >
                   <strong>Senha provisória de <span id="senhaGeradaQuem"></span>:</strong>
-                  <code id="senhaGeradaValor" style="font-size: 1.1rem"></code>
+                  <code class="fs-110" id="senhaGeradaValor"></code>
                   <div>
                     <button type="button" class="btn-sm" id="btnCopiarSenha">
                       <i class="bi bi-clipboard"></i> Copiar
@@ -828,7 +812,7 @@
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-people"></i> Cadastrados</h3>
-              <button class="btn-sm" onclick="carregarFuncionarios()">
+              <button class="btn-sm" data-acao="carregarFuncionarios">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -851,7 +835,7 @@
             </div>
           </div>
         </div>
-        <div class="content-row linha-unica" id="painelPendencias" style="display: none">
+        <div class="content-row linha-unica oculto" id="painelPendencias">
           <div class="panel">
             <div class="panel-header">
               <h3>
@@ -897,7 +881,7 @@
           </div>
         </div>
 
-        <div class="content-row linha-unica" id="painelEdicaoFuncionario" style="display: none">
+        <div class="content-row linha-unica oculto" id="painelEdicaoFuncionario">
           <div class="panel">
             <div class="panel-header">
               <h3>
@@ -954,8 +938,8 @@
       <!-- ── ESTABELECIMENTOS (ADMIN) ─────────────────────────── -->
       <section
         id="view-estabelecimentos"
-        class="view admin-only"
-        style="display: none"
+        class="view admin-only oculto"
+       
       >
         <div class="content-row lista-larga">
           <div class="panel">
@@ -998,9 +982,9 @@
                 </button>
                 <button
                   type="button"
-                  class="btn-cancelar"
+                  class="btn-cancelar oculto"
                   id="btnCancelarEstab"
-                  style="display: none"
+                 
                 >
                   Cancelar edição
                 </button>
@@ -1010,7 +994,7 @@
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-list-ul"></i> Cadastrados</h3>
-              <button class="btn-sm" onclick="carregarEstabelecimentos()">
+              <button class="btn-sm" data-acao="carregarEstabelecimentos">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -1034,8 +1018,8 @@
       <!-- ── MARCAÇÕES INCOMPLETAS (RH e ADMIN) ───────────────── -->
       <section
         id="view-incompletas"
-        class="view"
-        style="display: none"
+        class="view oculto"
+       
       >
         <div class="panel">
           <div class="panel-header">
@@ -1045,7 +1029,7 @@
             </h3>
             <button
               class="btn-sm"
-              onclick="carregarIncompletas()"
+              data-acao="carregarIncompletas"
               aria-label="Atualizar"
             >
               <i class="bi bi-arrow-clockwise"></i>
@@ -1072,7 +1056,7 @@
       </section>
 
       <!-- ── CARGOS (ADMIN) ───────────────────────────────────── -->
-      <section id="view-cargos" class="view admin-only" style="display: none">
+      <section id="view-cargos" class="view admin-only oculto">
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">
@@ -1106,7 +1090,7 @@
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-list-ul"></i> Cargos cadastrados</h3>
-              <button class="btn-sm" onclick="carregarTabelaCargos()">
+              <button class="btn-sm" data-acao="carregarTabelaCargos">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -1120,7 +1104,7 @@
                 </thead>
                 <tbody></tbody>
               </table>
-              <div class="empty-state" id="emptyCargos" style="display: none">
+              <div class="empty-state oculto" id="emptyCargos">
                 <i class="bi bi-inbox"></i> Nenhum cargo cadastrado. Crie o
                 primeiro ao lado.
               </div>
@@ -1132,8 +1116,8 @@
       <!-- ── PERMISSÕES (ADMIN) ───────────────────────────────── -->
       <section
         id="view-permissoes"
-        class="view admin-only"
-        style="display: none"
+        class="view admin-only oculto"
+       
       >
         <div class="panel">
           <div class="panel-header">
@@ -1143,14 +1127,14 @@
             </h3>
           </div>
           <div class="panel-body">
-            <p style="color: var(--text-muted); margin-bottom: 16px">
+            <p class="texto-suave mb-16">
               Selecione os perfis que podem cadastrar, editar, desativar e
               resetar senha de funcionários (e cargos). O perfil
               <strong>Administrador</strong> sempre mantém acesso.
             </p>
             <div id="permCrudLista" class="perm-checkboxes"></div>
-            <div id="permMsg" class="ponto-msg" style="margin-top: 12px"></div>
-            <button type="button" class="btn-full" style="margin-top: 16px" onclick="salvarPermissoesCrud()">
+            <div id="permMsg" class="ponto-msg mt-12"></div>
+            <button type="button" class="btn-full mt-16" data-acao="salvarPermissoesCrud">
               Salvar permissões
             </button>
           </div>
@@ -1158,7 +1142,7 @@
       </section>
 
       <!-- ── RELATÓRIO ────────────────────────────────────────── -->
-      <section id="view-relatorio" class="view" style="display: none">
+      <section id="view-relatorio" class="view oculto">
         <div class="panel">
           <div class="panel-header">
             <h3><i class="bi bi-bar-chart-line"></i> Relatório de Horas</h3>
@@ -1190,8 +1174,8 @@
               </div>
               <div
                 id="customDateRow"
-                class="field-row relatorio-row"
-                style="display: none; margin-top: 8px"
+                class="field-row relatorio-row oculto mt-8"
+               
               >
                 <div class="field-group">
                   <label>Data início</label>
@@ -1204,17 +1188,17 @@
               </div>
               <div
                 id="relatorioMsg"
-                class="ponto-msg"
-                style="display: none; margin-top: 12px"
+                class="ponto-msg oculto mt-12"
+               
               ></div>
             </form>
 
-            <div id="relatorioResult" style="display: none; margin-top: 20px">
+            <div class="oculto mt-20" id="relatorioResult">
               <div
                 id="avisoPendenciasRelatorio"
-                class="aviso-pendencias"
+                class="aviso-pendencias oculto"
                 role="status"
-                style="display: none"
+               
               ></div>
               <div class="relatorio-header">
                 <div>
@@ -1250,7 +1234,7 @@
       </section>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="vendor/chartjs-4.4.4/chart.umd.js"></script>
     <script src="js/api.js"></script>
     <script src="js/dashboard.js"></script>
   </body>

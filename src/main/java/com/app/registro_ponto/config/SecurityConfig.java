@@ -32,6 +32,18 @@ public class SecurityConfig {
     /** Geolocalização só para a própria página (é o que a marcação usa); o resto desligado. */
     private static final String PERMISSIONS_POLICY = "geolocation=(self), camera=(), microphone=()";
 
+    /**
+     * Política de conteúdo (#102): tudo só do próprio domínio, sem 'unsafe-inline' em script nem em
+     * estilo. Funciona porque o front não tem manipulador nem estilo inline e serve fontes, ícones
+     * e Chart.js de {@code /vendor}. {@code style.display} e afins pelo JS (CSSOM) não são
+     * bloqueados. O link para o OpenStreetMap é navegação, não carga de recurso, então não precisa
+     * de liberação.
+     */
+    private static final String POLITICA_DE_CONTEUDO =
+            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
+                    + " font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self';"
+                    + " form-action 'self'; frame-ancestors 'none'";
+
     private final JwtFiltro jwtFiltro;
 
     public SecurityConfig(JwtFiltro jwtFiltro) {
@@ -54,6 +66,7 @@ public class SecurityConfig {
                                         "/trocar-senha.html",
                                         "/css/**",
                                         "/js/**",
+                                        "/vendor/**",
                                         "/favicon.ico")
                                 .permitAll()
                                 // Sondas do deploy: só o estado (UP/DOWN), sem detalhe; os demais
@@ -84,8 +97,7 @@ public class SecurityConfig {
     /**
      * Cabeçalhos de segurança da própria aplicação (#111): valem também sem o proxy (dev, testes) e
      * o proxy não os anula. O X-Content-Type-Options e o X-Frame-Options já vêm do Spring Security;
-     * o HSTS é do proxy, que é quem sabe se a borda confirmou HTTPS. A CSP completa vem junto das
-     * fontes e ícones locais (#102): por ora só impede que a página seja embutida em outra.
+     * o HSTS é do proxy, que é quem sabe se a borda confirmou HTTPS.
      */
     private static void cabecalhosDeSeguranca(HeadersConfigurer<HttpSecurity> cabecalhos) {
         cabecalhos
@@ -98,7 +110,7 @@ public class SecurityConfig {
                         c.policy(
                                 CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
                                         .SAME_ORIGIN))
-                .contentSecurityPolicy(c -> c.policyDirectives("frame-ancestors 'none'"));
+                .contentSecurityPolicy(c -> c.policyDirectives(POLITICA_DE_CONTEUDO));
     }
 
     @Bean

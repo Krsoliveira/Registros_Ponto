@@ -1298,3 +1298,44 @@ select option {
   margin: 0;
   padding: 0;
 }
+
+/* Classes de apoio no lugar dos estilos inline (a CSP não admite style=, #102). */
+.mt-8 {
+  margin-top: 8px;
+}
+.mt-12 {
+  margin-top: 12px;
+}
+.mt-20 {
+  margin-top: 20px;
+}
+.mb-16 {
+  margin-bottom: 16px;
+}
+.fs-80 {
+  font-size: 0.8rem;
+}
+.fs-110 {
+  font-size: 1.1rem;
+}
+.cursor-pointer {
+  cursor: pointer;
+}
+.texto-suave {
+  color: var(--text-muted);
+}
+.texto-sucesso {
+  color: var(--success);
+}
+.negrito {
+  font-weight: 600;
+}
+.centralizado-ajustado {
+  margin: 16px auto;
+  width: fit-content;
+}
+/* Escondido por padrão; o JS mostra com style.display (que vale mais que a classe) ou tira a classe.
+   Duas classes para ganhar de qualquer regra de uma classe só que defina display. */
+.oculto.oculto {
+  display: none;
+}

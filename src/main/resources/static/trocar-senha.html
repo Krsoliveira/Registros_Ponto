@@ -6,7 +6,8 @@
     <meta name="theme-color" content="#6366f1">
     <title>Registro de Ponto — Trocar senha</title>
     <link rel="icon" href="/favicon.ico">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="preload" href="vendor/inter-5.1.1/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/fontes.css">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="login-page">
@@ -36,7 +37,7 @@
                 <label for="confirmacao">Repita a nova senha</label>
                 <input type="password" id="confirmacao" autocomplete="new-password" minlength="10" required>
             </div>
-            <div id="trocaMsg" class="msg-error" style="display:none;" role="alert"></div>
+            <div id="trocaMsg" class="msg-error oculto" role="alert"></div>
             <button type="submit" class="btn-full" id="trocaBtn">Salvar nova senha</button>
         </form>
 
