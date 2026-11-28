@@ -97,10 +97,24 @@ jobs:
           docker build -t registro-ponto-proxy:ci deploy/proxy
 
       - name: Trivy (HIGH e CRITICAL com correção disponível)
+        # O volume trivy-cache guarda as bases baixadas; o passo do SBOM reaproveita a base Java.
         run: |
           for imagem in registro-ponto:ci registro-ponto-proxy:ci; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock               ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb               image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$imagem"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache               ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb               image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$imagem"
           done
+
+      - name: SBOM das imagens (CycloneDX)
+        run: |
+          bash deploy/gerar-sbom.sh registro-ponto:ci sbom/sbom-app.cdx.json
+          bash deploy/gerar-sbom.sh registro-ponto-proxy:ci sbom/sbom-proxy.cdx.json
+
+      - name: Publicar o SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Fumaça da aplicação (banco, papel restrito, saúde, IP do cliente)
         run: bash deploy/smoke-da-imagem.sh registro-ponto:ci
