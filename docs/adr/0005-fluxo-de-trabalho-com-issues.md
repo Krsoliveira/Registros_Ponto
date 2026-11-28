@@ -32,3 +32,6 @@ O trabalho era feito em branches sem rastreio de motivo, e `main` e `developer` 
 - **Decisão**: volta a existir a `develop`, criada a partir da `main` (a `developer` antiga, defasada em 128 commits e com um único commit próprio, o merge do PR #10, já contido na `main`, foi descartada). As branches de tarefa partem da `develop` e os PRs apontam para ela; a `develop` publica o staging. A `main` só recebe **release**: PR `develop` → `main` com **merge commit**, que publica a produção. O item 2 da decisão acima passa a dizer `develop` onde diz `main`; o item 5 (PRs empilhados) continua valendo.
 - **Cuidado**: a configuração do GitHub "apagar a branch ao mergear" fica **desligada** (um merge `develop` → `main` apagaria a `develop`). Hotfix de produção parte da `main`, vai à `main` e volta à `develop`.
 - **Consequência**: Dependabot e CI passam a mirar a `develop`. Sem proteção de branch no plano gratuito de repositório privado, a regra é de processo e os checks são o filtro (ADR-0004).
+
+## Adendo (2026-11-28): toda release na `main` ganha tag e GitHub Release
+- O merge `develop` → `main` dispara o `release.yml`, que cria a tag por data (`vAAAA.MM.DD`) e a release com notas geradas dos PRs e o SBOM das imagens (ADR-0004, adendo de 2026-11-28). Nada muda no fluxo de branches: a tag é criada pelo workflow, não à mão.

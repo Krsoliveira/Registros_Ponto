@@ -106,6 +106,7 @@ CI em todo push e PR ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 - A `main` exige PR e os checks `Build & Test`, `SAST (Semgrep)` e `Secrets (Gitleaks)`, inclusive para
   administradores; sem push direto, force push ou deleção.
 - Auditoria semanal de dependências (OWASP Dependency-Check) e Dependabot para Maven e Actions.
+- SBOM (CycloneDX) das duas imagens em todo PR e anexado a cada release da `main`, com tag por data (`vAAAA.MM.DD`).
 - Hook local (uma vez por clone): `git config core.hooksPath .githooks` (Gitleaks e `./mvnw validate`).
   Antes de commitar: `./mvnw spotless:apply`.
 - Testes de comportamento cobrem autorização por perfil, imutabilidade no banco, concorrência, N+1 nas listagens,
