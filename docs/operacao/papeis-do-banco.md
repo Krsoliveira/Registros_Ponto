@@ -30,7 +30,13 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE O
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO registro_ponto_app;
 REVOKE ALL ON flyway_schema_history FROM registro_ponto_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON registros_ponto FROM registro_ponto_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON evento_arp FROM registro_ponto_app;          -- V9
+REVOKE UPDATE, DELETE, TRUNCATE ON tratamento_marcacao FROM registro_ponto_app; -- V11
 ```
+
+Toda tabela imutável nova tem o seu REVOKE na própria migração **e** uma linha neste bloco: o `GRANT … ON ALL
+TABLES` acima devolveria UPDATE e DELETE a ela se o papel fosse criado depois. (Os gatilhos `bloquear_alteracao()`
+continuam barrando a alteração; o REVOKE é a segunda barreira.)
 
 ## Variáveis de ambiente
 

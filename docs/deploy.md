@@ -5,9 +5,9 @@ Roteiro de operação para publicar o Registro de Ponto no Railway, com domínio
 [`deploy/proxy/`](../deploy/proxy/README.md) (proxy). Papéis do banco: [`operacao/papeis-do-banco.md`](operacao/papeis-do-banco.md).
 Logs e saúde: [`operacao/logs.md`](operacao/logs.md).
 
-> **Estado:** este guia foi escrito **antes** do primeiro deploy. Cada passo que depende do painel do Railway ou do
-> Registro.br diz **"Conferir"** o que deve aparecer; ao executar o staging pela primeira vez, corrija aqui o que a
-> realidade mostrar diferente (e registre como dívida o que não der para corrigir na hora).
+> **Estado:** executado no **staging** (22/11/2026) e na **produção** (28/11/2026, release `v2026.11.28`). Cada passo
+> que depende do painel do Railway ou do Registro.br diz **"Conferir"** o que deve aparecer; o que a realidade mostrou
+> diferente do previsto está corrigido aqui (seção 8 e seção 11).
 
 ## 1. Visão geral
 
@@ -61,7 +61,7 @@ produção para o staging.
 | `DB_OWNER_USER` | `${{Postgres.PGUSER}}` | Só o Flyway |
 | `DB_OWNER_PASSWORD` | `${{Postgres.PGPASSWORD}}` | |
 | `CORS_ORIGENS` | vazio (padrão) **ou** o domínio público do ambiente | Vazio = sem CORS (o front é servido pela própria aplicação). Se definida, **precisa incluir o domínio público**, senão o POST do front leva 403 |
-| `TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO` | vazio (desligada) | **Só no staging**: `true` deixa o funcionário incluir marcação esquecida, com justificativa e sem aprovação (ADR-0008, passo de teste). Em produção fica sem definir até o jurídico decidir (P9) |
+| `TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO` | `false` ou **não definir** (desligada) | **Só no staging**: `true` deixa o funcionário incluir marcação esquecida, com justificativa e sem aprovação (ADR-0008, passo de teste). Em produção fica `false` até o jurídico decidir (P9). **Nunca texto vazio**: a aplicação não sobe (`Invalid boolean value []`) |
 
 **Não definir:** `SPRING_PROFILES_ACTIVE` (o `dev` ligaria segredos efêmeros e Docker Compose),
 `APP_BANCO_EXIGIR_PAPEL_RESTRITO=false` (a aplicação deve **recusar subir** se o papel do banco puder alterar marcações).
@@ -126,7 +126,7 @@ Com dados fictícios, pelo domínio público:
 - [ ] Cadastro de estabelecimento e de funcionários; senha provisória mostrada uma vez.
 - [ ] Marcar ponto (com e sem GPS); o admin **não** vê a coordenada; o auditor vê e a consulta aparece na trilha.
 - [ ] Seis logins errados seguidos de uma conta → o 6º é **429** com `Retry-After`.
-- [ ] Toda resposta traz `X-Request-Id`; o mesmo id aparece no log do `proxy` e no da `app`.
+- [ ] Toda resposta da aplicação traz `X-Request-Id`; o mesmo id aparece no log do `proxy` e no da `app`. O `/healthz` é respondido pelo próprio Nginx e não traz o cabeçalho (teste numa rota da API, por exemplo `/api/funcionarios` → 401).
 - [ ] Nos logs: nenhum CPF, senha, token ou coordenada.
 
 ## 7. Medir a faixa da borda (`BORDA_CONFIAVEL`)
@@ -151,14 +151,37 @@ o IP do cliente volta a ser o do proxy (limite compartilhado): ajuste a faixa no
 
 ## 8. Produção
 
+Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só com dados fictícios** até a #78 e a #80.
+
 1. **Release:** PR `develop` → `main` com **merge commit** (nunca squash), com o staging validado.
    O repositório **não** apaga a branch ao mergear; confira antes (um merge `develop` → `main` apagaria a `develop`).
-2. **Ambiente `production`:** crie os serviços como no staging, branch `main`, domínio `ponto.krsoliveira.com.br`.
-   Se duplicar do staging, **antes do primeiro deploy**: trocar a branch (use mudança *staged* escopada ao ambiente;
-   alterar a origem sem isso afeta **todos** os ambientes), gerar `JWT_SECRET`, `DB_PASSWORD`,
-   `ADMIN_SENHA_INICIAL` e a senha do papel **novos**, e conferir os nomes das variáveis (sem listar valores).
-3. Criar o papel do banco (passo 3), medir/definir `BORDA_CONFIAVEL`, repetir a fumaça.
-4. **Dados reais só depois** da #78 e da #80. Até lá, produção com dados fictícios.
+2. **Duplicar o staging:** `railway environment new production --duplicate staging`. **Pela CLI, a duplicação aplica
+   na hora** (a documentação fala em mudanças *staged*): o Postgres sobe e `app`/`proxy` entram na fila com a branch
+   e os segredos do staging. Cancele já os dois deploys, por id e só no ambiente novo:
+   `railway api 'mutation { deploymentCancel(id: "<id>") }'` (o `railway down` não remove deploy em andamento).
+   *Conferir:* o log do Postgres novo mostra "PostgreSQL init process complete" (volume vazio); a configuração
+   (builder, Watch Paths, limites, healthcheck, Wait for CI) vem copiada; o domínio do staging **não** vem.
+3. **Branch `main`** em `app` e `proxy`, como mudança *staged* com o `environmentId` da produção
+   (`connect-service-source` com `staged: true`); sem isso a troca vale para **todos** os ambientes.
+4. **Segredos novos, pelo painel**, como mudança *staged*: `JWT_SECRET` (`openssl rand -base64 48`),
+   `ADMIN_SENHA_INICIAL`, `DB_PASSWORD` e a senha do Postgres (`POSTGRES_PASSWORD` e `PGPASSWORD`, depois de
+   `ALTER USER postgres WITH PASSWORD '…'` na aba Data). Variáveis **seladas não se leem de volta** (a CLI devolve
+   `null`): não compare valores entre ambientes; prove por comportamento (passo 8). Com mudanças *staged* no
+   ambiente, o `railway variable set --skip-deploys` da CLI responde "Set" mas não entra no patch: use o painel.
+5. **Papel do banco** (passo 3 da seção 5) na aba Data **da produção**, com a senha copiada do `DB_PASSWORD`. Se o
+   papel nascer depois das migrações, aplique o bloco completo de `operacao/papeis-do-banco.md`.
+6. **Aplicar** (Deploy das mudanças *staged*) e conferir no log da `app`: `Successfully applied 15 migrations`,
+   `Started RegistroPontoApplication`, `Usuário 'admin' criado` e **nenhum** aviso da guarda do papel.
+   `password authentication failed for user "registro_ponto_app"` = papel ausente ou senha diferente do `DB_PASSWORD`.
+7. **Domínio:** `railway domain ponto.krsoliveira.com.br -s proxy -e production -p 8080` devolve o CNAME e o TXT.
+   No Registro.br, crie os dois e clique em **Salvar alterações**; a zona publica em alguns minutos. Confira nos
+   servidores autoritativos (`nslookup -type=CNAME ponto.krsoliveira.com.br b.sec.dns.br`) antes de esperar o
+   Railway. Consultar o TXT antes de ele existir deixa um cache negativo nos resolvedores por alguns minutos.
+8. **Fumaça** (seção 6) e **`BORDA_CONFIAVEL`** (seção 7): na produção, a borda chegou por `100.64.0.x`, a mesma
+   faixa do staging (`100.64.0.0/10`). Sem ela, o 6º login errado **não** é bloqueado (cada requisição chega por um
+   nó diferente da borda e cai num contador novo). Prova do `JWT_SECRET` próprio: um token do staging recebe 401
+   na produção.
+9. **Dados reais só depois** da #78 e da #80. Até lá, produção com dados fictícios.
 
 ## 9. Release e rollback
 
@@ -194,6 +217,10 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
 - Variáveis `${{serviço.VAR}}` usam o **nome do serviço**; renomear não muda o DNS privado (`xxx.railway.internal`), que se edita em Networking.
 - Security updates do Dependabot rodam como Actions e **contam** no Wait for CI: um alerta sem correção faz o deploy ficar *SKIPPED*.
 - O volume do Postgres não volta de versão: não trocar 17 por 18 com dados.
+- Duplicar ambiente pela CLI aplica na hora, com a branch e os segredos da origem (seção 8, passo 2).
+- Variável selada lê `null`: comparar ambientes por valor dá falso "igual".
+- Booleano como texto vazio derruba a subida da `app`: desligado é `false` ou ausente.
+- A API do Railway não apaga variável sem disparar deploy: antes do primeiro deploy, troque por um valor seguro.
 
 ## 12. Limites e pendências conhecidas
 
