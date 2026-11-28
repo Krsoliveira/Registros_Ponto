@@ -16,6 +16,70 @@ const PERFIL_LABELS = {
   AUDITOR: 'Auditor',
 };
 
+// ── CLIQUES E FORMULÁRIOS SEM MANIPULADOR INLINE (CSP, #102) ──
+// Mostrar ou esconder: a classe "oculto" esconde, o style.display (que vale mais) mostra. Quem queria
+// "voltar ao padrão" com style.display = '' passa por aqui, senão a classe continuaria escondendo.
+function exibir(elemento, visivel) {
+  elemento.classList.toggle('oculto', !visivel);
+  elemento.style.display = '';
+}
+
+// Mensagem de resultado: troca só o estado (success ou error) e mantém as demais classes do elemento
+// (margens, oculto). Antes, className = 'ponto-msg' apagava tudo; com o estilo inline isso não importava.
+function definirMensagem(elemento, estado) {
+  elemento.classList.remove('success', 'error');
+  elemento.classList.add('ponto-msg');
+  if (estado) elemento.classList.add(estado);
+}
+
+// Cada elemento com data-acao chama a função de mesmo nome (lista fechada: nada de eval nem window[nome]).
+// O data-id, quando existe, vai como número.
+const ACOES = {
+  toggleSidebar: () => toggleSidebar(),
+  logout: () => logout(),
+  irParaBanco: () => showView('banco', document.querySelector('.nav-item[data-view=banco]')),
+  confirmarPonto: () => confirmarPonto(),
+  cancelarSelecao: () => cancelarSelecao(),
+  alternarFormularioDeInclusao: () => alternarFormularioDeInclusao(),
+  adicionarLinhaDeInclusao: () => adicionarLinhaDeInclusao(),
+  carregarBancoHoras: () => carregarBancoHoras(),
+  carregarFuncionarios: () => carregarFuncionarios(),
+  carregarEstabelecimentos: () => carregarEstabelecimentos(),
+  carregarIncompletas: () => carregarIncompletas(),
+  carregarTabelaCargos: () => carregarTabelaCargos(),
+  salvarPermissoesCrud: () => salvarPermissoesCrud(),
+  prosseguirSemGeo: () => prosseguirSemGeo(),
+  cancelarEdicaoDeCargo: () => cancelarEdicaoDeCargo(),
+  editarCargo: (el) => editarCargo(Number(el.dataset.id)),
+  alternarCargo: (el) => alternarCargo(Number(el.dataset.id)),
+  excluirCargo: (el) => excluirCargo(Number(el.dataset.id)),
+  solicitarGeolocalizacao: () => solicitarGeolocalizacao(),
+  auditoriaSelecionar: (el) => auditoriaSelecionar(Number(el.dataset.id)),
+  editarFuncionario: (el) => editarFuncionario(Number(el.dataset.id)),
+  editarEstabelecimento: (el) => editarEstabelecimento(Number(el.dataset.id)),
+  alternarEstabelecimento: (el) => alternarEstabelecimento(Number(el.dataset.id)),
+  carregarFeriados: () => carregarFeriados(),
+  removerFeriado: (el) => removerFeriado(Number(el.dataset.id)),
+};
+
+document.addEventListener('click', (evento) => {
+  const navegacao = evento.target.closest('.nav-item[data-view]');
+  if (navegacao) {
+    showView(navegacao.dataset.view, navegacao);
+    return;
+  }
+  const alvo = evento.target.closest('[data-acao]');
+  const acao = alvo && ACOES[alvo.dataset.acao];
+  if (acao) acao(alvo);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  const formDeInclusao = document.getElementById('inclusaoForm');
+  if (formDeInclusao) formDeInclusao.addEventListener('submit', enviarInclusao);
+  const justificativa = document.getElementById('inclusaoJustificativa');
+  if (justificativa) justificativa.addEventListener('input', atualizarContadorDaInclusao);
+});
+
 // ── INIT ─────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   const user = API.getUser();
@@ -162,8 +226,8 @@ async function auditoriaCarregarFuncionarios(pagina) {
           .map(
             (f) => `
             <tr>
-                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(f.matricula)}${f.cpfMascarado ? ' · CPF ' + escapeHtml(f.cpfMascarado) : ''}${f.ativo ? '' : ' · inativo'}</small></td>
-                <td><button type="button" class="btn-sm" onclick="auditoriaSelecionar(${f.id})" aria-label="Escolher ${escapeHtml(f.nome)}">Escolher</button></td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${escapeHtml(f.matricula)}${f.cpfMascarado ? ' · CPF ' + escapeHtml(f.cpfMascarado) : ''}${f.ativo ? '' : ' · inativo'}</small></td>
+                <td><button type="button" class="btn-sm" data-acao="auditoriaSelecionar" data-id="${f.id}" aria-label="Escolher ${escapeHtml(f.nome)}">Escolher</button></td>
             </tr>`
           )
           .join('')
@@ -185,7 +249,7 @@ function auditoriaSelecionar(id) {
   document.getElementById('audPaginacao').innerHTML = '';
   const msg = document.getElementById('audMsg');
   msg.textContent = '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   document.getElementById('audCadeiaMsg').textContent = '';
   document.getElementById('btnCadeiaAuditoria').style.display =
     f.estabelecimentoId == null ? 'none' : '';
@@ -198,7 +262,7 @@ async function auditoriaConsultar(pagina) {
   const tbody = document.querySelector('#tableAuditoriaMarcacoes tbody');
   const inicio = document.getElementById('aud-inicio').value;
   const fim = document.getElementById('aud-fim').value;
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   msg.textContent = 'Consultando...';
   btn.disabled = true;
   try {
@@ -223,7 +287,7 @@ async function auditoriaConsultar(pagina) {
                 <td>${m.nsr == null ? '--' : escapeHtml(String(m.nsr))}</td>
                 <td>${escapeHtml(formatarInstanteComFuso(m.instanteMarcacao))}</td>
                 <td>${escapeHtml(m.tipoLabel)}</td>
-                <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}</td>
+                <td class="texto-suave fs-80">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}</td>
                 <td><code title="${escapeHtml(m.hash || '')}">${escapeHtml((m.hash || '').slice(0, 12))}${m.hash ? '…' : ''}</code></td>
             </tr>`
           )
@@ -245,7 +309,7 @@ async function auditoriaConsultar(pagina) {
 async function auditoriaConferirCadeia() {
   if (!auditoriaAlvo || auditoriaAlvo.estabelecimentoId == null) return;
   const msg = document.getElementById('audCadeiaMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   msg.textContent = 'Conferindo...';
   const res = await API.get(
     `/estabelecimentos/${auditoriaAlvo.estabelecimentoId}/verificacao-da-cadeia`
@@ -276,13 +340,18 @@ async function setupUI(user) {
     .toUpperCase();
 
   const isAdmin = user.perfil === 'ADMIN';
-  const isFuncionarioPuro = user.perfil === 'FUNCIONARIO';
   const isAuditor = user.perfil === 'AUDITOR';
+  // Quem marca ponto é quem tem funcionário vinculado, qualquer que seja o perfil de acesso (#124):
+  // o RH que também é empregado precisa bater o próprio ponto. O servidor é a barreira real.
+  const marcaPonto =
+    !isAuditor && (user.perfil === 'FUNCIONARIO' || user.funcionarioId != null);
 
   // Só o administrador concede os perfis ADMIN e AUDITOR (o servidor também recusa).
   if (!isAdmin) {
     document
-      .querySelectorAll('#c-perfil option[value=ADMIN], #c-perfil option[value=AUDITOR]')
+      .querySelectorAll(
+        '#c-perfil option[value=ADMIN], #c-perfil option[value=AUDITOR], #e-perfil option[value=ADMIN], #e-perfil option[value=AUDITOR]'
+      )
       .forEach((o) => o.remove());
   }
   if (isAuditor) {
@@ -296,10 +365,10 @@ async function setupUI(user) {
 
   document
     .querySelectorAll('.admin-only')
-    .forEach((el) => (el.style.display = isAdmin ? '' : 'none'));
+    .forEach((el) => exibir(el, isAdmin));
   document
     .querySelectorAll('.funcionario-only')
-    .forEach((el) => (el.style.display = isFuncionarioPuro ? '' : 'none'));
+    .forEach((el) => exibir(el, marcaPonto));
 
   try {
     const res = await API.get('/permissoes/minhas');
@@ -314,24 +383,35 @@ async function setupUI(user) {
   const podeCrud = recursosUsuario.includes('FUNCIONARIO_CRUD');
   document.querySelectorAll('.crud-funcionarios').forEach((el) => {
     if (el.classList.contains('nav-item')) {
-      el.style.display = podeCrud ? '' : 'none';
+      exibir(el, podeCrud);
     } else if (el.classList.contains('view')) {
       // views ficam hidden até showView
     } else {
-      el.style.display = podeCrud ? '' : 'none';
+      exibir(el, podeCrud);
     }
   });
 }
 
-function logout() {
-  API.clearSession();
+async function logout() {
+  await API.sair();
   window.location.href = '/index.html';
 }
 
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebarOverlay').classList.toggle('active');
+function toggleSidebar(abrir) {
+  const gaveta = document.getElementById('sidebar');
+  const aberta = typeof abrir === 'boolean' ? abrir : !gaveta.classList.contains('open');
+  gaveta.classList.toggle('open', aberta);
+  document.getElementById('sidebarOverlay').classList.toggle('active', aberta);
+  const botao = document.getElementById('sidebarToggle');
+  botao.setAttribute('aria-expanded', String(aberta));
+  botao.setAttribute('aria-label', aberta ? 'Fechar menu' : 'Abrir menu');
+  botao.querySelector('i').className = aberta ? 'bi bi-x-lg' : 'bi bi-list';
 }
+
+// No celular a gaveta cobre a tela: fecha com Esc e ao escolher uma tela (ver showView).
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') toggleSidebar(false);
+});
 
 // ── VIEW ROUTING ─────────────────────────────────────────────
 function showView(viewName, linkEl) {
@@ -348,7 +428,9 @@ function showView(viewName, linkEl) {
     banco: 'Banco de Horas',
     funcionarios: 'Funcionários',
     cargos: 'Cargos',
+    incompletas: 'Marcações incompletas',
     estabelecimentos: 'Estabelecimentos',
+    feriados: 'Feriados',
     permissoes: 'Permissões',
     relatorio: 'Relatório',
   };
@@ -375,6 +457,9 @@ function showView(viewName, linkEl) {
     document.getElementById('view-funcionarios').style.display = 'block';
     preencherSelectCargosFuncionario();
     carregarFuncionarios();
+  } else if (viewName === 'incompletas') {
+    document.getElementById('view-incompletas').style.display = 'block';
+    carregarIncompletas();
   } else if (viewName === 'cargos') {
     document.getElementById('view-cargos').style.display = 'block';
     preencherGruposNoFormCargo();
@@ -382,6 +467,9 @@ function showView(viewName, linkEl) {
   } else if (viewName === 'estabelecimentos') {
     document.getElementById('view-estabelecimentos').style.display = 'block';
     carregarEstabelecimentos();
+  } else if (viewName === 'feriados') {
+    document.getElementById('view-feriados').style.display = 'block';
+    abrirFeriados();
   } else if (viewName === 'permissoes') {
     document.getElementById('view-permissoes').style.display = 'block';
     carregarPermissoesCrud();
@@ -395,7 +483,8 @@ function showView(viewName, linkEl) {
     }
   }
 
-  if (window.innerWidth <= 768) toggleSidebar();
+  // Escolher uma tela fecha a gaveta do celular (fechar explicitamente: toggle sem argumento reabriria).
+  if (window.innerWidth <= 768) toggleSidebar(false);
 }
 
 // ── ADMIN HOME ───────────────────────────────────────────────
@@ -470,9 +559,9 @@ function renderTopExtras(lista) {
     .map(
       (f) => `
         <tr>
-            <td><strong>${f.nome}</strong><br><small style="color:var(--text-muted)">${f.matricula}</small></td>
+            <td><strong>${f.nome}</strong><br><small class="texto-suave">${f.matricula}</small></td>
             <td>${f.totalHoras.toFixed(1)}h</td>
-            <td style="color:var(--success);font-weight:600">+${f.horasExtras.toFixed(1)}h</td>
+            <td class="texto-sucesso negrito">+${f.horasExtras.toFixed(1)}h</td>
         </tr>`
     )
     .join('');
@@ -492,10 +581,10 @@ function renderUltimosRegistros(lista) {
     .map(
       (r) => `
         <tr>
-            <td><strong>${escapeHtml(r.nomeFuncionario)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(r.matricula)}</small></td>
+            <td><strong>${escapeHtml(r.nomeFuncionario)}</strong><br><small class="texto-suave">${escapeHtml(r.matricula)}</small></td>
             <td><span class="badge ${tipoColors[r.tipo] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
             <td>${escapeHtml(r.horario)}</td>
-            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
+            <td class="texto-suave fs-80">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
     .join('');
@@ -530,9 +619,326 @@ async function loadFuncionarioHome() {
     );
     renderChartFunc(d.horasPorDia);
     renderHistorico(d.historicoRecente);
+    carregarPendenciasDeMarcacao('avisoPendenciasHome');
   } catch (e) {
     console.error(e);
   }
+}
+
+// ── MARCAÇÃO INCOMPLETA (#127) ───────────────────────────────
+// Só avisa: a marcação do dia nunca é bloqueada. O texto entra por textContent (nada de HTML).
+function dataBr(iso) {
+  const [ano, mes, dia] = String(iso).split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+function mostrarPendenciasDeMarcacao(idDoAviso, pendencias, nota) {
+  const aviso = document.getElementById(idDoAviso);
+  if (!aviso) return;
+  aviso.replaceChildren();
+  if (!pendencias || !pendencias.length) {
+    aviso.style.display = 'none';
+    return;
+  }
+  const titulo = document.createElement('strong');
+  titulo.textContent =
+    pendencias.length === 1
+      ? 'Há uma marcação incompleta'
+      : `Há ${pendencias.length} marcações incompletas`;
+  const lista = document.createElement('ul');
+  pendencias.forEach((p) => {
+    const item = document.createElement('li');
+    item.textContent = `${dataBr(p.dia)}: ${p.mensagem}`;
+    lista.appendChild(item);
+  });
+  const explicacao = document.createElement('small');
+  explicacao.textContent = nota;
+  aviso.append(titulo, lista, explicacao);
+  aviso.style.display = 'block';
+}
+
+// ── FERIADOS DO PERÍODO NO RELATÓRIO (#148) ─────────────────
+// Só informa; a mensagem vem pronta do servidor e entra por textContent.
+function mostrarFeriadosDoPeriodo(feriados) {
+  const aviso = document.getElementById('avisoFeriadosRelatorio');
+  if (!aviso) return;
+  aviso.replaceChildren();
+  if (!feriados || !feriados.length) {
+    exibir(aviso, false);
+    return;
+  }
+  const titulo = document.createElement('strong');
+  titulo.textContent = 'Feriados e pontos facultativos no período';
+  const lista = document.createElement('ul');
+  feriados.forEach((f) => {
+    const item = document.createElement('li');
+    item.textContent = `${dataBr(f.dia)}: ${f.mensagem}`;
+    lista.appendChild(item);
+  });
+  aviso.append(titulo, lista);
+  exibir(aviso, true);
+}
+
+async function carregarPendenciasDeMarcacao(idDoAviso) {
+  try {
+    const res = await API.get('/ponto/pendencias');
+    if (!res.ok) return mostrarPendenciasDeMarcacao(idDoAviso, [], '');
+    mostrarPendenciasDeMarcacao(
+      idDoAviso,
+      await res.json(),
+      'Esses trechos não entram no cálculo de horas enquanto estiverem incompletos. ' +
+        'Você pode continuar marcando o ponto normalmente.'
+    );
+  } catch (e) {
+    mostrarPendenciasDeMarcacao(idDoAviso, [], '');
+  }
+}
+
+// ── INCLUSÃO DE MARCAÇÃO ESQUECIDA (passo de teste) ───────────
+// Só aparece com a chave ligada no servidor. Quem decide e valida é o servidor; aqui só se ajuda a preencher.
+const TIPOS_DE_INCLUSAO = [
+  ['ENTRADA', 'Entrada'],
+  ['SAIDA_INTERVALO', 'Saída Intervalo'],
+  ['RETORNO_INTERVALO', 'Retorno Intervalo'],
+  ['SAIDA_INTERMEDIARIA', 'Saída Intermediária'],
+  ['RETORNO_INTERMEDIARIO', 'Retorno Intermediário'],
+  ['SAIDA_FINAL', 'Saída Final'],
+];
+const MAXIMO_DE_LINHAS_DE_INCLUSAO = 6;
+const MINIMO_DA_JUSTIFICATIVA = 10;
+
+function dataLocalIso(data) {
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+  return `${data.getFullYear()}-${mes}-${dia}`;
+}
+
+function prepararInclusaoDeMarcacao(habilitada, diasDaJanela) {
+  const bloco = document.getElementById('inclusaoBloco');
+  if (!bloco) return;
+  bloco.style.display = habilitada ? 'block' : 'none';
+  if (!habilitada) return;
+  const dias = diasDaJanela || 30;
+  document.getElementById('inclusaoDias').textContent = dias;
+  const hoje = new Date();
+  const maisAntigo = new Date();
+  maisAntigo.setDate(hoje.getDate() - dias);
+  const campoData = document.getElementById('inclusaoData');
+  campoData.max = dataLocalIso(hoje);
+  campoData.min = dataLocalIso(maisAntigo);
+  carregarMinhasInclusoes();
+}
+
+function alternarFormularioDeInclusao() {
+  const form = document.getElementById('inclusaoForm');
+  const abrir = getComputedStyle(form).display === 'none';
+  form.style.display = abrir ? 'block' : 'none';
+  document.getElementById('btnAbrirInclusao').style.display = abrir
+    ? 'none'
+    : 'inline-flex';
+  if (abrir) {
+    document.getElementById('inclusaoLinhas').replaceChildren();
+    adicionarLinhaDeInclusao();
+    document.getElementById('inclusaoMsg').textContent = '';
+    definirMensagem(document.getElementById('inclusaoMsg'), '');
+  }
+}
+
+function adicionarLinhaDeInclusao() {
+  const linhas = document.getElementById('inclusaoLinhas');
+  if (linhas.children.length >= MAXIMO_DE_LINHAS_DE_INCLUSAO) return;
+  const linha = document.createElement('div');
+  linha.className = 'inclusao-linha';
+  const tipo = document.createElement('select');
+  tipo.className = 'inclusao-tipo';
+  tipo.setAttribute('aria-label', 'Tipo da marcação');
+  TIPOS_DE_INCLUSAO.forEach(([valor, rotulo]) => {
+    const opcao = document.createElement('option');
+    opcao.value = valor;
+    opcao.textContent = rotulo;
+    tipo.appendChild(opcao);
+  });
+  const hora = document.createElement('input');
+  hora.type = 'time';
+  hora.className = 'inclusao-hora';
+  hora.required = true;
+  hora.setAttribute('aria-label', 'Horário da marcação');
+  const remover = document.createElement('button');
+  remover.type = 'button';
+  remover.className = 'btn-cancelar inclusao-remover';
+  remover.setAttribute('aria-label', 'Tirar esta marcação');
+  remover.innerHTML = '<i class="bi bi-x-lg"></i>';
+  remover.onclick = () => {
+    if (linhas.children.length > 1) linha.remove();
+    atualizarBotaoDeMaisMarcacao();
+  };
+  linha.append(tipo, hora, remover);
+  linhas.appendChild(linha);
+  atualizarBotaoDeMaisMarcacao();
+}
+
+function atualizarBotaoDeMaisMarcacao() {
+  document.getElementById('btnMaisUmaMarcacao').disabled =
+    document.getElementById('inclusaoLinhas').children.length >=
+    MAXIMO_DE_LINHAS_DE_INCLUSAO;
+}
+
+function atualizarContadorDaInclusao() {
+  const tamanho = document
+    .getElementById('inclusaoJustificativa')
+    .value.trim().length;
+  document.getElementById('inclusaoContador').textContent = `${tamanho}/500`;
+}
+
+function mostrarMensagemDeInclusao(texto, sucesso) {
+  const msg = document.getElementById('inclusaoMsg');
+  msg.textContent = texto;
+  definirMensagem(msg, sucesso ? 'success' : 'error');
+}
+
+async function mensagemDeErro(res) {
+  const texto = await res.text();
+  try {
+    const corpo = JSON.parse(texto);
+    return corpo.detail || corpo.message || corpo.mensagem || texto;
+  } catch (e) {
+    return texto || 'Não foi possível incluir a marcação.';
+  }
+}
+
+async function enviarInclusao(evento) {
+  evento.preventDefault();
+  const dia = document.getElementById('inclusaoData').value;
+  const justificativa = document
+    .getElementById('inclusaoJustificativa')
+    .value.trim();
+  if (justificativa.length < MINIMO_DA_JUSTIFICATIVA) {
+    mostrarMensagemDeInclusao(
+      `A justificativa precisa ter ao menos ${MINIMO_DA_JUSTIFICATIVA} caracteres.`,
+      false
+    );
+    return false;
+  }
+  const marcacoes = [...document.querySelectorAll('.inclusao-linha')].map(
+    (linha) => ({
+      tipoMarcacao: linha.querySelector('.inclusao-tipo').value,
+      dataHora: `${dia}T${linha.querySelector('.inclusao-hora').value}`,
+    })
+  );
+  const botao = document.getElementById('btnEnviarInclusao');
+  botao.disabled = true;
+  try {
+    const res = await API.post('/ponto/inclusoes', { marcacoes, justificativa });
+    if (!res.ok) {
+      mostrarMensagemDeInclusao(await mensagemDeErro(res), false);
+      return false;
+    }
+    document.getElementById('inclusaoJustificativa').value = '';
+    atualizarContadorDaInclusao();
+    alternarFormularioDeInclusao();
+    mostrarMensagemDeInclusao(
+      'Marcação incluída. Ela aparece identificada como "Incluída" e fica na trilha de auditoria.',
+      true
+    );
+    carregarMinhasInclusoes();
+    carregarPendenciasDeMarcacao('avisoPendenciasPonto');
+  } catch (e) {
+    mostrarMensagemDeInclusao('Erro de conexão.', false);
+  } finally {
+    botao.disabled = false;
+  }
+  return false;
+}
+
+async function carregarMinhasInclusoes() {
+  const area = document.getElementById('minhasInclusoes');
+  try {
+    const res = await API.get('/ponto/inclusoes?tamanho=10');
+    if (!res.ok) return;
+    const lista = await res.json();
+    area.style.display = lista.length ? 'block' : 'none';
+    const tbody = document.querySelector('#tableInclusoes tbody');
+    tbody.replaceChildren(
+      ...lista.map((r) => {
+        const linha = document.createElement('tr');
+        [`${r.data} ${r.hora}`, r.tipoLabel, r.justificativa || ''].forEach(
+          (texto) => {
+            const celula = document.createElement('td');
+            celula.textContent = texto;
+            linha.appendChild(celula);
+          }
+        );
+        return linha;
+      })
+    );
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Selos: a origem (incluída) e o horário fora do limite (depois das 23:30) nunca se escondem.
+function seloDeInclusao(r) {
+  const foraDoLimite = r.aposLimiteDoDia
+    ? ' <span class="badge badge-warn" title="Marcação depois das 23:30: aceita, mas sinalizada">Após 23:30</span>'
+    : '';
+  return foraDoLimite + seloDeIncluida(r);
+}
+
+function seloDeIncluida(r) {
+  return r.incluida
+    ? ` <span class="badge badge-warn" title="Marcação incluída pelo funcionário, com justificativa">Incluída</span><br><small>${escapeHtml(r.justificativa)}</small>`
+    : '';
+}
+
+// ── MARCAÇÕES INCOMPLETAS DA EQUIPE (#127) ───────────────────
+// Só leitura para o RH e o admin; o texto entra por textContent (nome e mensagem vêm do servidor).
+async function carregarIncompletas() {
+  const tbody = document.querySelector('#tableIncompletas tbody');
+  try {
+    const res = await API.get('/ponto/pendencias-da-equipe');
+    if (!res.ok) {
+      tbody.replaceChildren(linhaUnicaDaTabela(3, 'Não foi possível carregar.'));
+      return;
+    }
+    const pessoas = await res.json();
+    if (!pessoas.length) {
+      tbody.replaceChildren(
+        linhaUnicaDaTabela(3, 'Ninguém com marcação incompleta nos últimos 30 dias.')
+      );
+      return;
+    }
+    tbody.replaceChildren(
+      ...pessoas.map((p) => {
+        const linha = document.createElement('tr');
+        const matricula = document.createElement('td');
+        matricula.textContent = p.matricula;
+        const nome = document.createElement('td');
+        nome.textContent = p.nome;
+        const pendencias = document.createElement('td');
+        const lista = document.createElement('ul');
+        lista.className = 'lista-sem-marcador';
+        p.pendencias.forEach((x) => {
+          const item = document.createElement('li');
+          item.textContent = `${dataBr(x.dia)}: ${x.mensagem}`;
+          lista.appendChild(item);
+        });
+        pendencias.appendChild(lista);
+        linha.append(matricula, nome, pendencias);
+        return linha;
+      })
+    );
+  } catch (e) {
+    tbody.replaceChildren(linhaUnicaDaTabela(3, 'Erro de conexão.'));
+  }
+}
+
+function linhaUnicaDaTabela(colunas, texto) {
+  const linha = document.createElement('tr');
+  const celula = document.createElement('td');
+  celula.colSpan = colunas;
+  celula.textContent = texto;
+  linha.appendChild(celula);
+  return linha;
 }
 
 function setStatusBanner(dentro, bannerId, dotId, textId) {
@@ -600,8 +1006,8 @@ function renderHistorico(lista) {
       (r) => `
         <tr>
             <td><strong>${escapeHtml(r.data)}</strong> ${escapeHtml(r.hora)}</td>
-            <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span></td>
-            <td style="color:var(--text-muted);font-size:.8rem">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
+            <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
+            <td class="texto-suave fs-80">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
     .join('');
@@ -634,7 +1040,7 @@ async function carregarTiposPonto() {
   document.getElementById('tiposContainer').style.display = 'block';
   document.getElementById('pontoForm').style.display = 'none';
   document.getElementById('pontoMsg').textContent = '';
-  document.getElementById('pontoMsg').className = 'ponto-msg';
+  definirMensagem(document.getElementById('pontoMsg'), '');
 
   try {
     const res = await API.get('/ponto/tipos-disponiveis');
@@ -651,6 +1057,11 @@ async function carregarTiposPonto() {
       'statusBannerPonto',
       'statusDotPonto',
       'statusTextPonto'
+    );
+    carregarPendenciasDeMarcacao('avisoPendenciasPonto');
+    prepararInclusaoDeMarcacao(
+      d.inclusaoDeMarcacaoHabilitada,
+      d.diasDaJanelaDeInclusao
     );
     if (mostrarAvisoDeCadastro(d)) return;
     renderTiposBtns(d);
@@ -741,7 +1152,7 @@ function solicitarGeolocalizacao() {
   if (!navigator.geolocation) {
     geoStatus.innerHTML =
       '<i class="bi bi-exclamation-triangle"></i> Geolocalização não suportada neste navegador.<br>' +
-      '<button class="btn-geo-skip" onclick="prosseguirSemGeo()">Prosseguir sem GPS</button>';
+      '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>';
     geoStatus.className = 'geo-status geo-error';
     return;
   }
@@ -759,8 +1170,8 @@ function solicitarGeolocalizacao() {
     () => {
       geoStatus.innerHTML =
         '<i class="bi bi-geo-alt-fill"></i> Permissão de localização negada.<br>' +
-        '<button class="btn-geo-retry" onclick="solicitarGeolocalizacao()"><i class="bi bi-arrow-clockwise"></i> Tentar novamente</button>' +
-        '<button class="btn-geo-skip" onclick="prosseguirSemGeo()">Prosseguir sem GPS</button>';
+        '<button class="btn-geo-retry" data-acao="solicitarGeolocalizacao"><i class="bi bi-arrow-clockwise"></i> Tentar novamente</button>' +
+        '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>';
       geoStatus.className = 'geo-status geo-error';
     },
     { timeout: 10000, enableHighAccuracy: true }
@@ -803,7 +1214,7 @@ async function confirmarPonto() {
   const msgDiv = document.getElementById('pontoMsg');
   btn.disabled = true;
   msgDiv.textContent = 'Registrando...';
-  msgDiv.className = 'ponto-msg';
+  definirMensagem(msgDiv, '');
 
   try {
     const res = await API.post('/ponto/bater', {
@@ -833,6 +1244,7 @@ async function confirmarPonto() {
 
 // ── BANCO DE HORAS ───────────────────────────────────────────
 async function carregarBancoHoras() {
+  carregarPendenciasDeMarcacao('avisoPendenciasBanco');
   try {
     const res = await API.get('/banco-horas');
     if (!res.ok) return;
@@ -891,7 +1303,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btn.disabled = true;
     msgDiv.textContent = 'Registrando...';
-    msgDiv.className = 'ponto-msg';
+    definirMensagem(msgDiv, '');
 
     try {
       const res = await API.post('/banco-horas/compensacao', {
@@ -948,22 +1360,22 @@ async function preencherSelectCargosFuncionario() {
   if (!sel) return;
   const atual = sel.value;
   try {
-    const res = await API.get('/cargos');
+    const res = await API.get('/cargos?somenteAtivos=true');
     if (!res.ok) return;
     const lista = await res.json();
     sel.innerHTML =
       '<option value="">— Sem cargo —</option>' +
       lista
-        .map(
-          (c) =>
-            `<option value="${c.id}">${escapeHtml(c.titulo)} (${escapeHtml(c.grupoNome)})</option>`
-        )
+        .map((c) => `<option value="${c.id}">${escapeHtml(c.grupoNome)}</option>`)
         .join('');
     if (atual) sel.value = atual;
   } catch (e) {
     console.error(e);
   }
 }
+
+let cargoEmEdicao = null;
+let cargosCarregados = [];
 
 async function carregarTabelaCargos() {
   const tbody = document.querySelector('#tableCargos tbody');
@@ -972,24 +1384,114 @@ async function carregarTabelaCargos() {
   try {
     const res = await API.get('/cargos');
     if (!res.ok) return;
-    const lista = await res.json();
-    if (!lista.length) {
-      tbody.innerHTML = '';
+    cargosCarregados = await res.json();
+    if (!cargosCarregados.length) {
+      tbody.replaceChildren();
       if (empty) empty.style.display = 'block';
       return;
     }
     if (empty) empty.style.display = 'none';
-    tbody.innerHTML = lista
-      .map(
-        (c) => `
-            <tr>
-                <td><strong>${escapeHtml(c.titulo)}</strong></td>
-                <td><span class="badge badge-blue">${escapeHtml(c.grupoNome)}</span></td>
-            </tr>`
-      )
-      .join('');
+    tbody.replaceChildren(...cargosCarregados.map(linhaDeCargo));
   } catch (e) {
     console.error(e);
+  }
+}
+
+// Texto sempre por textContent; as ações são botões com data-acao e data-id (sem manipulador inline).
+function linhaDeCargo(c) {
+  const linha = document.createElement('tr');
+  const tipo = document.createElement('td');
+  const forte = document.createElement('strong');
+  forte.textContent = c.grupoNome;
+  tipo.appendChild(forte);
+  const quantos = document.createElement('td');
+  quantos.textContent = String(c.funcionarios);
+  const situacao = document.createElement('td');
+  const selo = document.createElement('span');
+  selo.className = 'badge ' + (c.ativo ? 'badge-in' : 'badge-warn');
+  selo.textContent = c.ativo ? 'Ativo' : 'Inativo';
+  situacao.appendChild(selo);
+  const acoes = document.createElement('td');
+  acoes.className = 'acoes-da-linha';
+  acoes.append(
+    botaoDeCargo('editarCargo', c.id, 'bi-pencil', `Alterar o tipo do cargo ${c.grupoNome}`),
+    botaoDeCargo(
+      'alternarCargo',
+      c.id,
+      c.ativo ? 'bi-toggle-on' : 'bi-toggle-off',
+      `${c.ativo ? 'Desativar' : 'Ativar'} o cargo ${c.grupoNome}`
+    ),
+    botaoDeCargo('excluirCargo', c.id, 'bi-trash', `Excluir o cargo ${c.grupoNome}`)
+  );
+  linha.append(tipo, quantos, situacao, acoes);
+  return linha;
+}
+
+function botaoDeCargo(acao, id, icone, rotulo) {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'btn-sm';
+  botao.dataset.acao = acao;
+  botao.dataset.id = String(id);
+  botao.title = rotulo;
+  botao.setAttribute('aria-label', rotulo);
+  const i = document.createElement('i');
+  i.className = 'bi ' + icone;
+  botao.appendChild(i);
+  return botao;
+}
+
+function mensagemDoCargo(texto, sucesso) {
+  const msg = document.getElementById('cargoMsg');
+  msg.textContent = texto;
+  definirMensagem(msg, sucesso ? 'success' : 'error');
+}
+
+function editarCargo(id) {
+  const c = cargosCarregados.find((x) => x.id === id);
+  if (!c) return;
+  cargoEmEdicao = c;
+  document.getElementById('cargoFormTitulo').textContent = 'Alterar o tipo do cargo';
+  document.getElementById('cargo-grupo').value = c.grupo;
+  document.getElementById('btnSalvarCargo').textContent = 'Salvar alteração';
+  exibir(document.getElementById('btnCancelarCargo'), true);
+  mensagemDoCargo('', true);
+}
+
+function cancelarEdicaoDeCargo() {
+  cargoEmEdicao = null;
+  document.getElementById('cargoFormTitulo').textContent = 'Novo cargo';
+  document.getElementById('btnSalvarCargo').textContent = 'Cadastrar cargo';
+  exibir(document.getElementById('btnCancelarCargo'), false);
+  mensagemDoCargo('', true);
+}
+
+async function alternarCargo(id) {
+  const c = cargosCarregados.find((x) => x.id === id);
+  if (!c) return;
+  await mudarCargo(API.patch(`/cargos/${id}/${c.ativo ? 'desativar' : 'ativar'}`));
+}
+
+async function excluirCargo(id) {
+  const c = cargosCarregados.find((x) => x.id === id);
+  if (!c) return;
+  if (!window.confirm(`Excluir o cargo ${c.grupoNome}? Isso não pode ser desfeito.`)) return;
+  await mudarCargo(API.request('DELETE', `/cargos/${id}`));
+}
+
+// Executa a chamada e mostra o que o servidor respondeu (ele explica a recusa, ex.: cargo em uso).
+async function mudarCargo(chamada) {
+  try {
+    const res = await chamada;
+    if (res.ok) {
+      mensagemDoCargo('', true);
+      if (cargoEmEdicao) cancelarEdicaoDeCargo();
+      await carregarTabelaCargos();
+    } else {
+      mensagemDoCargo(await res.text(), false);
+    }
+  } catch (e) {
+    mensagemDoCargo('Erro de conexão.', false);
   }
 }
 
@@ -998,27 +1500,24 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!formCargo) return;
   formCargo.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msgDiv = document.getElementById('cargoMsg');
     const btn = formCargo.querySelector('button[type=submit]');
-    const titulo = document.getElementById('cargo-titulo').value.trim();
     const grupo = document.getElementById('cargo-grupo').value;
     btn.disabled = true;
-    msgDiv.textContent = 'Salvando...';
-    msgDiv.className = 'ponto-msg';
+    mensagemDoCargo('Salvando...', true);
     try {
-      const res = await API.post('/cargos', { titulo, grupo });
+      const res = cargoEmEdicao
+        ? await API.put(`/cargos/${cargoEmEdicao.id}`, { grupo })
+        : await API.post('/cargos', { grupo });
       if (res.ok) {
-        msgDiv.textContent = 'Cargo cadastrado!';
-        msgDiv.classList.add('success');
-        document.getElementById('cargo-titulo').value = '';
+        const alterou = !!cargoEmEdicao;
+        if (alterou) cancelarEdicaoDeCargo();
+        mensagemDoCargo(alterou ? 'Cargo alterado!' : 'Cargo cadastrado!', true);
         carregarTabelaCargos();
       } else {
-        msgDiv.textContent = await res.text();
-        msgDiv.classList.add('error');
+        mensagemDoCargo(await res.text(), false);
       }
     } catch (err) {
-      msgDiv.textContent = 'Erro de conexão.';
-      msgDiv.classList.add('error');
+      mensagemDoCargo('Erro de conexão.', false);
     } finally {
       btn.disabled = false;
     }
@@ -1055,6 +1554,20 @@ async function carregarFuncionarios(pagina = 0) {
   } catch (e) {}
 }
 
+/** A carga já agendada para uma data futura, se houver (" · 30h a partir de 01/12/2026"). */
+function proximaCargaTexto(f) {
+  if (!f.proximaCargaHorariaSemanal || !f.proximaCargaVigenteDesde) return '';
+  const [ano, mes, dia] = f.proximaCargaVigenteDesde.split('-');
+  return ` · ${f.proximaCargaHorariaSemanal}h a partir de ${dia}/${mes}/${ano}`;
+}
+
+/** Hoje no relógio do navegador, no formato do campo de data (aaaa-mm-dd). */
+function hojeIso() {
+  const d = new Date();
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+}
+
 function linhaDeFuncionario(f) {
   const estab = nomeDoEstabelecimento(f.estabelecimentoId);
   const celulaEstab = estab
@@ -1063,11 +1576,12 @@ function linhaDeFuncionario(f) {
   return `
             <tr>
                 <td>${escapeHtml(f.matricula)}</td>
-                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
-                <td>${f.cargo ? `${escapeHtml(f.cargo.titulo)} <small style="color:var(--text-muted)">(${escapeHtml(f.cargo.grupoNome)})</small>` : '—'}</td>
-                <td>${escapeHtml(f.turno)}<br><small style="color:var(--text-muted)">${f.cargaHorariaSemanal}h/sem</small></td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
+                <td>${f.cargo ? escapeHtml(f.cargo.grupoNome) : '—'}</td>
+                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${f.cargaHorariaSemanal}h/sem${proximaCargaTexto(f)}</small></td>
                 <td>${celulaEstab}</td>
-                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})" aria-label="Editar CPF e estabelecimento de ${escapeHtml(f.nome)}" title="Editar CPF e estabelecimento"><i class="bi bi-pencil"></i></button></td>
+                <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>
+                <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}" aria-label="Editar CPF, estabelecimento, carga e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento, carga e perfil"><i class="bi bi-pencil"></i></button></td>
             </tr>`;
 }
 
@@ -1092,7 +1606,7 @@ function preencherSelectsDeEstabelecimento() {
     estabelecimentoOpcoes
       .map((o) => `<option value="${o.id}">${escapeHtml(o.nome)}</option>`)
       .join('');
-  ['c-estabelecimento', 'e-estabelecimento', 'lote-estabelecimento'].forEach(
+  ['c-estabelecimento', 'e-estabelecimento', 'lote-estabelecimento', 'fer-estabelecimento'].forEach(
     (id) => {
       const sel = document.getElementById(id);
       if (!sel) return;
@@ -1135,9 +1649,9 @@ function renderPendencias() {
       return `
             <tr>
                 <td>${selecionavel ? `<input type="checkbox" class="pendencia-check" value="${f.id}" aria-label="Selecionar ${escapeHtml(f.nome)}">` : ''}</td>
-                <td><strong>${escapeHtml(f.nome)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(f.matricula)}</small></td>
+                <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${escapeHtml(f.matricula)}</small></td>
                 <td>${faltas.map((x) => `<span class="badge badge-warn">${escapeHtml(x)}</span>`).join(' ')}</td>
-                <td><button type="button" class="btn-sm" onclick="editarFuncionario(${f.id})">Completar</button></td>
+                <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}">Completar</button></td>
             </tr>`;
     })
     .join('');
@@ -1155,15 +1669,25 @@ function editarFuncionario(id) {
     ? `CPF atual: ${f.cpfMascarado}.${ehAdmin ? ' Só preencha para trocar.' : ' Só um administrador altera.'}`
     : '';
   document.getElementById('edicaoNome').textContent = f.nome;
+  document.getElementById('e-carga').value = f.cargaHorariaSemanal;
+  const desde = document.getElementById('e-carga-desde');
+  desde.min = hojeIso();
+  desde.value = hojeIso();
+  const agendada = proximaCargaTexto(f);
+  document.getElementById('e-carga-dica').textContent = agendada
+    ? `Já agendada${agendada.replace(' ·', ':')}. Os dias anteriores continuam com a carga da época.`
+    : 'A nova carga vale a partir da data escolhida (hoje ou depois); os dias anteriores continuam com a carga da época.';
+  // Mostra o perfil atual; se for um que o usuário não pode conceder (ex.: RH vendo um ADMIN), fica sem seleção.
+  document.getElementById('e-perfil').value = f.perfil || 'FUNCIONARIO';
   const sel = document.getElementById('e-estabelecimento');
   sel.value = nomeDoEstabelecimento(f.estabelecimentoId)
     ? String(f.estabelecimentoId)
     : '';
   const msg = document.getElementById('edicaoMsg');
   msg.textContent = '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const painel = document.getElementById('painelEdicaoFuncionario');
-  painel.style.display = '';
+  exibir(painel, true);
   painel.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -1174,7 +1698,7 @@ function fecharEdicaoDeFuncionario() {
 
 async function vincularSelecionadosEmLote() {
   const msg = document.getElementById('loteMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const ids = [...document.querySelectorAll('.pendencia-check:checked')].map(
     (c) => parseInt(c.value, 10)
   );
@@ -1216,14 +1740,27 @@ async function salvarEdicaoDeFuncionario(e) {
   e.preventDefault();
   if (!funcionarioEmEdicao) return;
   const msg = document.getElementById('edicaoMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const corpo = {};
   const cpf = document.getElementById('e-cpf');
   if (!cpf.disabled && cpf.value.trim()) corpo.cpf = cpf.value.trim();
   const estab = document.getElementById('e-estabelecimento').value;
   if (estab) corpo.estabelecimentoId = parseInt(estab, 10);
+  // O perfil só vai se mudou: o servidor confere quem pode conceder cada um e protege o último administrador.
+  const perfil = document.getElementById('e-perfil').value;
+  if (perfil && perfil !== funcionarioEmEdicao.perfil) corpo.perfil = perfil;
+  // A carga só vai se mudou ou se foi escolhida outra data: o servidor recusa data no passado.
+  const carga = parseInt(document.getElementById('e-carga').value, 10);
+  const cargaDesde = document.getElementById('e-carga-desde').value || hojeIso();
+  if (
+    !Number.isNaN(carga) &&
+    (carga !== funcionarioEmEdicao.cargaHorariaSemanal || cargaDesde !== hojeIso())
+  ) {
+    corpo.cargaHorariaSemanal = carga;
+    corpo.cargaVigenteDesde = cargaDesde;
+  }
   if (!Object.keys(corpo).length) {
-    msg.textContent = 'Informe o CPF ou o estabelecimento.';
+    msg.textContent = 'Altere o CPF, o estabelecimento, a carga ou o perfil.';
     msg.classList.add('error');
     return;
   }
@@ -1302,12 +1839,12 @@ function linhaDeEstabelecimento(e) {
     .join(' · ');
   return `
             <tr>
-                <td><strong>${escapeHtml(e.nome)}</strong><br><small style="color:var(--text-muted)">${detalhe}</small></td>
+                <td><strong>${escapeHtml(e.nome)}</strong><br><small class="texto-suave">${detalhe}</small></td>
                 <td>${situacao}</td>
                 <td>${e.nsrAtual > 0 ? e.nsrAtual : 'Nenhuma'}</td>
                 <td>
-                    <button type="button" class="btn-sm" onclick="editarEstabelecimento(${e.id})" aria-label="Editar ${escapeHtml(e.nome)}" title="Editar"><i class="bi bi-pencil"></i></button>
-                    <button type="button" class="btn-sm" onclick="alternarEstabelecimento(${e.id})" aria-label="${e.ativo ? 'Desativar' : 'Ativar'} ${escapeHtml(e.nome)}" title="${e.ativo ? 'Desativar' : 'Ativar'}"><i class="bi ${e.ativo ? 'bi-toggle-on' : 'bi-toggle-off'}"></i></button>
+                    <button type="button" class="btn-sm" data-acao="editarEstabelecimento" data-id="${e.id}" aria-label="Editar ${escapeHtml(e.nome)}" title="Editar"><i class="bi bi-pencil"></i></button>
+                    <button type="button" class="btn-sm" data-acao="alternarEstabelecimento" data-id="${e.id}" aria-label="${e.ativo ? 'Desativar' : 'Ativar'} ${escapeHtml(e.nome)}" title="${e.ativo ? 'Desativar' : 'Ativar'}"><i class="bi ${e.ativo ? 'bi-toggle-on' : 'bi-toggle-off'}"></i></button>
                 </td>
             </tr>`;
 }
@@ -1325,13 +1862,13 @@ function editarEstabelecimento(id) {
   document.getElementById('estabFormTitulo').textContent =
     'Editar estabelecimento';
   document.getElementById('btnSalvarEstab').textContent = 'Salvar alterações';
-  document.getElementById('btnCancelarEstab').style.display = '';
+  exibir(document.getElementById('btnCancelarEstab'), true);
   const msg = document.getElementById('estabMsg');
   msg.textContent =
     e.nsrAtual > 0
       ? 'O documento não pode mais ser alterado: já há marcações registradas.'
       : '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
 }
 
 function limparFormularioDeEstabelecimento() {
@@ -1356,7 +1893,7 @@ async function alternarEstabelecimento(id) {
   )
     return;
   const msg = document.getElementById('estabMsg');
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   const res = await API.put(`/estabelecimentos/${id}`, { ativo: !e.ativo });
   if (res.ok) {
     msg.textContent = '';
@@ -1385,7 +1922,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!doc.disabled) corpo.documento = doc.value.trim();
     btn.disabled = true;
     msg.textContent = 'Salvando...';
-    msg.className = 'ponto-msg';
+    definirMensagem(msg, '');
     try {
       const res = estabelecimentoEmEdicao
         ? await API.put(`/estabelecimentos/${estabelecimentoEmEdicao.id}`, corpo)
@@ -1423,7 +1960,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.disabled = true;
     ocultarSenhaGerada();
     msgDiv.textContent = 'Cadastrando...';
-    msgDiv.className = 'ponto-msg';
+    definirMensagem(msgDiv, '');
     try {
       const cargoVal = document.getElementById('c-cargo').value;
       const body = {
@@ -1512,12 +2049,12 @@ async function carregarPermissoesCrud() {
   const msg = document.getElementById('permMsg');
   if (!box) return;
   msg.textContent = '';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   try {
     const res = await API.get('/permissoes/recursos/FUNCIONARIO_CRUD');
     if (!res.ok) {
       msg.textContent = await res.text();
-      msg.className = 'ponto-msg error';
+      definirMensagem(msg, 'error');
       return;
     }
     const data = await res.json();
@@ -1535,7 +2072,7 @@ async function carregarPermissoesCrud() {
       .join('');
   } catch (e) {
     msg.textContent = 'Erro ao carregar permissões.';
-    msg.className = 'ponto-msg error';
+    definirMensagem(msg, 'error');
   }
 }
 
@@ -1548,21 +2085,21 @@ async function salvarPermissoesCrud() {
   if (!perfis.includes('ADMIN')) perfis.push('ADMIN');
 
   msg.textContent = 'Salvando...';
-  msg.className = 'ponto-msg';
+  definirMensagem(msg, '');
   try {
     const res = await API.put('/permissoes/recursos/FUNCIONARIO_CRUD', { perfis });
     const text = await res.text();
     if (!res.ok) {
       msg.textContent = text || 'Falha ao salvar.';
-      msg.className = 'ponto-msg error';
+      definirMensagem(msg, 'error');
       return;
     }
     msg.textContent = 'Permissões atualizadas.';
-    msg.className = 'ponto-msg success';
+    definirMensagem(msg, 'success');
     carregarPermissoesCrud();
   } catch (e) {
     msg.textContent = 'Erro de conexão.';
-    msg.className = 'ponto-msg error';
+    definirMensagem(msg, 'error');
   }
 }
 
@@ -1578,7 +2115,7 @@ function limparRelatorioErro() {
   const el = document.getElementById('relatorioMsg');
   if (!el) return;
   el.textContent = '';
-  el.className = 'ponto-msg';
+  definirMensagem(el, '');
   el.style.display = 'none';
 }
 
@@ -1586,7 +2123,7 @@ function mostrarRelatorioErro(msg) {
   const el = document.getElementById('relatorioMsg');
   if (!el) return;
   el.textContent = msg;
-  el.className = 'ponto-msg error';
+  definirMensagem(el, 'error');
   el.style.display = 'block';
 }
 
@@ -1684,12 +2221,18 @@ async function buscarRelatorio() {
             <tr>
                 <td>${relatorioEscapeHtml(r.data)}</td>
                 <td>${relatorioEscapeHtml(r.hora)}</td>
-                <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span></td>
-                <td style="color:var(--text-muted)">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
+                <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
+                <td class="texto-suave">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
             </tr>`
       )
       .join('');
 
+    mostrarPendenciasDeMarcacao(
+      'avisoPendenciasRelatorio',
+      data.pendencias,
+      'O total de horas deste período não conta esses trechos incompletos.'
+    );
+    mostrarFeriadosDoPeriodo(data.feriados);
     document.getElementById('relatorioResult').style.display = 'block';
   } catch (e) {
     console.error(e);
@@ -1729,4 +2272,116 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+});
+
+// ── FERIADOS (ADMIN, #148) ───────────────────────────────────
+// Os nacionais vêm calculados do servidor e não se removem; os cadastrados têm o botão Remover.
+async function abrirFeriados() {
+  const ano = document.getElementById('fer-ano');
+  if (!ano.value) ano.value = String(new Date().getFullYear());
+  await carregarOpcoesDeEstabelecimento();
+  const sel = document.getElementById('fer-estabelecimento');
+  if (!sel.value && estabelecimentoOpcoes.length) {
+    sel.value = String(estabelecimentoOpcoes[0].id);
+  }
+  carregarFeriados();
+}
+
+async function carregarFeriados() {
+  const corpo = document.querySelector('#tableFeriados tbody');
+  const estabelecimentoId = document.getElementById('fer-estabelecimento').value;
+  const ano = parseInt(document.getElementById('fer-ano').value, 10);
+  if (!estabelecimentoId || Number.isNaN(ano)) {
+    corpo.innerHTML =
+      '<tr><td colspan="4" class="texto-suave">Escolha o estabelecimento e o ano.</td></tr>';
+    return;
+  }
+  try {
+    const res = await API.get(`/feriados?estabelecimentoId=${estabelecimentoId}&ano=${ano}`);
+    if (!res.ok) {
+      corpo.innerHTML = `<tr><td colspan="4">${escapeHtml(await res.text())}</td></tr>`;
+      return;
+    }
+    const datas = await res.json();
+    corpo.innerHTML = datas.map(linhaDeFeriado).join('');
+  } catch (e) {
+    console.error(e);
+    corpo.innerHTML = '<tr><td colspan="4">Erro de conexão.</td></tr>';
+  }
+}
+
+function linhaDeFeriado(f) {
+  const diaDaSemana = new Date(`${f.data}T12:00:00`).toLocaleDateString('pt-BR', {
+    weekday: 'short',
+  });
+  const tipo =
+    f.tipo === 'FERIADO'
+      ? '<span class="badge badge-blue">Feriado</span>'
+      : '<span class="badge badge-warn">Facultativo</span>';
+  const origem = f.nacional ? 'Nacional' : 'Do estabelecimento';
+  const acao = f.nacional
+    ? '<span class="texto-suave">—</span>'
+    : `<button type="button" class="btn-sm" data-acao="removerFeriado" data-id="${f.id}" aria-label="Remover ${escapeHtml(f.nome)}" title="Remover"><i class="bi bi-trash"></i></button>`;
+  return `
+            <tr>
+                <td>${dataBr(f.data)}<br><small class="texto-suave">${escapeHtml(diaDaSemana)}</small></td>
+                <td>${escapeHtml(f.nome)}<br><small class="texto-suave">${origem}</small></td>
+                <td>${tipo}</td>
+                <td>${acao}</td>
+            </tr>`;
+}
+
+async function removerFeriado(id) {
+  if (!confirm('Remover este feriado do calendário? As horas esperadas do dia voltam a contar.')) {
+    return;
+  }
+  try {
+    const res = await API.excluir(`/feriados/${id}`);
+    if (!res.ok) alert(await res.text());
+  } catch (e) {
+    console.error(e);
+    alert('Erro de conexão.');
+  }
+  carregarFeriados();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('formFeriado');
+  if (!form) return;
+  document.getElementById('fer-estabelecimento').addEventListener('change', carregarFeriados);
+  document.getElementById('fer-ano').addEventListener('change', carregarFeriados);
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById('feriadoMsg');
+    const btn = document.getElementById('btnSalvarFeriado');
+    definirMensagem(msg, '');
+    const corpo = {
+      estabelecimentoId: parseInt(document.getElementById('fer-estabelecimento').value, 10),
+      data: document.getElementById('fer-data').value,
+      nome: document.getElementById('fer-nome').value.trim(),
+      tipo: document.getElementById('fer-tipo').value,
+    };
+    btn.disabled = true;
+    msg.textContent = 'Salvando...';
+    try {
+      const res = await API.post('/feriados', corpo);
+      if (res.ok) {
+        msg.textContent = 'Feriado cadastrado.';
+        definirMensagem(msg, 'success');
+        document.getElementById('fer-data').value = '';
+        document.getElementById('fer-nome').value = '';
+        // Mostra o ano do feriado cadastrado, para ele aparecer na lista.
+        document.getElementById('fer-ano').value = corpo.data.slice(0, 4);
+        carregarFeriados();
+      } else {
+        msg.textContent = await res.text();
+        definirMensagem(msg, 'error');
+      }
+    } catch (e) {
+      msg.textContent = 'Erro de conexão.';
+      definirMensagem(msg, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 });

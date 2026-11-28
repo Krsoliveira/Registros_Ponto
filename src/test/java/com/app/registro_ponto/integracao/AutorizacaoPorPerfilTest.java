@@ -99,6 +99,20 @@ class AutorizacaoPorPerfilTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName(
+            "quem marca ponto é quem tem funcionário vinculado: RH e admin marcam, o auditor não")
+    void marcarPontoDependeDoVinculo() throws Exception {
+        for (Perfil perfil : new Perfil[] {Perfil.RH, Perfil.ADMIN, Perfil.FUNCIONARIO}) {
+            String token = entrar(criarUsuario(perfil));
+
+            assertThat(status(baterPonto(token, "ENTRADA"))).as(perfil.name()).isEqualTo(200);
+        }
+
+        assertThat(status(baterPonto(entrar(criarUsuario(Perfil.AUDITOR)), "ENTRADA")))
+                .isEqualTo(403);
+    }
+
+    @Test
     @DisplayName("o administrador retira o acesso do RH e a mudança vale na hora")
     void permissaoRevogadaValeNaHora() throws Exception {
         String admin = entrar(criarUsuario(Perfil.ADMIN));

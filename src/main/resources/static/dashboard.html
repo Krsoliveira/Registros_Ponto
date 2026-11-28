@@ -4,14 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Registro de Ponto</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-    />
+    <link rel="preload" href="vendor/inter-5.1.1/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="css/fontes.css" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body class="dashboard-page">
@@ -19,7 +14,7 @@
     <div
       class="sidebar-overlay"
       id="sidebarOverlay"
-      onclick="toggleSidebar()"
+      data-acao="toggleSidebar"
     ></div>
 
     <!-- SIDEBAR -->
@@ -32,58 +27,64 @@
         <a
           class="nav-item active"
           data-view="home"
-          onclick="showView('home', this)"
         >
           <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
         </a>
         <a
           class="nav-item funcionario-only"
           data-view="ponto"
-          onclick="showView('ponto', this)"
         >
           <i class="bi bi-fingerprint"></i><span>Bater Ponto</span>
         </a>
         <a
           class="nav-item funcionario-only"
           data-view="banco"
-          onclick="showView('banco', this)"
         >
           <i class="bi bi-wallet2"></i><span>Banco de Horas</span>
         </a>
         <a
-          class="nav-item crud-funcionarios"
+          class="nav-item crud-funcionarios oculto"
           data-view="funcionarios"
-          onclick="showView('funcionarios', this)"
-          style="display: none"
+         
         >
           <i class="bi bi-people"></i><span>Funcionários</span>
         </a>
         <a
-          class="nav-item crud-funcionarios"
+          class="nav-item crud-funcionarios oculto"
+          data-view="incompletas"
+         
+        >
+          <i class="bi bi-exclamation-triangle"></i
+          ><span>Marcações incompletas</span>
+        </a>
+        <a
+          class="nav-item admin-only"
           data-view="cargos"
-          onclick="showView('cargos', this)"
-          style="display: none"
+         
         >
           <i class="bi bi-briefcase"></i><span>Cargos</span>
         </a>
         <a
           class="nav-item admin-only"
           data-view="estabelecimentos"
-          onclick="showView('estabelecimentos', this)"
         >
           <i class="bi bi-building"></i><span>Estabelecimentos</span>
         </a>
         <a
           class="nav-item admin-only"
+          data-view="feriados"
+        >
+          <i class="bi bi-calendar-event"></i><span>Feriados</span>
+        </a>
+        <a
+          class="nav-item admin-only"
           data-view="permissoes"
-          onclick="showView('permissoes', this)"
         >
           <i class="bi bi-shield-lock"></i><span>Permissões</span>
         </a>
         <a
           class="nav-item"
           data-view="relatorio"
-          onclick="showView('relatorio', this)"
         >
           <i class="bi bi-bar-chart"></i><span>Relatório</span>
         </a>
@@ -94,15 +95,29 @@
           <div class="user-name" id="userName">--</div>
           <div class="user-role" id="userRole">--</div>
         </div>
-        <button class="btn-logout" onclick="logout()" title="Sair">
-          <i class="bi bi-box-arrow-right"></i>
+        <button
+          type="button"
+          class="btn-logout"
+          data-acao="logout"
+          aria-label="Sair da conta"
+        >
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i
+          ><span>Sair</span>
         </button>
       </div>
     </aside>
 
     <!-- TOGGLE SIDEBAR (mobile) -->
-    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
-      <i class="bi bi-list"></i>
+    <button
+      type="button"
+      class="sidebar-toggle"
+      id="sidebarToggle"
+      data-acao="toggleSidebar"
+      aria-label="Abrir menu"
+      aria-controls="sidebar"
+      aria-expanded="false"
+    >
+      <i class="bi bi-list" aria-hidden="true"></i>
     </button>
 
     <!-- MAIN -->
@@ -117,7 +132,7 @@
 
       <!-- ── ADMIN HOME ───────────────────────────────────────── -->
       <!-- ── HOME DO AUDITOR ──────────────────────────────────── -->
-      <section id="view-home-auditor" class="view" style="display: none">
+      <section id="view-home-auditor" class="view oculto">
         <div class="panel">
           <div class="panel-body">
             <div class="ponto-msg success" role="note">
@@ -191,7 +206,7 @@
                 <tbody></tbody>
               </table>
               <div id="audPaginacao" class="ponto-msg"></div>
-              <button type="button" class="btn-sm" id="btnCadeiaAuditoria" style="display: none">
+              <button type="button" class="btn-sm oculto" id="btnCadeiaAuditoria">
                 <i class="bi bi-link-45deg"></i> Conferir a cadeia do estabelecimento
               </button>
               <div id="audCadeiaMsg" class="ponto-msg" role="status"></div>
@@ -264,9 +279,9 @@
                 <tbody></tbody>
               </table>
               <div
-                class="empty-state"
+                class="empty-state oculto"
                 id="emptyTopExtras"
-                style="display: none"
+               
               >
                 <i class="bi bi-check-circle"></i> Nenhuma hora extra.
               </div>
@@ -296,13 +311,19 @@
       <!-- ── FUNCIONÁRIO HOME ─────────────────────────────────── -->
       <section
         id="view-home-func"
-        class="view funcionario-only"
-        style="display: none"
+        class="view funcionario-only oculto"
+       
       >
         <div class="status-banner" id="statusBanner">
           <div class="status-dot" id="statusDot"></div>
           <span id="statusText">Verificando...</span>
         </div>
+        <div
+          id="avisoPendenciasHome"
+          class="aviso-pendencias oculto"
+          role="status"
+         
+        ></div>
         <div class="cards-row">
           <div class="stat-card">
             <div class="stat-icon purple"><i class="bi bi-clock-fill"></i></div>
@@ -330,11 +351,9 @@
             </div>
           </div>
           <div
-            class="stat-card"
-            onclick="
-              showView('banco', document.querySelector('[data-view=banco]'))
-            "
-            style="cursor: pointer"
+            class="stat-card cursor-pointer"
+            data-acao="irParaBanco"
+           
           >
             <div class="stat-icon" id="saldoIcon">
               <i class="bi bi-wallet2"></i>
@@ -381,8 +400,8 @@
       <!-- ── BATER PONTO ──────────────────────────────────────── -->
       <section
         id="view-ponto"
-        class="view funcionario-only"
-        style="display: none"
+        class="view funcionario-only oculto"
+       
       >
         <div class="ponto-card glass">
           <div class="ponto-clock" id="pontoClock">00:00:00</div>
@@ -390,8 +409,8 @@
 
           <div
             id="statusBannerPonto"
-            class="status-banner"
-            style="margin: 16px auto; width: fit-content"
+            class="status-banner centralizado-ajustado"
+           
           >
             <div class="status-dot" id="statusDotPonto"></div>
             <span id="statusTextPonto">Verificando...</span>
@@ -399,9 +418,16 @@
 
           <div
             id="avisoCadastro"
-            class="ponto-msg error"
+            class="ponto-msg error oculto"
             role="alert"
-            style="display: none"
+           
+          ></div>
+
+          <div
+            id="avisoPendenciasPonto"
+            class="aviso-pendencias oculto"
+            role="status"
+           
           ></div>
 
           <!-- Seleção de tipo -->
@@ -411,7 +437,7 @@
           </div>
 
           <!-- Form de confirmação (aparece após selecionar tipo) -->
-          <div id="pontoForm" style="display: none">
+          <div class="oculto" id="pontoForm">
             <div class="tipo-selecionado" id="tipoSelecionadoBadge"></div>
 
             <div class="field-group mt-16">
@@ -440,32 +466,125 @@
               <button
                 class="btn-confirmar"
                 id="btnConfirmar"
-                onclick="confirmarPonto()"
+                data-acao="confirmarPonto"
                 disabled
               >
                 <i class="bi bi-check-circle"></i> Confirmar Registro
               </button>
-              <button class="btn-cancelar" onclick="cancelarSelecao()">
+              <button class="btn-cancelar" data-acao="cancelarSelecao">
                 Cancelar
               </button>
             </div>
           </div>
 
           <div id="pontoMsg" class="ponto-msg"></div>
+
+          <!-- Inclusão de marcação esquecida (passo de teste; só aparece com a chave ligada) -->
+          <div id="inclusaoBloco" class="inclusao-bloco oculto">
+            <button
+              type="button"
+              class="btn-cancelar"
+              id="btnAbrirInclusao"
+              data-acao="alternarFormularioDeInclusao"
+            >
+              <i class="bi bi-clock-history"></i> Incluir marcação esquecida
+            </button>
+
+            <form
+              id="inclusaoForm"
+              class="inclusao-form oculto"
+             
+              
+            >
+              <p class="inclusao-explica">
+                Inclua só o que você realmente esqueceu de marcar nos últimos
+                <span id="inclusaoDias">30</span> dias. A justificativa é
+                obrigatória, a inclusão fica identificada e registrada na
+                trilha de auditoria, e não pode ser alterada nem apagada
+                depois.
+              </p>
+              <div class="field-group">
+                <label for="inclusaoData">Dia</label>
+                <input type="date" id="inclusaoData" required />
+              </div>
+              <div id="inclusaoLinhas"></div>
+              <button
+                type="button"
+                class="btn-cancelar"
+                id="btnMaisUmaMarcacao"
+                data-acao="adicionarLinhaDeInclusao"
+              >
+                <i class="bi bi-plus-circle"></i> Mais uma marcação
+              </button>
+              <div class="field-group mt-16">
+                <label for="inclusaoJustificativa"
+                  >Justificativa
+                  <small>(obrigatória, 10 a 500 caracteres)</small></label
+                >
+                <textarea
+                  id="inclusaoJustificativa"
+                  rows="3"
+                  maxlength="500"
+                  required
+                  
+                ></textarea>
+                <small id="inclusaoContador" class="inclusao-contador"
+                  >0/500</small
+                >
+              </div>
+              <div class="ponto-actions">
+                <button
+                  type="submit"
+                  class="btn-confirmar"
+                  id="btnEnviarInclusao"
+                >
+                  <i class="bi bi-check-circle"></i> Incluir marcação
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  data-acao="alternarFormularioDeInclusao"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+            <div id="inclusaoMsg" class="ponto-msg" role="status"></div>
+
+            <div class="oculto" id="minhasInclusoes">
+              <p class="tipos-title">Minhas inclusões</p>
+              <table class="data-table" id="tableInclusoes">
+                <thead>
+                  <tr>
+                    <th>Dia e hora</th>
+                    <th>Tipo</th>
+                    <th>Justificativa</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- ── BANCO DE HORAS ───────────────────────────────────── -->
       <section
         id="view-banco"
-        class="view funcionario-only"
-        style="display: none"
+        class="view funcionario-only oculto"
+       
       >
+        <div
+          id="avisoPendenciasBanco"
+          class="aviso-pendencias oculto"
+          role="status"
+         
+        ></div>
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-wallet2"></i> Meu Saldo</h3>
-              <button class="btn-sm" onclick="carregarBancoHoras()">
+              <button class="btn-sm" data-acao="carregarBancoHoras">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -551,9 +670,9 @@
               <tbody></tbody>
             </table>
             <div
-              class="empty-state"
+              class="empty-state oculto"
               id="emptyCompensacoes"
-              style="display: none"
+             
             >
               <i class="bi bi-inbox"></i> Nenhuma compensação registrada.
             </div>
@@ -564,8 +683,8 @@
       <!-- ── FUNCIONÁRIOS (ADMIN) ─────────────────────────────── -->
       <section
         id="view-funcionarios"
-        class="view admin-only"
-        style="display: none"
+        class="view admin-only oculto"
+       
       >
         <div class="content-row">
           <div class="panel">
@@ -646,6 +765,12 @@
                     <option value="ADMIN">Administrador</option>
                     <option value="AUDITOR">Auditor (somente leitura)</option>
                   </select>
+                  <small class="field-help"
+                    >Funcionário: só marca o próprio ponto. RH / Gestão: vê as
+                    telas de gestão e, se tiver funcionário vinculado, também
+                    marca o próprio ponto. Administrador: gestão completa.
+                    Auditor: só leitura, não marca ponto.</small
+                  >
                 </div>
                 <div class="field-group">
                   <label
@@ -662,12 +787,12 @@
                 <div id="cadastroMsg" class="ponto-msg"></div>
                 <div
                   id="senhaGeradaBox"
-                  class="ponto-msg success"
-                  style="display: none"
+                  class="ponto-msg success oculto"
+                 
                   role="status"
                 >
                   <strong>Senha provisória de <span id="senhaGeradaQuem"></span>:</strong>
-                  <code id="senhaGeradaValor" style="font-size: 1.1rem"></code>
+                  <code class="fs-110" id="senhaGeradaValor"></code>
                   <div>
                     <button type="button" class="btn-sm" id="btnCopiarSenha">
                       <i class="bi bi-clipboard"></i> Copiar
@@ -693,7 +818,7 @@
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-people"></i> Cadastrados</h3>
-              <button class="btn-sm" onclick="carregarFuncionarios()">
+              <button class="btn-sm" data-acao="carregarFuncionarios">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -706,6 +831,7 @@
                     <th>Cargo</th>
                     <th>Turno</th>
                     <th>Estabelecimento</th>
+                    <th>Perfil</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
@@ -715,7 +841,7 @@
             </div>
           </div>
         </div>
-        <div class="content-row linha-unica" id="painelPendencias" style="display: none">
+        <div class="content-row linha-unica oculto" id="painelPendencias">
           <div class="panel">
             <div class="panel-header">
               <h3>
@@ -761,11 +887,11 @@
           </div>
         </div>
 
-        <div class="content-row linha-unica" id="painelEdicaoFuncionario" style="display: none">
+        <div class="content-row linha-unica oculto" id="painelEdicaoFuncionario">
           <div class="panel">
             <div class="panel-header">
               <h3>
-                <i class="bi bi-pencil-square"></i> Completar cadastro:
+                <i class="bi bi-pencil-square"></i> Editar funcionário:
                 <span id="edicaoNome"></span>
               </h3>
             </div>
@@ -791,6 +917,34 @@
                     </select>
                   </div>
                 </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="e-carga">Carga semanal (h)</label>
+                    <input type="number" id="e-carga" min="1" max="60" step="1" />
+                  </div>
+                  <div class="field-group">
+                    <label for="e-carga-desde">Vale a partir de</label>
+                    <input type="date" id="e-carga-desde" />
+                  </div>
+                </div>
+                <small class="field-help field-help-da-linha" id="e-carga-dica"
+                  >A nova carga vale a partir da data escolhida (hoje ou
+                  depois); os dias anteriores continuam com a carga da
+                  época.</small
+                >
+                <div class="field-group">
+                  <label for="e-perfil">Perfil de acesso</label>
+                  <select id="e-perfil" class="styled-select">
+                    <option value="FUNCIONARIO">Funcionário</option>
+                    <option value="RH">RH / Gestão</option>
+                    <option value="ADMIN">Administrador</option>
+                    <option value="AUDITOR">Auditor (somente leitura)</option>
+                  </select>
+                  <small class="field-help"
+                    >Só muda se você escolher outro. O último administrador
+                    ativo não pode ser rebaixado nem desativado.</small
+                  >
+                </div>
                 <div id="edicaoMsg" class="ponto-msg"></div>
                 <button type="submit" class="btn-full">Salvar</button>
                 <button type="button" class="btn-cancelar" id="btnCancelarEdicao">
@@ -805,8 +959,8 @@
       <!-- ── ESTABELECIMENTOS (ADMIN) ─────────────────────────── -->
       <section
         id="view-estabelecimentos"
-        class="view admin-only"
-        style="display: none"
+        class="view admin-only oculto"
+       
       >
         <div class="content-row lista-larga">
           <div class="panel">
@@ -849,9 +1003,9 @@
                 </button>
                 <button
                   type="button"
-                  class="btn-cancelar"
+                  class="btn-cancelar oculto"
                   id="btnCancelarEstab"
-                  style="display: none"
+                 
                 >
                   Cancelar edição
                 </button>
@@ -861,7 +1015,7 @@
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-list-ul"></i> Cadastrados</h3>
-              <button class="btn-sm" onclick="carregarEstabelecimentos()">
+              <button class="btn-sm" data-acao="carregarEstabelecimentos">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -882,42 +1036,177 @@
         </div>
       </section>
 
-      <!-- ── CARGOS (ADMIN) ───────────────────────────────────── -->
-      <section id="view-cargos" class="view admin-only" style="display: none">
-        <div class="content-row">
+      <!-- ── FERIADOS (ADMIN) ─────────────────────────────────── -->
+      <section id="view-feriados" class="view admin-only oculto">
+        <div class="content-row lista-larga">
           <div class="panel">
             <div class="panel-header">
-              <h3><i class="bi bi-plus-square"></i> Novo cargo</h3>
+              <h3><i class="bi bi-calendar-plus"></i> Novo feriado</h3>
+            </div>
+            <div class="panel-body">
+              <p class="inclusao-explica">
+                Os feriados nacionais e os pontos facultativos nacionais já
+                entram sozinhos. Cadastre aqui os estaduais e municipais do
+                estabelecimento. Feriado zera as horas esperadas do dia; ponto
+                facultativo só aparece como aviso.
+              </p>
+              <form id="formFeriado">
+                <div class="field-group">
+                  <label for="fer-estabelecimento">Estabelecimento</label>
+                  <select id="fer-estabelecimento" class="styled-select" required>
+                    <option value="">— Selecione —</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="fer-data">Data</label>
+                    <input type="date" id="fer-data" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="fer-tipo">Tipo</label>
+                    <select id="fer-tipo" class="styled-select">
+                      <option value="FERIADO">Feriado</option>
+                      <option value="FACULTATIVO">Ponto facultativo</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="fer-nome">Nome</label>
+                  <input
+                    type="text"
+                    id="fer-nome"
+                    maxlength="120"
+                    placeholder="Ex: Aniversário da cidade"
+                    required
+                  />
+                </div>
+                <div id="feriadoMsg" class="ponto-msg"></div>
+                <button type="submit" class="btn-full" id="btnSalvarFeriado">
+                  Cadastrar feriado
+                </button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-calendar3"></i> Calendário</h3>
+              <div class="filtro-feriados">
+                <input
+                  type="number"
+                  id="fer-ano"
+                  min="2000"
+                  max="2100"
+                  step="1"
+                  aria-label="Ano do calendário"
+                />
+                <button
+                  class="btn-sm"
+                  data-acao="carregarFeriados"
+                  aria-label="Atualizar o calendário"
+                >
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <table class="data-table" id="tableFeriados">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Nome</th>
+                    <th>Tipo</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── MARCAÇÕES INCOMPLETAS (RH e ADMIN) ───────────────── -->
+      <section
+        id="view-incompletas"
+        class="view oculto"
+       
+      >
+        <div class="panel">
+          <div class="panel-header">
+            <h3>
+              <i class="bi bi-exclamation-triangle"></i> Marcações incompletas
+              da equipe
+            </h3>
+            <button
+              class="btn-sm"
+              data-acao="carregarIncompletas"
+              aria-label="Atualizar"
+            >
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+          </div>
+          <div class="panel-body">
+            <p class="inclusao-explica" id="incompletasResumo">
+              Entradas sem saída e saídas sem entrada dos últimos 30 dias. O
+              trecho incompleto não entra no total de horas até ser
+              completado.
+            </p>
+            <table class="data-table" id="tableIncompletas">
+              <thead>
+                <tr>
+                  <th>Matrícula</th>
+                  <th>Nome</th>
+                  <th>Pendências</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── CARGOS (ADMIN) ───────────────────────────────────── -->
+      <section id="view-cargos" class="view admin-only oculto">
+        <div class="content-row lista-larga">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-plus-square"></i>
+                <span id="cargoFormTitulo">Novo cargo</span>
+              </h3>
             </div>
             <div class="panel-body">
               <form id="formCargo">
                 <div class="field-group">
-                  <label>Grupo global</label>
+                  <label for="cargo-grupo">Tipo de cargo</label>
                   <select
                     id="cargo-grupo"
                     class="styled-select"
                     required
                   ></select>
-                </div>
-                <div class="field-group">
-                  <label>Título do cargo</label>
-                  <input
-                    type="text"
-                    id="cargo-titulo"
-                    placeholder="Ex: Coordenador de Produção"
-                    maxlength="120"
-                    required
-                  />
+                  <small class="field-help"
+                    >O cargo é só o tipo. Há no máximo um cargo de cada tipo.</small
+                  >
                 </div>
                 <div id="cargoMsg" class="ponto-msg"></div>
-                <button type="submit" class="btn-full">Cadastrar cargo</button>
+                <button type="submit" class="btn-full" id="btnSalvarCargo">
+                  Cadastrar cargo
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar oculto"
+                  id="btnCancelarCargo"
+                  data-acao="cancelarEdicaoDeCargo"
+                >
+                  Cancelar
+                </button>
               </form>
             </div>
           </div>
           <div class="panel">
             <div class="panel-header">
               <h3><i class="bi bi-list-ul"></i> Cargos cadastrados</h3>
-              <button class="btn-sm" onclick="carregarTabelaCargos()">
+              <button class="btn-sm" data-acao="carregarTabelaCargos">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
@@ -925,13 +1214,15 @@
               <table class="data-table" id="tableCargos">
                 <thead>
                   <tr>
-                    <th>Título</th>
-                    <th>Grupo</th>
+                    <th>Tipo</th>
+                    <th>Funcionários</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
               </table>
-              <div class="empty-state" id="emptyCargos" style="display: none">
+              <div class="empty-state oculto" id="emptyCargos">
                 <i class="bi bi-inbox"></i> Nenhum cargo cadastrado. Crie o
                 primeiro ao lado.
               </div>
@@ -943,8 +1234,8 @@
       <!-- ── PERMISSÕES (ADMIN) ───────────────────────────────── -->
       <section
         id="view-permissoes"
-        class="view admin-only"
-        style="display: none"
+        class="view admin-only oculto"
+       
       >
         <div class="panel">
           <div class="panel-header">
@@ -954,14 +1245,15 @@
             </h3>
           </div>
           <div class="panel-body">
-            <p style="color: var(--text-muted); margin-bottom: 16px">
+            <p class="texto-suave mb-16">
               Selecione os perfis que podem cadastrar, editar, desativar e
-              resetar senha de funcionários (e cargos). O perfil
+              resetar senha de funcionários (e ler a lista de cargos; criar, alterar e excluir
+              cargos é só do administrador). O perfil
               <strong>Administrador</strong> sempre mantém acesso.
             </p>
             <div id="permCrudLista" class="perm-checkboxes"></div>
-            <div id="permMsg" class="ponto-msg" style="margin-top: 12px"></div>
-            <button type="button" class="btn-full" style="margin-top: 16px" onclick="salvarPermissoesCrud()">
+            <div id="permMsg" class="ponto-msg mt-12"></div>
+            <button type="button" class="btn-full mt-16" data-acao="salvarPermissoesCrud">
               Salvar permissões
             </button>
           </div>
@@ -969,7 +1261,7 @@
       </section>
 
       <!-- ── RELATÓRIO ────────────────────────────────────────── -->
-      <section id="view-relatorio" class="view" style="display: none">
+      <section id="view-relatorio" class="view oculto">
         <div class="panel">
           <div class="panel-header">
             <h3><i class="bi bi-bar-chart-line"></i> Relatório de Horas</h3>
@@ -1001,8 +1293,8 @@
               </div>
               <div
                 id="customDateRow"
-                class="field-row relatorio-row"
-                style="display: none; margin-top: 8px"
+                class="field-row relatorio-row oculto mt-8"
+               
               >
                 <div class="field-group">
                   <label>Data início</label>
@@ -1015,12 +1307,23 @@
               </div>
               <div
                 id="relatorioMsg"
-                class="ponto-msg"
-                style="display: none; margin-top: 12px"
+                class="ponto-msg oculto mt-12"
+               
               ></div>
             </form>
 
-            <div id="relatorioResult" style="display: none; margin-top: 20px">
+            <div class="oculto mt-20" id="relatorioResult">
+              <div
+                id="avisoPendenciasRelatorio"
+                class="aviso-pendencias oculto"
+                role="status"
+               
+              ></div>
+              <div
+                id="avisoFeriadosRelatorio"
+                class="aviso-pendencias aviso-feriados oculto"
+                role="status"
+              ></div>
               <div class="relatorio-header">
                 <div>
                   <h3 id="r-nome">--</h3>
@@ -1055,7 +1358,7 @@
       </section>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="vendor/chartjs-4.4.4/chart.umd.js"></script>
     <script src="js/api.js"></script>
     <script src="js/dashboard.js"></script>
   </body>

@@ -4,13 +4,24 @@ import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDate;
 
 public class FuncionarioResumoDTO {
     private Long id;
     private String matricula;
     private String nome;
     private String turno;
+
+    /** A carga que vale hoje (#147). */
     private Integer cargaHorariaSemanal;
+
+    /** A próxima carga já agendada e a data em que passa a valer; ausentes se não houver. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer proximaCargaHorariaSemanal;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private LocalDate proximaCargaVigenteDesde;
+
     private boolean ativo;
     private Cargo cargo;
     private String perfil;
@@ -72,6 +83,22 @@ public class FuncionarioResumoDTO {
 
     public void setTurno(String turno) {
         this.turno = turno;
+    }
+
+    public Integer getProximaCargaHorariaSemanal() {
+        return proximaCargaHorariaSemanal;
+    }
+
+    public void setProximaCargaHorariaSemanal(Integer proximaCargaHorariaSemanal) {
+        this.proximaCargaHorariaSemanal = proximaCargaHorariaSemanal;
+    }
+
+    public LocalDate getProximaCargaVigenteDesde() {
+        return proximaCargaVigenteDesde;
+    }
+
+    public void setProximaCargaVigenteDesde(LocalDate proximaCargaVigenteDesde) {
+        this.proximaCargaVigenteDesde = proximaCargaVigenteDesde;
     }
 
     public Integer getCargaHorariaSemanal() {

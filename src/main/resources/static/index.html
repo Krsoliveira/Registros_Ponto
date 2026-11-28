@@ -8,9 +8,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="PontoApp">
     <title>Registro de Ponto — Login</title>
-    <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="preload" href="vendor/inter-5.1.1/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/fontes.css">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="login-page">
@@ -36,7 +35,7 @@
                 <label for="senha">Senha</label>
                 <input type="password" id="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
             </div>
-            <div id="loginError" class="msg-error" style="display:none;"></div>
+            <div id="loginError" class="msg-error oculto"></div>
             <button type="submit" class="btn-full" id="loginBtn">Entrar</button>
         </form>
 
@@ -44,12 +43,5 @@
     </div>
 
     <script src="js/auth.js"></script>
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js').catch(() => {});
-            });
-        }
-    </script>
 </body>
 </html>

@@ -42,6 +42,22 @@ class ConfiguracaoPadraoTest {
     }
 
     @Test
+    @DisplayName("a inclusão de marcação esquecida vem desligada; só o ambiente de teste a liga")
+    void inclusaoDeMarcacaoDesligadaPorPadrao() throws IOException {
+        assertThat(
+                        carregar("application.properties")
+                                .getProperty("app.tratamento.inclusao-pelo-funcionario"))
+                .isEqualTo("${TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO:false}");
+    }
+
+    @Test
+    @DisplayName("o token vale 12 horas: uma sessão esquecida não passa de um dia para o outro")
+    void tokenDeDozeHoras() throws IOException {
+        assertThat(carregar("application.properties").getProperty("jwt.expiration"))
+                .isEqualTo(String.valueOf(12 * 60 * 60 * 1000));
+    }
+
+    @Test
     @DisplayName("só o perfil dev liga os atalhos de desenvolvimento")
     void soODevLigaOsAtalhos() throws IOException {
         Properties dev = carregar("application-dev.properties");

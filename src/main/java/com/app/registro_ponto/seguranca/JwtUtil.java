@@ -21,6 +21,9 @@ public class JwtUtil {
     private static final Logger LOG = LoggerFactory.getLogger(JwtUtil.class);
     private static final int TAMANHO_MINIMO_CHAVE_BYTES = 32;
 
+    /** Claim com o id da sessão: uma sessão por usuário, o último login derruba o anterior. */
+    static final String CLAIM_SESSAO = "sid";
+
     private final SecretKey chaveAssinatura;
     private final long expiracaoMs;
 
@@ -73,12 +76,29 @@ public class JwtUtil {
 
     public String generateToken(UserDetails userDetails) {
         long agora = System.currentTimeMillis();
-        return Jwts.builder()
-                .subject(userDetails.getUsername())
-                .issuedAt(new Date(agora))
-                .expiration(new Date(agora + expiracaoMs))
-                .signWith(chaveAssinatura)
-                .compact();
+        var construtor =
+                Jwts.builder()
+                        .subject(userDetails.getUsername())
+                        .issuedAt(new Date(agora))
+                        .expiration(new Date(agora + expiracaoMs));
+        if (userDetails instanceof Usuario usuario && usuario.getSessaoAtual() != null) {
+            construtor.claim(CLAIM_SESSAO, usuario.getSessaoAtual().toString());
+        }
+        return construtor.signWith(chaveAssinatura).compact();
+    }
+
+    /**
+     * O token é de uma sessão que já não é a atual (o usuário entrou em outro aparelho ou saiu):
+     * não vale. Token sem sessão também não (emitido antes da sessão única).
+     */
+    public boolean deOutraSessao(String token, UserDetails userDetails) {
+        if (!(userDetails instanceof Usuario usuario)) {
+            return false;
+        }
+        String sessaoDoToken = extractClaim(token, c -> c.get(CLAIM_SESSAO, String.class));
+        return sessaoDoToken == null
+                || usuario.getSessaoAtual() == null
+                || !sessaoDoToken.equals(usuario.getSessaoAtual().toString());
     }
 
     public String extractUsername(String token) {
@@ -99,7 +119,8 @@ public class JwtUtil {
         String username = extractUsername(token);
         return username.equals(userDetails.getUsername())
                 && !isTokenExpired(token)
-                && !emitidoAntesDaTrocaDeSenha(token, userDetails);
+                && !emitidoAntesDaTrocaDeSenha(token, userDetails)
+                && !deOutraSessao(token, userDetails);
     }
 
     /**
@@ -116,6 +137,18 @@ public class JwtUtil {
                 || emitidoEm
                         .toInstant()
                         .isBefore(usuario.getSenhaAlteradaEm().truncatedTo(ChronoUnit.SECONDS));
+    }
+
+    /**
+     * Há outra sessão aberta e não é a deste token: o usuário entrou em outro aparelho. Serve só
+     * para a tela explicar por que voltou ao login (quem saiu pelo botão Sair cai no caso comum).
+     */
+    public boolean substituidaPorOutroLogin(String token, UserDetails userDetails) {
+        if (!(userDetails instanceof Usuario usuario) || usuario.getSessaoAtual() == null) {
+            return false;
+        }
+        String sessaoDoToken = extractClaim(token, c -> c.get(CLAIM_SESSAO, String.class));
+        return sessaoDoToken != null && !sessaoDoToken.equals(usuario.getSessaoAtual().toString());
     }
 
     private boolean isTokenExpired(String token) {

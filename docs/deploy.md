@@ -1,0 +1,236 @@
+# Guia de deploy (Railway)
+
+Roteiro de operação para publicar o Registro de Ponto no Railway, com domínio próprio, em dois ambientes
+(**staging** e **produção**). Decisão e plano: issue #95; imagens: `Dockerfile` (aplicação) e
+[`deploy/proxy/`](../deploy/proxy/README.md) (proxy). Papéis do banco: [`operacao/papeis-do-banco.md`](operacao/papeis-do-banco.md).
+Logs e saúde: [`operacao/logs.md`](operacao/logs.md).
+
+> **Estado:** este guia foi escrito **antes** do primeiro deploy. Cada passo que depende do painel do Railway ou do
+> Registro.br diz **"Conferir"** o que deve aparecer; ao executar o staging pela primeira vez, corrija aqui o que a
+> realidade mostrar diferente (e registre como dívida o que não der para corrigir na hora).
+
+## 1. Visão geral
+
+```
+Internet ──► borda do Railway (TLS) ──► [proxy Nginx]  ──► [app Spring Boot] ──► [PostgreSQL 17]
+              domínio público            único serviço      rede privada          rede privada
+                                         com domínio        (sem domínio)         (sem acesso externo)
+```
+
+| Ambiente | Branch que publica | Domínio | Dados |
+|---|---|---|---|
+| `staging` | `develop` | `ponto-teste.krsoliveira.com.br` | Só fictícios; e-mail e integrações desligados |
+| `production` | `main` (só recebe release da `develop`) | `ponto.krsoliveira.com.br` | Reais **somente** depois da #78 (consentimento) e da #80 (RIPD) |
+
+Toda mudança passa pelo staging antes da produção (ADR-0005, adendo de 22/11). Os domínios
+`contas.krsoliveira.com.br` e `teste.krsoliveira.com.br` são do app de finanças e **não** se usam aqui.
+
+## 2. Serviços por ambiente
+
+Os nomes importam: as variáveis por referência (`${{Postgres.…}}`) e o DNS privado dependem deles.
+
+| Serviço | Origem | Build | Rede | Recursos (ponto de partida) | Healthcheck |
+|---|---|---|---|---|---|
+| `Postgres` | imagem `ghcr.io/railwayapp-templates/postgres-ssl:17` (**17**, alinhado a testes, Compose e ADR-0003; o template novo nasce no 18 e o volume não volta de versão) | — | só privada | padrão do template | — |
+| `app` | repositório `Krsoliveira/Registros_Ponto`, branch do ambiente | Dockerfile da raiz (**trocar o builder de Railpack para Dockerfile**) | só privada | 1 vCPU / 1 GB | `/actuator/health/readiness` |
+| `proxy` | mesmo repositório e branch | Root Directory `/deploy/proxy`, builder Dockerfile | **domínio público** | 0,5 vCPU / 0,25 GB | `/healthz` |
+
+Watch Paths (só reconstruir o que mudou; os padrões partem sempre de `/`, mesmo com Root Directory): `app` → `/src/**`, `/pom.xml`, `/Dockerfile`; `proxy` → `/deploy/proxy/**`.
+O healthcheck se configura em **Deploy → Healthcheck Path**: o Railway só remove o deploy anterior depois que o novo responde. Com Watch Paths, um commit vazio não dispara deploy (use *Deploy Latest Commit*).
+Ligue **Wait for CI** nos dois: só publica commit com os workflows do GitHub Actions verdes.
+
+> **Limites de recurso:** o Railway cria réplicas no máximo do plano (no Pro, 24 vCPU / 24 GB). Defina os limites
+> acima **antes** do primeiro deploy: com `MaxRAMPercentage=75` a JVM cresceria até ~18 GB, cobrados.
+
+## 3. Variáveis
+
+Nunca no repositório. Valores sensíveis como **variáveis protegidas (sealed)**. Para conferir, liste **só os
+nomes**: `railway variable list` imprime os valores. Segredos são **novos em cada ambiente**; nada é copiado da
+produção para o staging.
+
+### `app`
+
+| Variável | Valor | Observação |
+|---|---|---|
+| `PORT` | `8080` | O proxy aponta para ela |
+| `JWT_SECRET` | `openssl rand -base64 48` | Novo por ambiente. Trocar invalida todos os tokens |
+| `ADMIN_SENHA_INICIAL` | senha forte gerada | Só vale na **criação** do usuário `admin`; trocar depois não muda a senha (a troca é pela tela). A conta nasce com troca obrigatória |
+| `DB_URL` | `jdbc:postgresql://${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/${{Postgres.PGDATABASE}}?connectTimeout=5&socketTimeout=30&sslmode=require` | Prazos explícitos (regra do projeto) e TLS obrigatório (seção "TLS da conexão com o banco") |
+| `DB_USER` | `registro_ponto_app` | Papel **restrito** (seção 5) |
+| `DB_PASSWORD` | senha do papel restrito (gerada) | sealed |
+| `DB_OWNER_USER` | `${{Postgres.PGUSER}}` | Só o Flyway |
+| `DB_OWNER_PASSWORD` | `${{Postgres.PGPASSWORD}}` | |
+| `CORS_ORIGENS` | vazio (padrão) **ou** o domínio público do ambiente | Vazio = sem CORS (o front é servido pela própria aplicação). Se definida, **precisa incluir o domínio público**, senão o POST do front leva 403 |
+| `TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO` | vazio (desligada) | **Só no staging**: `true` deixa o funcionário incluir marcação esquecida, com justificativa e sem aprovação (ADR-0008, passo de teste). Em produção fica sem definir até o jurídico decidir (P9) |
+
+**Não definir:** `SPRING_PROFILES_ACTIVE` (o `dev` ligaria segredos efêmeros e Docker Compose),
+`APP_BANCO_EXIGIR_PAPEL_RESTRITO=false` (a aplicação deve **recusar subir** se o papel do banco puder alterar marcações).
+Conferir os nomes das variáveis do template do Postgres (`PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`,
+`RAILWAY_PRIVATE_DOMAIN`) no painel do serviço antes de referenciá-las.
+
+### `proxy`
+
+| Variável | Valor | Observação |
+|---|---|---|
+| `APP_ENDERECO` | `${{app.RAILWAY_PRIVATE_DOMAIN}}:8080` | Obrigatória: sem ela o proxy **recusa subir** |
+| `BORDA_CONFIAVEL` | começa **sem definir** (padrão `127.0.0.1/32`: não confia em ninguém) | Definir só depois de medir a faixa real (seção 7) |
+| `PORT` | `8080` | A porta de destino do domínio público também é `8080` |
+
+## 4. Pré-requisitos
+
+- Conta Railway Pro e o app do Railway no GitHub com acesso ao repositório (aceitar as permissões novas, senão o Wait for CI não enxerga os workflows).
+- #114 e #118 mescladas na `develop` (Dockerfile da aplicação e do proxy). Para a produção, a release `develop` → `main` feita (a `main` precisa ter os dois Dockerfiles).
+- Acesso à zona DNS de `krsoliveira.com.br` no Registro.br.
+- `openssl` local para gerar os segredos. Gere, cole direto no painel e **não** guarde em arquivo, conversa ou commit.
+
+## 5. Staging, passo a passo
+
+Cada passo é uma operação no Railway; peça aprovação (ou execute você) antes de cada uma. Depois de cada passo,
+confira com `describe-environment` (MCP) ou o painel.
+
+1. **Projeto novo** `registro-ponto` na conta Pro. Ele nasce com o ambiente `production` vazio: deixe-o assim
+   até a release. Crie o ambiente `staging` e faça o resto nele.
+2. **Postgres 17:** serviço `Postgres` com a imagem `postgres-ssl:17` e um volume. **Sem** TCP proxy público.
+   *Conferir:* o serviço sobe e o volume está montado em `/var/lib/postgresql/data`.
+3. **Papel da aplicação, antes da primeira subida da `app`** (a V7 só concede permissões se o papel já existir).
+   Gere a senha (`openssl rand -hex 24`) e rode como dono, **pela aba Data do Postgres** (sem abrir o banco à internet):
+
+   ```sql
+   CREATE ROLE registro_ponto_app LOGIN PASSWORD '<senha-gerada>' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+   ```
+
+   Guarde a senha só em `DB_PASSWORD` (sealed). Se a aba Data não aceitar o comando, use um proxy TCP
+   **temporário** e apague-o em seguida, com aprovação. Se o papel for criado depois da V7 ter rodado, aplique o
+   bloco da V7 à mão (`operacao/papeis-do-banco.md`).
+4. **Serviço `app`:** repositório, branch `develop`, builder **Dockerfile**, Watch Paths, variáveis da seção 3,
+   limites, healthcheck, **sem domínio público**, Wait for CI.
+   *Conferir (logs, JSON):* `Successfully applied … migrations`, `Started RegistroPontoApplication`, e **nenhum**
+   aviso de papel de banco (`PapelDoBancoGuarda`). Se a guarda recusar, o papel tem privilégio demais.
+5. **Serviço `proxy`:** Root Directory `/deploy/proxy`, builder Dockerfile, variáveis, limites, healthcheck
+   `/healthz`, Wait for CI.
+6. **Domínio público** do `proxy`: adicionar `ponto-teste.krsoliveira.com.br` (porta de destino `8080`).
+   Só **depois** que o domínio aparecer listado no serviço, crie no Registro.br o **CNAME** para o alvo mostrado e o
+   **TXT** `_railway-verify` pedido. Alvo e valor mudam se o pedido não foi aplicado: copie na hora. Mudanças no
+   painel ficam *staged* até **Deploy**; sem aplicar, o domínio some.
+   *Conferir:* certificado emitido (cadeado) e `https://ponto-teste.krsoliveira.com.br/healthz` responde `ok`.
+7. **Fumaça no staging** (seção 6).
+8. **Medir `BORDA_CONFIAVEL`** e redeploy do proxy (seção 7).
+
+## 6. Fumaça no ambiente
+
+Com dados fictícios, pelo domínio público:
+
+- [ ] `GET /healthz` → 200; `GET /actuator/health/readiness` → **404** (a saúde é da plataforma).
+- [ ] `curl -sI` na página: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e `Strict-Transport-Security` (6 meses) **uma vez cada**; sem versão do Nginx.
+- [ ] Login do `admin` com `ADMIN_SENHA_INICIAL` → tela de troca de senha; troca; entra.
+- [ ] Cadastro de estabelecimento e de funcionários; senha provisória mostrada uma vez.
+- [ ] Marcar ponto (com e sem GPS); o admin **não** vê a coordenada; o auditor vê e a consulta aparece na trilha.
+- [ ] Seis logins errados seguidos de uma conta → o 6º é **429** com `Retry-After`.
+- [ ] Toda resposta traz `X-Request-Id`; o mesmo id aparece no log do `proxy` e no da `app`.
+- [ ] Nos logs: nenhum CPF, senha, token ou coordenada.
+
+## 7. Medir a faixa da borda (`BORDA_CONFIAVEL`)
+
+O limite de login depende do IP do cliente. Com o padrão (`127.0.0.1/32`) o proxy não confia em ninguém e o campo
+`ip` do log de acesso mostra o endereço de **quem conecta no proxy**, isto é, a borda da plataforma.
+
+1. Faça algumas requisições pelo domínio e leia o campo `ip` no log do `proxy`. Em outro projeto foi medido
+   `100.64.0.0/10` (IPv4) e `fd..` (IPv6), mas **meça aqui**: a faixa pode diferir.
+2. Defina `BORDA_CONFIAVEL` com a faixa medida (um CIDR) e faça o deploy do `proxy`.
+3. Confira: o `ip` do log passa a ser o **seu** IP de cliente; com um `X-Real-IP` forjado na requisição, o log
+   continua mostrando o seu IP (a borda descarta o cabeçalho do cliente).
+4. Prove o limite por cliente com **duas redes diferentes** (ex.: seu computador e o celular em 4G): o 6º login
+   errado de cada um é bloqueado na própria 6ª tentativa. Um bloqueio contínuo com uma tentativa a cada 10 s
+   não prova nada (a janela esvazia).
+5. Faixa errada degrada para "todos dividem o limite", nunca para "dá para forjar". Se o limite bloquear
+   usuários legítimos juntos, a faixa está errada.
+
+A aplicação, por sua vez, só aceita o IP do proxy vindo da rede privada (`10.x` e `fc00::/7`, no `Dockerfile`).
+A rede privada de ambiente novo é *dual stack*: se o proxy chegar à aplicação por um endereço fora dessa faixa,
+o IP do cliente volta a ser o do proxy (limite compartilhado): ajuste a faixa no `Dockerfile` com teste.
+
+## 8. Produção
+
+1. **Release:** PR `develop` → `main` com **merge commit** (nunca squash), com o staging validado.
+   O repositório **não** apaga a branch ao mergear; confira antes (um merge `develop` → `main` apagaria a `develop`).
+2. **Ambiente `production`:** crie os serviços como no staging, branch `main`, domínio `ponto.krsoliveira.com.br`.
+   Se duplicar do staging, **antes do primeiro deploy**: trocar a branch (use mudança *staged* escopada ao ambiente;
+   alterar a origem sem isso afeta **todos** os ambientes), gerar `JWT_SECRET`, `DB_PASSWORD`,
+   `ADMIN_SENHA_INICIAL` e a senha do papel **novos**, e conferir os nomes das variáveis (sem listar valores).
+3. Criar o papel do banco (passo 3), medir/definir `BORDA_CONFIAVEL`, repetir a fumaça.
+4. **Dados reais só depois** da #78 e da #80. Até lá, produção com dados fictícios.
+
+## 9. Release e rollback
+
+**Release** (cada ambiente publica sozinho ao receber commit na sua branch, com Wait for CI):
+
+1. `pg_dump -Fc` do banco **antes** de uma release com migração, e conferir a restauração em um banco à parte
+   (roteiro e exemplo medido em [`ensaios/2026-11-rollback-da-v4.md`](ensaios/2026-11-rollback-da-v4.md)).
+2. Merge na `develop` → staging publica → fumaça → release para a `main`.
+3. Acompanhar o deploy: Flyway aplicou? readiness verde? Erros 5xx no log?
+
+**Rollback da aplicação:** no painel, menu "…" do deploy anterior bem-sucedido → *Rollback* (confirmar).
+Funciona sem tocar no banco quando a migração nova é **compatível com a versão anterior** (colunas novas
+opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; correção é uma migração nova
+(*forward-fix*). Se a versão anterior não for compatível, restaurar o dump (aplicação parada, banco recriado,
+`pg_restore --exit-on-error`), o que apaga o que foi gravado depois do dump.
+
+**Proxy:** reverter o commit de `deploy/proxy/` ou reimplantar a versão anterior; não há estado.
+
+## 10. Operação
+
+- **Logs:** JSON em stdout; filtre por `requestId` e por `evento` (`LOGIN_BLOQUEADO`, `ACESSO_NEGADO`). Ver `operacao/logs.md`.
+- **Troca de `JWT_SECRET`:** derruba todas as sessões; planeje fora do horário de uso.
+- **Imagens base e Trivy:** troca de JRE ou de Nginx = tag e digest juntos, build sem cache e Trivy verde
+  (a base do Nginx prende a versão do pacote; ver o `Dockerfile` do proxy). O Dependabot ainda não cobre Docker (#116).
+- **Custo:** três serviços por ambiente; conferir uso e limites após a primeira semana.
+- **Segredo vazado:** trocar na hora (variável nova, redeploy) e revisar o log; o Gitleaks do CI roda no histórico.
+
+## 11. Armadilhas conhecidas
+
+- O builder nasce em **Railpack**: sem trocar para **Dockerfile**, o build falha ("could not determine how to build").
+- *Config as code* (`railway.json`/`.toml`) está obsoleto para serviços novos: configure no painel e mantenha este guia.
+- **Mudanças ficam *staged*** até o Deploy; um push antes disso publica com a configuração antiga.
+- Variáveis `${{serviço.VAR}}` usam o **nome do serviço**; renomear não muda o DNS privado (`xxx.railway.internal`), que se edita em Networking.
+- Security updates do Dependabot rodam como Actions e **contam** no Wait for CI: um alerta sem correção faz o deploy ficar *SKIPPED*.
+- O volume do Postgres não volta de versão: não trocar 17 por 18 com dados.
+
+## 12. Limites e pendências conhecidas
+
+| Item | Onde |
+|---|---|
+| Alertas e métricas (taxa de 5xx, `LOGIN_BLOQUEADO`, readiness) | #115 |
+| Dependabot para Docker; Trivy e `curl` do teste sem atualização automática | #116 |
+| CSP restrita (depende de servir fontes e ícones do próprio domínio) | #102, #111 |
+| E-mail (Resend: ativação e recuperação de senha); no staging fica desligado | #96 |
+| Consentimento e RIPD antes de dado pessoal real | #78, #80 |
+| Backup agendado e ensaio de restauração em produção | #38 (T9) |
+| Confirmar a identidade do servidor do banco (`verify-ca` ou `verify-full`, exige levar a CA do Railway ao contêiner e acompanhar a rotação) — hoje só se exige TLS | #119 |
+
+## TLS da conexão com o banco (#119)
+
+**Decisão (2026-11-25):** `sslmode=require` no `DB_URL` da aplicação, e nada mais.
+
+**O que foi medido no staging** (consulta só de leitura, `pg_stat_ssl`, `SHOW ssl` e `pg_hba_file_rules`):
+- O servidor (imagem `postgres-ssl` do Railway) está com `ssl = on`, TLS mínimo 1.2 e certificado próprio.
+- Todas as sessões da aplicação já estavam em **TLSv1.3, AES-256-GCM**: o `sslmode=prefer` (padrão do driver)
+  já negociava TLS.
+- O `pg_hba` do servidor é `host all all all scram-sha-256` (aceita com ou sem SSL), e vem da imagem; não se muda.
+
+**Por que `require`:** com `prefer`, se o servidor deixasse de oferecer TLS (troca de imagem, configuração) ou algo
+na rede forçasse a recusa, a aplicação cairia para texto puro **sem avisar**. Com `require` ela **não conecta**
+(falha fechada), em vez de seguir sem criptografia. Não exige certificado nem CA no contêiner.
+
+**Limitação aceita:** `require` não confirma a identidade do servidor (não há verificação de certificado). Isso só
+importaria diante de um atacante dentro da rede privada do próprio projeto no Railway. Confirmar a identidade
+(`verify-ca`/`verify-full`) pede levar a CA do Railway ao contêiner e acompanhar a rotação do certificado, o que é
+frágil e desproporcional ao risco hoje; fica registrado na tabela de pendências acima.
+
+**Prova:** no staging a variável foi trocada e o serviço reiniciou, aplicou a checagem do Flyway e passou a atender
+(login e demais rotas respondem), o que só acontece com TLS, porque `require` falha sem ele. Em produção, definir o
+mesmo `DB_URL` desde o primeiro deploy.
+
+**Só no Railway:** `sslmode=require` fica na variável do ambiente, nunca no `application.properties`: o PostgreSQL
+local (Docker Compose e testes) não tem SSL.
+
+**Rollback:** voltar o `DB_URL` ao valor sem `sslmode` (a aplicação reinicia sozinha).

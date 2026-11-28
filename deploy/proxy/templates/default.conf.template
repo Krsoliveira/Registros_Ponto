@@ -1,0 +1,77 @@
+# Proxy reverso do Registro de Ponto. Variáveis (envsubst, ver NGINX_ENVSUBST_FILTER no Dockerfile):
+#   PORT               porta em que o proxy escuta (a plataforma informa)
+#   APP_ENDERECO       host:porta da aplicação na rede privada (obrigatória; ex.: app.railway.internal:8080)
+#   BORDA_CONFIAVEL    CIDR de quem pode informar o IP do cliente em X-Real-IP (a borda da plataforma).
+#                      Padrão 127.0.0.1/32 = ninguém: o limite de login passa a ser compartilhado, nunca forjável.
+
+# ── Log de acesso em JSON, no mesmo formato do log da aplicação (campos em português, requestId) ──
+# Só o caminho ($uri): a query pode ter filtro com dado pessoal. Nunca Authorization nem corpo.
+log_format acesso escape=json
+    '{"@timestamp":"$time_iso8601","level":"INFO","logger_name":"nginx",'
+    '"message":"$request_method $uri -> $status","metodo":"$request_method","caminho":"$uri",'
+    '"status":$status,"duracaoS":"$request_time","ip":"$remote_addr",'
+    '"requestId":"$upstream_http_x_request_id","idProxy":"$request_id"}';
+
+# ── HSTS só com HTTPS confirmado pela borda; seis meses, sem includeSubDomains nem preload ──
+# (o domínio raiz tem outros projetos). Valor vazio faz o add_header omitir o cabeçalho.
+map $http_x_forwarded_proto $hsts {
+    default "";
+    https   "max-age=15552000";
+}
+
+# Barreira barata antes do limitador de login da aplicação (que continua sendo o que vale).
+limit_req_zone $binary_remote_addr zone=autenticacao:10m rate=30r/m;
+limit_req_status 429;
+
+server {
+    listen ${PORT};
+    server_tokens off;
+    access_log /dev/stdout acesso;
+
+    # ── IP do cliente ──
+    set_real_ip_from ${BORDA_CONFIAVEL};
+    real_ip_header   X-Real-IP;
+    real_ip_recursive off;
+
+    # ── Aplicação: DNS re-resolvido, nunca fixado na subida ──
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    set $api http://${APP_ENDERECO};
+
+    # ── Limites e prazos: nada de espera infinita nem de corpo sem teto ──
+    client_max_body_size   64k;
+    client_header_timeout  10s;
+    client_body_timeout    10s;
+    send_timeout           30s;
+    keepalive_timeout      30s;
+    proxy_connect_timeout  5s;
+    proxy_send_timeout     30s;
+    proxy_read_timeout     30s;
+
+    gzip on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Sonda do próprio proxy (healthcheck da plataforma). Não toca a aplicação.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # A saúde da aplicação é para a plataforma, pela rede privada; o público não a vê.
+    location ^~ /actuator {
+        include /etc/nginx/snippets/cabecalhos-de-seguranca.conf;
+        return 404;
+    }
+
+    location /api/auth/ {
+        limit_req zone=autenticacao burst=10 nodelay;
+        include /etc/nginx/snippets/cabecalhos-de-seguranca.conf;
+        include /etc/nginx/snippets/proxy-aplicacao.conf;
+    }
+
+    location / {
+        include /etc/nginx/snippets/cabecalhos-de-seguranca.conf;
+        include /etc/nginx/snippets/proxy-aplicacao.conf;
+    }
+}

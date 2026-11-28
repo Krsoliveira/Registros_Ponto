@@ -14,6 +14,7 @@ public final class EventosDeSeguranca {
     public static final String LOGIN_BLOQUEADO = "LOGIN_BLOQUEADO";
     public static final String SENHA_PROVISORIA_BARROU_ACESSO = "SENHA_PROVISORIA_BARROU_ACESSO";
     public static final String ACESSO_NEGADO = "ACESSO_NEGADO";
+    public static final String SESSAO_SUBSTITUIDA = "SESSAO_SUBSTITUIDA";
 
     private static final Logger LOG = LoggerFactory.getLogger("seguranca");
 
@@ -54,5 +55,16 @@ public final class EventosDeSeguranca {
                 .addKeyValue("evento", ACESSO_NEGADO)
                 .addKeyValue("usuarioId", usuarioId)
                 .log("{}: usuário {} sem permissão para a ação", ACESSO_NEGADO, usuarioId);
+    }
+
+    /** Um login novo encerrou a sessão que o usuário tinha aberta em outro aparelho. */
+    public static void sessaoSubstituida(Long usuarioId) {
+        LOG.atInfo()
+                .addKeyValue("evento", SESSAO_SUBSTITUIDA)
+                .addKeyValue("usuarioId", usuarioId)
+                .log(
+                        "{}: novo login do usuário {} encerrou a sessão anterior",
+                        SESSAO_SUBSTITUIDA,
+                        usuarioId);
     }
 }

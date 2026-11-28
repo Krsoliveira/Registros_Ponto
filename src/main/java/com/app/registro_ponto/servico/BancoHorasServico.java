@@ -1,12 +1,11 @@
 package com.app.registro_ponto.servico;
 
+import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dto.BancoHorasDTO;
 import com.app.registro_ponto.modelo.Compensacao;
 import com.app.registro_ponto.modelo.Funcionario;
-import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.repositorio.CompensacaoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
-import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -24,21 +23,24 @@ public class BancoHorasServico {
     private static final Locale PT_BR = Locale.of("pt", "BR");
 
     private final FuncionarioRepositorio funcionarioRepositorio;
-    private final RegistroPontoRepositorio registroPontoRepositorio;
+    private final MarcacoesEfetivas marcacoesEfetivas;
     private final CompensacaoRepositorio compensacaoRepositorio;
     private final RegistroPontoServico registroPontoServico;
+    private final JornadaServico jornadaServico;
     private final Clock relogio;
 
     public BancoHorasServico(
             FuncionarioRepositorio funcionarioRepositorio,
-            RegistroPontoRepositorio registroPontoRepositorio,
+            MarcacoesEfetivas marcacoesEfetivas,
             CompensacaoRepositorio compensacaoRepositorio,
             RegistroPontoServico registroPontoServico,
+            JornadaServico jornadaServico,
             Clock relogio) {
         this.funcionarioRepositorio = funcionarioRepositorio;
-        this.registroPontoRepositorio = registroPontoRepositorio;
+        this.marcacoesEfetivas = marcacoesEfetivas;
         this.compensacaoRepositorio = compensacaoRepositorio;
         this.registroPontoServico = registroPontoServico;
+        this.jornadaServico = jornadaServico;
         this.relogio = relogio;
     }
 
@@ -52,11 +54,10 @@ public class BancoHorasServico {
 
         LocalDateTime fim = LocalDateTime.now(relogio);
 
-        // Busca o primeiro registro de ponto do funcionário (qualquer data)
-        List<RegistroPonto> todosRegistros =
-                registroPontoRepositorio
-                        .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                                f.getId(), LocalDateTime.of(2000, 1, 1, 0, 0), fim);
+        // Todas as marcações do funcionário, originais e incluídas (a conta é a mesma, a origem só
+        // muda o rótulo): o primeiro ponto define desde quando se espera trabalho.
+        List<Marcacao> todosRegistros =
+                marcacoesEfetivas.doFuncionario(f.getId(), LocalDateTime.of(2000, 1, 1, 0, 0), fim);
 
         // Sem nenhum registro: banco de horas zerado
         if (todosRegistros.isEmpty()) {
@@ -75,9 +76,8 @@ public class BancoHorasServico {
 
         double totalTrabalhado = registroPontoServico.calcularTotalHoras(todosRegistros);
 
-        int diasUteis = contarDiasUteis(primeiroPonto, fim.toLocalDate());
-        double horasPorDia = f.getCargaHorariaSemanal() / 5.0;
-        double totalEsperado = Math.round(diasUteis * horasPorDia * 100.0) / 100.0;
+        // Cada dia com a carga vigente naquele dia (#147): trocar a carga não recalcula o passado.
+        double totalEsperado = jornadaServico.horasEsperadas(f, primeiroPonto, fim.toLocalDate());
 
         double totalCompensado =
                 compensacaoRepositorio.sumHorasCompensadasByFuncionarioId(f.getId());
@@ -120,17 +120,6 @@ public class BancoHorasServico {
 
     public double getSaldoAtual(String matricula) {
         return getBancoHoras(matricula).getSaldo();
-    }
-
-    private int contarDiasUteis(LocalDate inicio, LocalDate fim) {
-        int count = 0;
-        LocalDate d = inicio;
-        while (!d.isAfter(fim)) {
-            DayOfWeek dow = d.getDayOfWeek();
-            if (dow != DayOfWeek.SATURDAY && dow != DayOfWeek.SUNDAY) count++;
-            d = d.plusDays(1);
-        }
-        return count;
     }
 
     private String formatarSaldo(double saldo) {

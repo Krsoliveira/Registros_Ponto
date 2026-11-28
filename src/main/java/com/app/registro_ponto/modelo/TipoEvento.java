@@ -6,5 +6,6 @@ package com.app.registro_ponto.modelo;
  */
 public enum TipoEvento {
     /** Alguém que não é o próprio funcionário consultou a localização das marcações dele. */
-    CONSULTA_LOCALIZACAO
+    CONSULTA_LOCALIZACAO,
+    INCLUSAO_DE_MARCACAO
 }

@@ -1,0 +1,7 @@
+# Lista de permissão: só entra no build o que ele usa. Segredos (.env), histórico do Git e documentação
+# nunca chegam à imagem.
+*
+!pom.xml
+!mvnw
+!.mvn/wrapper/maven-wrapper.properties
+!src/**

@@ -52,6 +52,11 @@ public class JwtFiltro extends OncePerRequestFilter {
             if (username != null
                     && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                if (jwtUtil.substituidaPorOutroLogin(token, userDetails)) {
+                    request.setAttribute(
+                            RespostaDeSessaoInvalida.ATRIBUTO_MOTIVO,
+                            RespostaDeSessaoInvalida.SESSAO_SUBSTITUIDA);
+                }
                 if (jwtUtil.isTokenValid(token, userDetails) && contaDisponivel(userDetails)) {
                     if (exigeTrocaDeSenha(userDetails, request)) {
                         EventosDeSeguranca.senhaProvisoriaBarrouAcesso(
@@ -87,7 +92,8 @@ public class JwtFiltro extends OncePerRequestFilter {
         String caminho = request.getRequestURI();
         return caminho.startsWith("/api/")
                 && !caminho.equals("/api/auth/trocar-senha")
-                && !caminho.equals("/api/auth/login");
+                && !caminho.equals("/api/auth/login")
+                && !caminho.equals("/api/auth/sair");
     }
 
     private static void responderTrocaDeSenhaObrigatoria(HttpServletResponse response)

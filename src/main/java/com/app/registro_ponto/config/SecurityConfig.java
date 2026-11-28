@@ -1,6 +1,7 @@
 package com.app.registro_ponto.config;
 
 import com.app.registro_ponto.seguranca.JwtFiltro;
+import com.app.registro_ponto.seguranca.RespostaDeSessaoInvalida;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,11 +12,14 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
 @EnableWebSecurity
@@ -25,6 +29,21 @@ public class SecurityConfig {
     private static final String[] PERFIS_COM_ESCRITA = {
         "ROLE_ADMIN", "ROLE_RH", "ROLE_FUNCIONARIO"
     };
+
+    /** Geolocalização só para a própria página (é o que a marcação usa); o resto desligado. */
+    private static final String PERMISSIONS_POLICY = "geolocation=(self), camera=(), microphone=()";
+
+    /**
+     * Política de conteúdo (#102): tudo só do próprio domínio, sem 'unsafe-inline' em script nem em
+     * estilo. Funciona porque o front não tem manipulador nem estilo inline e serve fontes, ícones
+     * e Chart.js de {@code /vendor}. {@code style.display} e afins pelo JS (CSSOM) não são
+     * bloqueados. O link para o OpenStreetMap é navegação, não carga de recurso, então não precisa
+     * de liberação.
+     */
+    private static final String POLITICA_DE_CONTEUDO =
+            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
+                    + " font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self';"
+                    + " form-action 'self'; frame-ancestors 'none'";
 
     private final JwtFiltro jwtFiltro;
 
@@ -36,6 +55,9 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
+                .headers(SecurityConfig::cabecalhosDeSeguranca)
+                // Sem autenticação válida: 401 (a tela volta ao login). Sem permissão segue 403.
+                .exceptionHandling(e -> e.authenticationEntryPoint(new RespostaDeSessaoInvalida()))
                 .authorizeHttpRequests(auth ->
                         auth.requestMatchers("/api/auth/trocar-senha")
                                 .authenticated()
@@ -47,6 +69,7 @@ public class SecurityConfig {
                                         "/trocar-senha.html",
                                         "/css/**",
                                         "/js/**",
+                                        "/vendor/**",
                                         "/favicon.ico")
                                 .permitAll()
                                 // Sondas do deploy: só o estado (UP/DOWN), sem detalhe; os demais
@@ -72,6 +95,25 @@ public class SecurityConfig {
                 .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Cabeçalhos de segurança da própria aplicação (#111): valem também sem o proxy (dev, testes) e
+     * o proxy não os anula. O X-Content-Type-Options e o X-Frame-Options já vêm do Spring Security;
+     * o HSTS é do proxy, que é quem sabe se a borda confirmou HTTPS.
+     */
+    private static void cabecalhosDeSeguranca(HeadersConfigurer<HttpSecurity> cabecalhos) {
+        cabecalhos
+                .referrerPolicy(r ->
+                        r.policy(
+                                ReferrerPolicyHeaderWriter.ReferrerPolicy
+                                        .STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .permissionsPolicyHeader(p -> p.policy(PERMISSIONS_POLICY))
+                .crossOriginOpenerPolicy(c ->
+                        c.policy(
+                                CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
+                                        .SAME_ORIGIN))
+                .contentSecurityPolicy(c -> c.policyDirectives(POLITICA_DE_CONTEUDO));
     }
 
     @Bean

@@ -24,7 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class PerfilAuditorTest extends IntegracaoBase {
 
     private static final Set<String> ROTAS_LIBERADAS_AO_AUDITOR =
-            Set.of("/api/auth/login", "/api/auth/trocar-senha");
+            Set.of("/api/auth/login", "/api/auth/trocar-senha", "/api/auth/sair");
 
     // Só as rotas da API: o Actuator registra outro mapeamento, com os endpoints de saúde.
     @Autowired

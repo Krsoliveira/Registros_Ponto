@@ -1,0 +1,66 @@
+name: Release
+
+# Cada merge na main (release develop -> main) vira uma tag por data (vAAAA.MM.DD, com -2, -3...
+# se houver mais de uma no dia) e uma GitHub Release com o SBOM das duas imagens e as somas SHA-256.
+# Não bloqueia o deploy: o Railway publica a produção a partir da main por conta própria. Se este
+# job falhar, rode de novo pelo workflow_dispatch (ADR-0004, adendo de 2026-11-28).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release com SBOM
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        # Histórico e tags: a tag do dia e a release anterior (notas) dependem deles
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Construir as imagens (aplicação e proxy)
+        run: |
+          docker build -t registro-ponto:release .
+          docker build -t registro-ponto-proxy:release deploy/proxy
+
+      - name: SBOM das imagens (CycloneDX)
+        run: |
+          bash deploy/gerar-sbom.sh registro-ponto:release dist/sbom-app.cdx.json
+          bash deploy/gerar-sbom.sh registro-ponto-proxy:release dist/sbom-proxy.cdx.json
+          (cd dist && sha256sum sbom-*.cdx.json > SHA256SUMS)
+
+      - name: Tag por data e GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Reexecução no mesmo commit: reaproveita a tag que já aponta para ele.
+          tag="$(git tag --points-at "$GITHUB_SHA" --list 'v*' | sed -n 1p)"
+          if [ -z "$tag" ]; then
+            base="v$(TZ=America/Sao_Paulo date +%Y.%m.%d)"
+            tag="$base"
+            n=2
+            while git rev-parse -q --verify "refs/tags/$tag" >/dev/null; do
+              tag="$base-$n"
+              n=$((n + 1))
+            done
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          fi
+          echo "Release $tag publicada com:" dist/*

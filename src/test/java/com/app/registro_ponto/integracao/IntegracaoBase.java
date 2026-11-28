@@ -86,6 +86,47 @@ abstract class IntegracaoBase {
                 f.getCpf());
     }
 
+    /**
+     * Uma marcação num dia e hora locais escolhidos (fuso de São Paulo, -03:00 o ano todo), direto
+     * no banco, para os testes de marcação incompleta. {@code diasAtras} 0 é hoje.
+     */
+    protected void semearMarcacaoEm(
+            Funcionario f, Estabelecimento est, String tipo, int diasAtras, String horaLocal) {
+        org.springframework.jdbc.core.JdbcTemplate banco =
+                new org.springframework.jdbc.core.JdbcTemplate(fonteDaAplicacao);
+        long nsr =
+                banco.queryForObject(
+                        "SELECT COALESCE(MAX(nsr), 0) + 1 FROM registros_ponto WHERE estabelecimento_id = ?",
+                        Long.class,
+                        est.getId());
+        java.time.ZoneId zona = java.time.ZoneId.of("America/Sao_Paulo");
+        java.time.Instant instante =
+                java.time.LocalDate.now(zona)
+                        .minusDays(diasAtras)
+                        .atTime(java.time.LocalTime.parse(horaLocal))
+                        .atZone(zona)
+                        .toInstant();
+        banco.update(
+                "INSERT INTO registros_ponto (funcionario_id, hora_marcacao, tipo_marcacao, nsr,"
+                        + " estabelecimento_id, cpf, instante_marcacao, instante_gravacao, fuso_minutos,"
+                        + " hash, hash_anterior, versao_hash, origem)"
+                        + " SELECT ?, (t.i AT TIME ZONE 'UTC') + make_interval(mins => -180), ?, ?, ?, ?,"
+                        + " t.i, t.i, -180, repeat('a', 64), repeat('0', 64), 1, 'NOVA'"
+                        + " FROM (SELECT CAST(? AS timestamptz) AS i) t",
+                f.getId(),
+                tipo,
+                nsr,
+                est.getId(),
+                f.getCpf(),
+                java.sql.Timestamp.from(instante));
+        // O contador do estabelecimento acompanha o NSR gravado, como na aplicação; sem isso a
+        // próxima marcação de verdade repetiria o NSR e quebraria o índice único.
+        banco.update(
+                "UPDATE estabelecimentos SET nsr_atual = GREATEST(nsr_atual, ?) WHERE id = ?",
+                nsr,
+                est.getId());
+    }
+
     @BeforeEach
     void montarMockMvc() {
         mvc =
