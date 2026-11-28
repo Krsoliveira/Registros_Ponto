@@ -161,6 +161,10 @@ a {
   color: var(--text-muted);
   font-size: 0.8rem;
 }
+/* Dica de uma linha de campos (field-row): perto dos campos e separada do próximo rótulo. */
+.field-help-da-linha {
+  margin: -12px 0 18px;
+}
 .field-group label {
   display: block;
   font-size: 0.85rem;
