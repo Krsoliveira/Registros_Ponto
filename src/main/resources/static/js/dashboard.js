@@ -1526,6 +1526,20 @@ async function carregarFuncionarios(pagina = 0) {
   } catch (e) {}
 }
 
+/** A carga já agendada para uma data futura, se houver (" · 30h a partir de 01/12/2026"). */
+function proximaCargaTexto(f) {
+  if (!f.proximaCargaHorariaSemanal || !f.proximaCargaVigenteDesde) return '';
+  const [ano, mes, dia] = f.proximaCargaVigenteDesde.split('-');
+  return ` · ${f.proximaCargaHorariaSemanal}h a partir de ${dia}/${mes}/${ano}`;
+}
+
+/** Hoje no relógio do navegador, no formato do campo de data (aaaa-mm-dd). */
+function hojeIso() {
+  const d = new Date();
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+}
+
 function linhaDeFuncionario(f) {
   const estab = nomeDoEstabelecimento(f.estabelecimentoId);
   const celulaEstab = estab
@@ -1536,10 +1550,10 @@ function linhaDeFuncionario(f) {
                 <td>${escapeHtml(f.matricula)}</td>
                 <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
                 <td>${f.cargo ? escapeHtml(f.cargo.grupoNome) : '—'}</td>
-                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${f.cargaHorariaSemanal}h/sem</small></td>
+                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${f.cargaHorariaSemanal}h/sem${proximaCargaTexto(f)}</small></td>
                 <td>${celulaEstab}</td>
                 <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>
-                <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}" aria-label="Editar CPF, estabelecimento e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento e perfil"><i class="bi bi-pencil"></i></button></td>
+                <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}" aria-label="Editar CPF, estabelecimento, carga e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento, carga e perfil"><i class="bi bi-pencil"></i></button></td>
             </tr>`;
 }
 
@@ -1627,6 +1641,14 @@ function editarFuncionario(id) {
     ? `CPF atual: ${f.cpfMascarado}.${ehAdmin ? ' Só preencha para trocar.' : ' Só um administrador altera.'}`
     : '';
   document.getElementById('edicaoNome').textContent = f.nome;
+  document.getElementById('e-carga').value = f.cargaHorariaSemanal;
+  const desde = document.getElementById('e-carga-desde');
+  desde.min = hojeIso();
+  desde.value = hojeIso();
+  const agendada = proximaCargaTexto(f);
+  document.getElementById('e-carga-dica').textContent = agendada
+    ? `Já agendada${agendada.replace(' ·', ':')}. Os dias anteriores continuam com a carga da época.`
+    : 'A nova carga vale a partir da data escolhida (hoje ou depois); os dias anteriores continuam com a carga da época.';
   // Mostra o perfil atual; se for um que o usuário não pode conceder (ex.: RH vendo um ADMIN), fica sem seleção.
   document.getElementById('e-perfil').value = f.perfil || 'FUNCIONARIO';
   const sel = document.getElementById('e-estabelecimento');
@@ -1699,8 +1721,18 @@ async function salvarEdicaoDeFuncionario(e) {
   // O perfil só vai se mudou: o servidor confere quem pode conceder cada um e protege o último administrador.
   const perfil = document.getElementById('e-perfil').value;
   if (perfil && perfil !== funcionarioEmEdicao.perfil) corpo.perfil = perfil;
+  // A carga só vai se mudou ou se foi escolhida outra data: o servidor recusa data no passado.
+  const carga = parseInt(document.getElementById('e-carga').value, 10);
+  const cargaDesde = document.getElementById('e-carga-desde').value || hojeIso();
+  if (
+    !Number.isNaN(carga) &&
+    (carga !== funcionarioEmEdicao.cargaHorariaSemanal || cargaDesde !== hojeIso())
+  ) {
+    corpo.cargaHorariaSemanal = carga;
+    corpo.cargaVigenteDesde = cargaDesde;
+  }
   if (!Object.keys(corpo).length) {
-    msg.textContent = 'Informe o CPF, o estabelecimento ou o perfil.';
+    msg.textContent = 'Altere o CPF, o estabelecimento, a carga ou o perfil.';
     msg.classList.add('error');
     return;
   }

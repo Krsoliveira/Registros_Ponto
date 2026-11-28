@@ -1,6 +1,8 @@
 package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
+import com.app.registro_ponto.dominio.CalculoDaJornada;
+import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import com.app.registro_ponto.dominio.HashMarcacao;
 import com.app.registro_ponto.dominio.JanelaDeTratamento;
 import com.app.registro_ponto.dominio.LimiteDoDia;
@@ -44,6 +46,7 @@ public class RegistroPontoServico {
     private final Clock relogio;
     private final EntityManager entityManager;
     private final MarcacoesEfetivas marcacoesEfetivas;
+    private final JornadaServico jornadaServico;
 
     public RegistroPontoServico(
             FuncionarioRepositorio funcionarioRepositorio,
@@ -51,13 +54,15 @@ public class RegistroPontoServico {
             EstabelecimentoRepositorio estabelecimentoRepositorio,
             Clock relogio,
             EntityManager entityManager,
-            MarcacoesEfetivas marcacoesEfetivas) {
+            MarcacoesEfetivas marcacoesEfetivas,
+            JornadaServico jornadaServico) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.registroPontoRepositorio = registroPontoRepositorio;
         this.estabelecimentoRepositorio = estabelecimentoRepositorio;
         this.relogio = relogio;
         this.entityManager = entityManager;
         this.marcacoesEfetivas = marcacoesEfetivas;
+        this.jornadaServico = jornadaServico;
     }
 
     // ── TIPOS DISPONÍVEIS ──────────────────────────────────────
@@ -270,20 +275,23 @@ public class RegistroPontoServico {
         java.util.Collections.reverse(registros);
 
         double totalHoras = calcularTotalHoras(registros);
-        double semanasNoPeriodo = Math.max(1.0, Duration.between(inicio, fim).toDays() / 7.0);
-        double horasExtras =
-                Math.max(
-                        0,
-                        Math.round(
-                                        (totalHoras - f.getCargaHorariaSemanal() * semanasNoPeriodo)
-                                                * 100.0)
-                                / 100.0);
+        // O esperado do período, dia a dia, com a carga vigente em cada dia (#147): a mesma regra
+        // do
+        // banco de horas.
+        List<Vigencia> vigencias = jornadaServico.vigenciasDe(f);
+        // Fim exatamente à meia-noite não inclui nada daquele dia: o último dia é o anterior.
+        LocalDate ultimoDia =
+                fim.toLocalTime().equals(LocalTime.MIDNIGHT) && fim.isAfter(inicio)
+                        ? fim.toLocalDate().minusDays(1)
+                        : fim.toLocalDate();
+        double esperado = jornadaServico.horasEsperadas(vigencias, inicio.toLocalDate(), ultimoDia);
+        double horasExtras = Math.max(0, Math.round((totalHoras - esperado) * 100.0) / 100.0);
 
         ResumoDTO resumo =
                 new ResumoDTO(
                         f.getNome(),
                         f.getTurno(),
-                        f.getCargaHorariaSemanal(),
+                        CalculoDaJornada.cargaEm(vigencias, fim.toLocalDate()),
                         totalHoras,
                         horasExtras,
                         saldoBancoHoras,

@@ -911,6 +911,21 @@
                     </select>
                   </div>
                 </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="e-carga">Carga semanal (h)</label>
+                    <input type="number" id="e-carga" min="1" max="60" step="1" />
+                  </div>
+                  <div class="field-group">
+                    <label for="e-carga-desde">Vale a partir de</label>
+                    <input type="date" id="e-carga-desde" />
+                  </div>
+                </div>
+                <small class="field-help" id="e-carga-dica"
+                  >A nova carga vale a partir da data escolhida (hoje ou
+                  depois); os dias anteriores continuam com a carga da
+                  época.</small
+                >
                 <div class="field-group">
                   <label for="e-perfil">Perfil de acesso</label>
                   <select id="e-perfil" class="styled-select">

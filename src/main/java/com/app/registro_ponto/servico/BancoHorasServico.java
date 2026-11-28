@@ -26,6 +26,7 @@ public class BancoHorasServico {
     private final MarcacoesEfetivas marcacoesEfetivas;
     private final CompensacaoRepositorio compensacaoRepositorio;
     private final RegistroPontoServico registroPontoServico;
+    private final JornadaServico jornadaServico;
     private final Clock relogio;
 
     public BancoHorasServico(
@@ -33,11 +34,13 @@ public class BancoHorasServico {
             MarcacoesEfetivas marcacoesEfetivas,
             CompensacaoRepositorio compensacaoRepositorio,
             RegistroPontoServico registroPontoServico,
+            JornadaServico jornadaServico,
             Clock relogio) {
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.marcacoesEfetivas = marcacoesEfetivas;
         this.compensacaoRepositorio = compensacaoRepositorio;
         this.registroPontoServico = registroPontoServico;
+        this.jornadaServico = jornadaServico;
         this.relogio = relogio;
     }
 
@@ -73,9 +76,8 @@ public class BancoHorasServico {
 
         double totalTrabalhado = registroPontoServico.calcularTotalHoras(todosRegistros);
 
-        int diasUteis = contarDiasUteis(primeiroPonto, fim.toLocalDate());
-        double horasPorDia = f.getCargaHorariaSemanal() / 5.0;
-        double totalEsperado = Math.round(diasUteis * horasPorDia * 100.0) / 100.0;
+        // Cada dia com a carga vigente naquele dia (#147): trocar a carga não recalcula o passado.
+        double totalEsperado = jornadaServico.horasEsperadas(f, primeiroPonto, fim.toLocalDate());
 
         double totalCompensado =
                 compensacaoRepositorio.sumHorasCompensadasByFuncionarioId(f.getId());
@@ -118,17 +120,6 @@ public class BancoHorasServico {
 
     public double getSaldoAtual(String matricula) {
         return getBancoHoras(matricula).getSaldo();
-    }
-
-    private int contarDiasUteis(LocalDate inicio, LocalDate fim) {
-        int count = 0;
-        LocalDate d = inicio;
-        while (!d.isAfter(fim)) {
-            DayOfWeek dow = d.getDayOfWeek();
-            if (dow != DayOfWeek.SATURDAY && dow != DayOfWeek.SUNDAY) count++;
-            d = d.plusDays(1);
-        }
-        return count;
     }
 
     private String formatarSaldo(double saldo) {

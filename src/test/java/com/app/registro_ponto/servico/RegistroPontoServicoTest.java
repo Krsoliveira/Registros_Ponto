@@ -18,6 +18,7 @@ import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
+import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
 import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import jakarta.persistence.EntityManager;
@@ -61,8 +62,8 @@ class RegistroPontoServicoTest {
                         estabelecimentos,
                         relogio,
                         mock(EntityManager.class),
-                        new MarcacoesEfetivas(
-                                registros, mock(TratamentoMarcacaoRepositorio.class)));
+                        new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class)),
+                        new JornadaServico(mock(JornadaFuncionarioRepositorio.class), relogio));
         funcionario = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         funcionario.setId(ID);
         funcionario.setCpf("52998224725");

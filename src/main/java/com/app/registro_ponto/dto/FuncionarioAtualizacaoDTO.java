@@ -1,9 +1,18 @@
 package com.app.registro_ponto.dto;
 
+import java.time.LocalDate;
+
 public class FuncionarioAtualizacaoDTO {
     private String nome;
     private String turno;
     private Integer cargaHorariaSemanal;
+
+    /**
+     * A partir de quando vale a nova carga (hoje ou data futura; vazio = hoje). O passado não é
+     * recalculado (#147).
+     */
+    private LocalDate cargaVigenteDesde;
+
     private Long cargoId;
 
     /** CPF com ou sem máscara. Quem já tem CPF só pode trocá-lo se for ADMIN. */
@@ -44,6 +53,14 @@ public class FuncionarioAtualizacaoDTO {
 
     public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
         this.cargaHorariaSemanal = cargaHorariaSemanal;
+    }
+
+    public LocalDate getCargaVigenteDesde() {
+        return cargaVigenteDesde;
+    }
+
+    public void setCargaVigenteDesde(LocalDate cargaVigenteDesde) {
+        this.cargaVigenteDesde = cargaVigenteDesde;
     }
 
     public Long getCargoId() {
