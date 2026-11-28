@@ -17,6 +17,7 @@ import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
+import com.app.registro_ponto.repositorio.FeriadoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
@@ -63,7 +64,10 @@ class RegistroPontoServicoTest {
                         relogio,
                         mock(EntityManager.class),
                         new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class)),
-                        new JornadaServico(mock(JornadaFuncionarioRepositorio.class), relogio));
+                        new JornadaServico(
+                                mock(JornadaFuncionarioRepositorio.class),
+                                new CalendarioServico(mock(FeriadoRepositorio.class)),
+                                relogio));
         funcionario = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         funcionario.setId(ID);
         funcionario.setCpf("52998224725");

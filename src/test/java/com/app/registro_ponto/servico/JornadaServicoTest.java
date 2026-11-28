@@ -14,6 +14,7 @@ import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
+import com.app.registro_ponto.repositorio.FeriadoRepositorio;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,7 +44,11 @@ class JornadaServicoTest {
     @BeforeEach
     void preparar() {
         jornadas = mock(JornadaFuncionarioRepositorio.class);
-        servico = new JornadaServico(jornadas, Clock.fixed(AGORA, SAO_PAULO));
+        servico =
+                new JornadaServico(
+                        jornadas,
+                        new CalendarioServico(mock(FeriadoRepositorio.class)),
+                        Clock.fixed(AGORA, SAO_PAULO));
         funcionario = new Funcionario("M1", "Pessoa Teste", "Comercial", 40);
         funcionario.setId(ID);
         vigenciasGravadas(

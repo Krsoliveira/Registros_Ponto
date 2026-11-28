@@ -6,14 +6,15 @@ import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,17 +30,50 @@ public class JornadaServico {
     public static final int CARGA_MAXIMA = 60;
 
     private final JornadaFuncionarioRepositorio jornadas;
+    private final CalendarioServico calendario;
     private final Clock relogio;
 
-    public JornadaServico(JornadaFuncionarioRepositorio jornadas, Clock relogio) {
+    public JornadaServico(
+            JornadaFuncionarioRepositorio jornadas, CalendarioServico calendario, Clock relogio) {
         this.jornadas = jornadas;
+        this.calendario = calendario;
         this.relogio = relogio;
     }
 
-    /** Dia útil na conta do esperado: segunda a sexta (os feriados entram na #148). */
-    public boolean ehDiaUtil(LocalDate dia) {
-        DayOfWeek semana = dia.getDayOfWeek();
-        return semana != DayOfWeek.SATURDAY && semana != DayOfWeek.SUNDAY;
+    /**
+     * Dias de trabalho do funcionário no período: segunda a sexta, menos os feriados nacionais e os
+     * do estabelecimento dele (#148).
+     */
+    @Transactional(readOnly = true)
+    public Predicate<LocalDate> diasDeTrabalho(Funcionario f, LocalDate inicio, LocalDate fim) {
+        return calendario.diasDeTrabalho(estabelecimentoDe(f), inicio, fim);
+    }
+
+    /** Os dias de trabalho de vários funcionários, com uma consulta de feriados só. */
+    @Transactional(readOnly = true)
+    public Map<Long, Predicate<LocalDate>> diasDeTrabalho(
+            Collection<Funcionario> funcionarios, LocalDate inicio, LocalDate fim) {
+        Map<Long, Predicate<LocalDate>> porEstabelecimento =
+                calendario.diasDeTrabalho(
+                        funcionarios.stream().map(JornadaServico::estabelecimentoDe).toList(),
+                        inicio,
+                        fim);
+        Map<Long, Predicate<LocalDate>> porFuncionario = new HashMap<>();
+        funcionarios.forEach(
+                f -> porFuncionario.put(f.getId(), porEstabelecimento.get(estabelecimentoDe(f))));
+        return porFuncionario;
+    }
+
+    /** Feriados e facultativos do período para o estabelecimento do funcionário. */
+    @Transactional(readOnly = true)
+    public List<CalendarioServico.DataDoCalendario> feriadosDoPeriodo(
+            Funcionario f, LocalDate inicio, LocalDate fim) {
+        return calendario.datasNoPeriodo(estabelecimentoDe(f), inicio, fim);
+    }
+
+    /** Id do estabelecimento sem carregar a entidade (o proxy do Hibernate já tem o id). */
+    public static Long estabelecimentoDe(Funcionario f) {
+        return f.getEstabelecimento() == null ? null : f.getEstabelecimento().getId();
     }
 
     @Transactional(readOnly = true)
@@ -81,13 +115,17 @@ public class JornadaServico {
     }
 
     /** Horas esperadas de {@code inicio} a {@code fim}, as duas datas inclusive. */
-    public double horasEsperadas(List<Vigencia> vigencias, LocalDate inicio, LocalDate fim) {
-        return CalculoDaJornada.horasEsperadas(vigencias, inicio, fim, this::ehDiaUtil);
+    public double horasEsperadas(
+            List<Vigencia> vigencias,
+            LocalDate inicio,
+            LocalDate fim,
+            Predicate<LocalDate> diasDeTrabalho) {
+        return CalculoDaJornada.horasEsperadas(vigencias, inicio, fim, diasDeTrabalho);
     }
 
     @Transactional(readOnly = true)
     public double horasEsperadas(Funcionario f, LocalDate inicio, LocalDate fim) {
-        return horasEsperadas(vigenciasDe(f), inicio, fim);
+        return horasEsperadas(vigenciasDe(f), inicio, fim, diasDeTrabalho(f, inicio, fim));
     }
 
     /** A carga que vale hoje (a do cadastro pode estar desatualizada se houver vigência futura). */
