@@ -764,6 +764,19 @@ select option {
 .aviso-pendencias small {
   color: var(--text-muted);
 }
+/* Feriados do período: informativo, não é pendência (#148). */
+.aviso-feriados {
+  border-color: var(--primary);
+  background: rgba(99, 102, 241, 0.1);
+}
+.filtro-feriados {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.filtro-feriados input {
+  width: 6.5em;
+}
 
 /* Inclusão de marcação esquecida (passo de teste). */
 .inclusao-bloco {

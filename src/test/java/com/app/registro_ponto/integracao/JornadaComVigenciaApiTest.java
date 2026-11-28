@@ -2,6 +2,7 @@ package com.app.registro_ponto.integracao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.app.registro_ponto.dominio.CalendarioNacional;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
 import java.time.DayOfWeek;
@@ -115,7 +116,12 @@ class JornadaComVigenciaApiTest extends IntegracaoBase {
         // Hoje sai de 8 h (40/5) para 4 h (20/5), se hoje for dia útil; os dez dias anteriores
         // continuam com a carga de antes.
         DayOfWeek dia = hoje().getDayOfWeek();
-        boolean hojeEhUtil = dia != DayOfWeek.SATURDAY && dia != DayOfWeek.SUNDAY;
+        boolean hojeEhFeriado =
+                CalendarioNacional.doAno(hoje().getYear()).stream()
+                        .anyMatch(d ->
+                                d.data().equals(hoje())
+                                        && d.tipo() == CalendarioNacional.Tipo.FERIADO);
+        boolean hojeEhUtil = dia != DayOfWeek.SATURDAY && dia != DayOfWeek.SUNDAY && !hojeEhFeriado;
         double diferencaDeHoje = hojeEhUtil ? 4.0 : 0.0;
         assertThat(totalEsperado(tokenDoAlvo)).isEqualTo(antes - diferencaDeHoje);
         assertThat(texto(consultar(token, "/api/funcionarios/" + alvo.getFuncionario().getId())))

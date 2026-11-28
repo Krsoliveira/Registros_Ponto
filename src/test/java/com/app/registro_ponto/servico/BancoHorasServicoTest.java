@@ -7,12 +7,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.app.registro_ponto.dominio.CalendarioNacional;
 import com.app.registro_ponto.dto.BancoHorasDTO;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.repositorio.CompensacaoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
+import com.app.registro_ponto.repositorio.FeriadoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
@@ -26,6 +28,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,7 +54,10 @@ class BancoHorasServicoTest {
         Clock relogio = Clock.systemDefaultZone();
         // Sem vigência gravada: vale a carga do cadastro desde sempre.
         JornadaServico jornada =
-                new JornadaServico(mock(JornadaFuncionarioRepositorio.class), relogio);
+                new JornadaServico(
+                        mock(JornadaFuncionarioRepositorio.class),
+                        new CalendarioServico(mock(FeriadoRepositorio.class)),
+                        relogio);
         MarcacoesEfetivas efetivas =
                 new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class));
         RegistroPontoServico registroPontoServico =
@@ -101,12 +108,24 @@ class BancoHorasServicoTest {
                 .thenReturn(List.of(entrada));
     }
 
-    /** Cálculo independente do código de produção: dias de segunda a sexta, inclusive. */
+    /**
+     * Dias de segunda a sexta, inclusive, menos os feriados nacionais (as datas do calendário são
+     * conferidas à parte em {@code CalendarioNacionalTest}; o teste usa o relógio real).
+     */
     private static long diasUteis(LocalDate inicio, LocalDate fim) {
+        Set<LocalDate> feriados =
+                inicio.datesUntil(fim.plusDays(1))
+                        .map(LocalDate::getYear)
+                        .distinct()
+                        .flatMap(ano -> CalendarioNacional.doAno(ano).stream())
+                        .filter(d -> d.tipo() == CalendarioNacional.Tipo.FERIADO)
+                        .map(CalendarioNacional.Data::data)
+                        .collect(Collectors.toSet());
         return inicio.datesUntil(fim.plusDays(1))
                 .filter(d ->
                         d.getDayOfWeek() != DayOfWeek.SATURDAY
-                                && d.getDayOfWeek() != DayOfWeek.SUNDAY)
+                                && d.getDayOfWeek() != DayOfWeek.SUNDAY
+                                && !feriados.contains(d))
                 .count();
     }
 

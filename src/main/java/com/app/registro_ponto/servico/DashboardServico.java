@@ -14,6 +14,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -112,9 +113,13 @@ public class DashboardServico {
 
         double horasSemana = registroPontoServico.calcularTotalHoras(semana);
         double horasMes = registroPontoServico.calcularTotalHoras(mes);
+        LocalDate segunda = inicioSemana.toLocalDate();
         double horasExtras =
                 horasAlemDaSemana(
-                        horasSemana, jornadaServico.vigenciasDe(f), inicioSemana.toLocalDate());
+                        horasSemana,
+                        jornadaServico.vigenciasDe(f),
+                        segunda,
+                        jornadaServico.diasDeTrabalho(f, segunda, segunda.plusDays(6)));
 
         double saldo = bancoHorasServico.getSaldoAtual(matricula);
 
@@ -149,8 +154,13 @@ public class DashboardServico {
      * (#147). Sem troca de carga na semana, o esperado é a própria carga semanal.
      */
     private double horasAlemDaSemana(
-            double trabalhadas, List<Vigencia> vigencias, LocalDate segunda) {
-        double esperado = jornadaServico.horasEsperadas(vigencias, segunda, segunda.plusDays(6));
+            double trabalhadas,
+            List<Vigencia> vigencias,
+            LocalDate segunda,
+            Predicate<LocalDate> diasDeTrabalho) {
+        double esperado =
+                jornadaServico.horasEsperadas(
+                        vigencias, segunda, segunda.plusDays(6), diasDeTrabalho);
         return Math.max(0, Math.round((trabalhadas - esperado) * 100.0) / 100.0);
     }
 
@@ -196,15 +206,22 @@ public class DashboardServico {
             List<Funcionario> funcionarios, List<Marcacao> semana, LocalDate segunda) {
         Map<Long, List<Marcacao>> porFunc =
                 semana.stream().collect(Collectors.groupingBy(Marcacao::idDoFuncionario));
-        // Uma consulta para as vigências de todos (sem N+1).
+        // Uma consulta para as vigências e uma para os feriados de todos (sem N+1).
         Map<Long, List<Vigencia>> vigencias = jornadaServico.vigenciasDe(funcionarios);
+        Map<Long, Predicate<LocalDate>> diasDeTrabalho =
+                jornadaServico.diasDeTrabalho(funcionarios, segunda, segunda.plusDays(6));
 
         return funcionarios.stream()
                 .map(f -> {
                     double total =
                             registroPontoServico.calcularTotalHoras(
                                     porFunc.getOrDefault(f.getId(), Collections.emptyList()));
-                    double extras = horasAlemDaSemana(total, vigencias.get(f.getId()), segunda);
+                    double extras =
+                            horasAlemDaSemana(
+                                    total,
+                                    vigencias.get(f.getId()),
+                                    segunda,
+                                    diasDeTrabalho.get(f.getId()));
                     DashboardAdminDTO.FuncionarioResumoDTO r =
                             new DashboardAdminDTO.FuncionarioResumoDTO();
                     r.setNome(f.getNome());

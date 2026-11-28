@@ -72,6 +72,12 @@
         </a>
         <a
           class="nav-item admin-only"
+          data-view="feriados"
+        >
+          <i class="bi bi-calendar-event"></i><span>Feriados</span>
+        </a>
+        <a
+          class="nav-item admin-only"
           data-view="permissoes"
         >
           <i class="bi bi-shield-lock"></i><span>Permissões</span>
@@ -1030,6 +1036,95 @@
         </div>
       </section>
 
+      <!-- ── FERIADOS (ADMIN) ─────────────────────────────────── -->
+      <section id="view-feriados" class="view admin-only oculto">
+        <div class="content-row lista-larga">
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-calendar-plus"></i> Novo feriado</h3>
+            </div>
+            <div class="panel-body">
+              <p class="inclusao-explica">
+                Os feriados nacionais e os pontos facultativos nacionais já
+                entram sozinhos. Cadastre aqui os estaduais e municipais do
+                estabelecimento. Feriado zera as horas esperadas do dia; ponto
+                facultativo só aparece como aviso.
+              </p>
+              <form id="formFeriado">
+                <div class="field-group">
+                  <label for="fer-estabelecimento">Estabelecimento</label>
+                  <select id="fer-estabelecimento" class="styled-select" required>
+                    <option value="">— Selecione —</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="fer-data">Data</label>
+                    <input type="date" id="fer-data" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="fer-tipo">Tipo</label>
+                    <select id="fer-tipo" class="styled-select">
+                      <option value="FERIADO">Feriado (sem horas esperadas)</option>
+                      <option value="FACULTATIVO">Ponto facultativo (só aviso)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="fer-nome">Nome</label>
+                  <input
+                    type="text"
+                    id="fer-nome"
+                    maxlength="120"
+                    placeholder="Ex: Aniversário da cidade"
+                    required
+                  />
+                </div>
+                <div id="feriadoMsg" class="ponto-msg"></div>
+                <button type="submit" class="btn-full" id="btnSalvarFeriado">
+                  Cadastrar feriado
+                </button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-calendar3"></i> Calendário</h3>
+              <div class="filtro-feriados">
+                <input
+                  type="number"
+                  id="fer-ano"
+                  min="2000"
+                  max="2100"
+                  step="1"
+                  aria-label="Ano do calendário"
+                />
+                <button
+                  class="btn-sm"
+                  data-acao="carregarFeriados"
+                  aria-label="Atualizar o calendário"
+                >
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <table class="data-table" id="tableFeriados">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Nome</th>
+                    <th>Tipo</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── MARCAÇÕES INCOMPLETAS (RH e ADMIN) ───────────────── -->
       <section
         id="view-incompletas"
@@ -1223,6 +1318,11 @@
                 class="aviso-pendencias oculto"
                 role="status"
                
+              ></div>
+              <div
+                id="avisoFeriadosRelatorio"
+                class="aviso-pendencias aviso-feriados oculto"
+                role="status"
               ></div>
               <div class="relatorio-header">
                 <div>

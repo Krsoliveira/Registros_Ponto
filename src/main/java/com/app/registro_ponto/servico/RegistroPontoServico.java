@@ -3,11 +3,13 @@ package com.app.registro_ponto.servico;
 import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
 import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
+import com.app.registro_ponto.dominio.CalendarioNacional;
 import com.app.registro_ponto.dominio.HashMarcacao;
 import com.app.registro_ponto.dominio.JanelaDeTratamento;
 import com.app.registro_ponto.dominio.LimiteDoDia;
 import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dto.BaterPontoRequestDTO;
+import com.app.registro_ponto.dto.FeriadoNoPeriodoDTO;
 import com.app.registro_ponto.dto.PendenciaDeMarcacaoDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.dto.ResumoDTO;
@@ -284,7 +286,12 @@ public class RegistroPontoServico {
                 fim.toLocalTime().equals(LocalTime.MIDNIGHT) && fim.isAfter(inicio)
                         ? fim.toLocalDate().minusDays(1)
                         : fim.toLocalDate();
-        double esperado = jornadaServico.horasEsperadas(vigencias, inicio.toLocalDate(), ultimoDia);
+        double esperado =
+                jornadaServico.horasEsperadas(
+                        vigencias,
+                        inicio.toLocalDate(),
+                        ultimoDia,
+                        jornadaServico.diasDeTrabalho(f, inicio.toLocalDate(), ultimoDia));
         double horasExtras = Math.max(0, Math.round((totalHoras - esperado) * 100.0) / 100.0);
 
         ResumoDTO resumo =
@@ -298,7 +305,49 @@ public class RegistroPontoServico {
                         paraDTOs(registros, ocultarLocalizacao));
         // O total acima não conta o trecho sem par: o resumo diz quais são, em vez de omitir.
         resumo.setPendencias(pendenciasDe(registros, LocalDate.now(relogio)));
+        resumo.setFeriados(
+                feriadosDe(
+                        jornadaServico.feriadosDoPeriodo(f, inicio.toLocalDate(), ultimoDia),
+                        registros));
         return resumo;
+    }
+
+    /**
+     * Feriados e facultativos do período, com o aviso de trabalho em feriado (#148). Só sinaliza: o
+     * adicional por trabalho em feriado não é calculado pelo sistema.
+     */
+    private static List<FeriadoNoPeriodoDTO> feriadosDe(
+            List<CalendarioServico.DataDoCalendario> datas, List<Marcacao> registros) {
+        java.util.Set<LocalDate> diasComMarcacao =
+                registros.stream()
+                        .map(m -> m.getHoraMarcacao().toLocalDate())
+                        .collect(Collectors.toSet());
+        return datas.stream()
+                .map(d -> {
+                    boolean trabalhado = diasComMarcacao.contains(d.data());
+                    return new FeriadoNoPeriodoDTO(
+                            d.data().toString(),
+                            d.nome(),
+                            d.tipo().name(),
+                            trabalhado,
+                            mensagemDoFeriado(d, trabalhado));
+                })
+                .toList();
+    }
+
+    private static String mensagemDoFeriado(
+            CalendarioServico.DataDoCalendario d, boolean trabalhado) {
+        if (d.tipo() == CalendarioNacional.Tipo.FACULTATIVO) {
+            return "Ponto facultativo: "
+                    + d.nome()
+                    + ". As horas esperadas do dia continuam; a folga depende da empresa.";
+        }
+        return trabalhado
+                ? "Feriado: "
+                        + d.nome()
+                        + ". Houve trabalho neste dia: as horas entram no saldo, mas o adicional"
+                        + " por feriado não é calculado pelo sistema."
+                : "Feriado: " + d.nome() + ". Sem horas esperadas neste dia.";
     }
 
     // ── CÁLCULO DE HORAS ───────────────────────────────────────

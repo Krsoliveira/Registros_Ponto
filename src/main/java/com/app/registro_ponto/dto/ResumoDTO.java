@@ -14,6 +14,9 @@ public class ResumoDTO {
     /** Marcações do período que ficaram sem par; o total de horas não as conta. */
     private List<PendenciaDeMarcacaoDTO> pendencias = List.of();
 
+    /** Feriados e pontos facultativos do período, com o trabalho feito neles (#148). */
+    private List<FeriadoNoPeriodoDTO> feriados = List.of();
+
     public ResumoDTO() {}
 
     public ResumoDTO(
@@ -87,6 +90,14 @@ public class ResumoDTO {
 
     public void setRegistros(List<RegistroPontoDTO> v) {
         this.registros = v;
+    }
+
+    public List<FeriadoNoPeriodoDTO> getFeriados() {
+        return feriados;
+    }
+
+    public void setFeriados(List<FeriadoNoPeriodoDTO> v) {
+        this.feriados = v;
     }
 
     public List<PendenciaDeMarcacaoDTO> getPendencias() {
