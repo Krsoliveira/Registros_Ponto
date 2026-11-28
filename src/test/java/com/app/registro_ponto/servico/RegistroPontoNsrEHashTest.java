@@ -18,6 +18,7 @@ import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
+import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
 import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import jakarta.persistence.EntityManager;
@@ -84,7 +85,8 @@ class RegistroPontoNsrEHashTest {
                 estabelecimentos,
                 relogio,
                 entityManager,
-                new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class)));
+                new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class)),
+                new JornadaServico(mock(JornadaFuncionarioRepositorio.class), relogio));
     }
 
     private RegistroPontoServico servico() {

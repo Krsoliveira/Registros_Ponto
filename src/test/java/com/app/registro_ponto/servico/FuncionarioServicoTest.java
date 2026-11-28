@@ -18,6 +18,7 @@ import com.app.registro_ponto.modelo.Usuario.Perfil;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
+import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import java.time.Clock;
 import java.util.List;
@@ -64,6 +65,8 @@ class FuncionarioServicoTest {
                         permissoes,
                         estabelecimentos,
                         new GeradorDeSenhaProvisoria(),
+                        new JornadaServico(
+                                mock(JornadaFuncionarioRepositorio.class), Clock.systemUTC()),
                         Clock.systemUTC());
         alvo = funcionario(ID_ALVO, "Alvo");
         when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));
