@@ -58,6 +58,8 @@ const ACOES = {
   editarFuncionario: (el) => editarFuncionario(Number(el.dataset.id)),
   editarEstabelecimento: (el) => editarEstabelecimento(Number(el.dataset.id)),
   alternarEstabelecimento: (el) => alternarEstabelecimento(Number(el.dataset.id)),
+  carregarFeriados: () => carregarFeriados(),
+  removerFeriado: (el) => removerFeriado(Number(el.dataset.id)),
 };
 
 document.addEventListener('click', (evento) => {
@@ -428,6 +430,7 @@ function showView(viewName, linkEl) {
     cargos: 'Cargos',
     incompletas: 'Marcações incompletas',
     estabelecimentos: 'Estabelecimentos',
+    feriados: 'Feriados',
     permissoes: 'Permissões',
     relatorio: 'Relatório',
   };
@@ -464,6 +467,9 @@ function showView(viewName, linkEl) {
   } else if (viewName === 'estabelecimentos') {
     document.getElementById('view-estabelecimentos').style.display = 'block';
     carregarEstabelecimentos();
+  } else if (viewName === 'feriados') {
+    document.getElementById('view-feriados').style.display = 'block';
+    abrirFeriados();
   } else if (viewName === 'permissoes') {
     document.getElementById('view-permissoes').style.display = 'block';
     carregarPermissoesCrud();
@@ -649,6 +655,28 @@ function mostrarPendenciasDeMarcacao(idDoAviso, pendencias, nota) {
   explicacao.textContent = nota;
   aviso.append(titulo, lista, explicacao);
   aviso.style.display = 'block';
+}
+
+// ── FERIADOS DO PERÍODO NO RELATÓRIO (#148) ─────────────────
+// Só informa; a mensagem vem pronta do servidor e entra por textContent.
+function mostrarFeriadosDoPeriodo(feriados) {
+  const aviso = document.getElementById('avisoFeriadosRelatorio');
+  if (!aviso) return;
+  aviso.replaceChildren();
+  if (!feriados || !feriados.length) {
+    exibir(aviso, false);
+    return;
+  }
+  const titulo = document.createElement('strong');
+  titulo.textContent = 'Feriados e pontos facultativos no período';
+  const lista = document.createElement('ul');
+  feriados.forEach((f) => {
+    const item = document.createElement('li');
+    item.textContent = `${dataBr(f.dia)}: ${f.mensagem}`;
+    lista.appendChild(item);
+  });
+  aviso.append(titulo, lista);
+  exibir(aviso, true);
 }
 
 async function carregarPendenciasDeMarcacao(idDoAviso) {
@@ -1578,7 +1606,7 @@ function preencherSelectsDeEstabelecimento() {
     estabelecimentoOpcoes
       .map((o) => `<option value="${o.id}">${escapeHtml(o.nome)}</option>`)
       .join('');
-  ['c-estabelecimento', 'e-estabelecimento', 'lote-estabelecimento'].forEach(
+  ['c-estabelecimento', 'e-estabelecimento', 'lote-estabelecimento', 'fer-estabelecimento'].forEach(
     (id) => {
       const sel = document.getElementById(id);
       if (!sel) return;
@@ -2204,6 +2232,7 @@ async function buscarRelatorio() {
       data.pendencias,
       'O total de horas deste período não conta esses trechos incompletos.'
     );
+    mostrarFeriadosDoPeriodo(data.feriados);
     document.getElementById('relatorioResult').style.display = 'block';
   } catch (e) {
     console.error(e);
@@ -2243,4 +2272,116 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+});
+
+// ── FERIADOS (ADMIN, #148) ───────────────────────────────────
+// Os nacionais vêm calculados do servidor e não se removem; os cadastrados têm o botão Remover.
+async function abrirFeriados() {
+  const ano = document.getElementById('fer-ano');
+  if (!ano.value) ano.value = String(new Date().getFullYear());
+  await carregarOpcoesDeEstabelecimento();
+  const sel = document.getElementById('fer-estabelecimento');
+  if (!sel.value && estabelecimentoOpcoes.length) {
+    sel.value = String(estabelecimentoOpcoes[0].id);
+  }
+  carregarFeriados();
+}
+
+async function carregarFeriados() {
+  const corpo = document.querySelector('#tableFeriados tbody');
+  const estabelecimentoId = document.getElementById('fer-estabelecimento').value;
+  const ano = parseInt(document.getElementById('fer-ano').value, 10);
+  if (!estabelecimentoId || Number.isNaN(ano)) {
+    corpo.innerHTML =
+      '<tr><td colspan="4" class="texto-suave">Escolha o estabelecimento e o ano.</td></tr>';
+    return;
+  }
+  try {
+    const res = await API.get(`/feriados?estabelecimentoId=${estabelecimentoId}&ano=${ano}`);
+    if (!res.ok) {
+      corpo.innerHTML = `<tr><td colspan="4">${escapeHtml(await res.text())}</td></tr>`;
+      return;
+    }
+    const datas = await res.json();
+    corpo.innerHTML = datas.map(linhaDeFeriado).join('');
+  } catch (e) {
+    console.error(e);
+    corpo.innerHTML = '<tr><td colspan="4">Erro de conexão.</td></tr>';
+  }
+}
+
+function linhaDeFeriado(f) {
+  const diaDaSemana = new Date(`${f.data}T12:00:00`).toLocaleDateString('pt-BR', {
+    weekday: 'short',
+  });
+  const tipo =
+    f.tipo === 'FERIADO'
+      ? '<span class="badge badge-blue">Feriado</span>'
+      : '<span class="badge badge-warn">Facultativo</span>';
+  const origem = f.nacional ? 'Nacional' : 'Do estabelecimento';
+  const acao = f.nacional
+    ? '<span class="texto-suave">—</span>'
+    : `<button type="button" class="btn-sm" data-acao="removerFeriado" data-id="${f.id}" aria-label="Remover ${escapeHtml(f.nome)}" title="Remover"><i class="bi bi-trash"></i></button>`;
+  return `
+            <tr>
+                <td>${dataBr(f.data)}<br><small class="texto-suave">${escapeHtml(diaDaSemana)}</small></td>
+                <td>${escapeHtml(f.nome)}<br><small class="texto-suave">${origem}</small></td>
+                <td>${tipo}</td>
+                <td>${acao}</td>
+            </tr>`;
+}
+
+async function removerFeriado(id) {
+  if (!confirm('Remover este feriado do calendário? As horas esperadas do dia voltam a contar.')) {
+    return;
+  }
+  try {
+    const res = await API.excluir(`/feriados/${id}`);
+    if (!res.ok) alert(await res.text());
+  } catch (e) {
+    console.error(e);
+    alert('Erro de conexão.');
+  }
+  carregarFeriados();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('formFeriado');
+  if (!form) return;
+  document.getElementById('fer-estabelecimento').addEventListener('change', carregarFeriados);
+  document.getElementById('fer-ano').addEventListener('change', carregarFeriados);
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById('feriadoMsg');
+    const btn = document.getElementById('btnSalvarFeriado');
+    definirMensagem(msg, '');
+    const corpo = {
+      estabelecimentoId: parseInt(document.getElementById('fer-estabelecimento').value, 10),
+      data: document.getElementById('fer-data').value,
+      nome: document.getElementById('fer-nome').value.trim(),
+      tipo: document.getElementById('fer-tipo').value,
+    };
+    btn.disabled = true;
+    msg.textContent = 'Salvando...';
+    try {
+      const res = await API.post('/feriados', corpo);
+      if (res.ok) {
+        msg.textContent = 'Feriado cadastrado.';
+        definirMensagem(msg, 'success');
+        document.getElementById('fer-data').value = '';
+        document.getElementById('fer-nome').value = '';
+        // Mostra o ano do feriado cadastrado, para ele aparecer na lista.
+        document.getElementById('fer-ano').value = corpo.data.slice(0, 4);
+        carregarFeriados();
+      } else {
+        msg.textContent = await res.text();
+        definirMensagem(msg, 'error');
+      }
+    } catch (e) {
+      msg.textContent = 'Erro de conexão.';
+      definirMensagem(msg, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 });

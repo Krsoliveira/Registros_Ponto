@@ -93,6 +93,9 @@ const API = {
   patch(path, body) {
     return this.request('PATCH', path, body);
   },
+  excluir(path) {
+    return this.request('DELETE', path);
+  },
 };
 
 // Abas do mesmo navegador dividem a sessão (localStorage). Se outra aba entrou com outro usuário ou
