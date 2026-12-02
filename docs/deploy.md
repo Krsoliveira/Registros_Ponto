@@ -8,6 +8,8 @@ Logs e saúde: [`operacao/logs.md`](operacao/logs.md).
 > **Estado:** executado no **staging** (22/11/2026) e na **produção** (28/11/2026, release `v2026.11.28`). Cada passo
 > que depende do painel do Railway ou do Registro.br diz **"Conferir"** o que deve aparecer; o que a realidade mostrou
 > diferente do previsto está corrigido aqui (seção 8 e seção 11).
+>
+> **Situação atual (02/12/2026):** os dois ambientes estão **desligados**; ver a seção 13 para o que foi feito e como religar.
 
 ## 1. Visão geral
 
@@ -206,7 +208,7 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
 - **Troca de `JWT_SECRET`:** derruba todas as sessões; planeje fora do horário de uso.
 - **Imagens base e Trivy:** troca de JRE ou de Nginx = tag e digest juntos, build sem cache e Trivy verde
   (a base do Nginx prende a versão do pacote; ver o `Dockerfile` do proxy). O Dependabot ainda não cobre Docker (#116).
-- **Custo:** três serviços por ambiente; conferir uso e limites após a primeira semana.
+- **Custo:** três serviços por ambiente; conferir uso e limites após a primeira semana. Desligados (seção 13), resta só o armazenamento dos volumes.
 - **Segredo vazado:** trocar na hora (variável nova, redeploy) e revisar o log; o Gitleaks do CI roda no histórico.
 
 ## 11. Armadilhas conhecidas
@@ -233,6 +235,25 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
 | Consentimento e RIPD antes de dado pessoal real | #78, #80 |
 | Backup agendado e ensaio de restauração em produção | #38 (T9) |
 | Confirmar a identidade do servidor do banco (`verify-ca` ou `verify-full`, exige levar a CA do Railway ao contêiner e acompanhar a rotação) — hoje só se exige TLS | #119 |
+
+## 13. Desligar e religar os ambientes
+
+O Railway não tem "desabilitar" para serviço; o equivalente é **remover o deploy ativo**. Em 02/12/2026, `app`, `proxy`
+e `Postgres` de **staging** e **produção** foram desligados assim:
+
+```bash
+railway down -s proxy -e <ambiente> -y   # depois app, depois Postgres
+```
+
+- **Preservado:** serviços, variáveis, domínios e **volumes do Postgres (dados)**. O volume continua cobrando armazenamento.
+- **Efeito:** os domínios passam a responder 404 da borda do Railway; o último deploy fica `REMOVED`.
+- **Um push na `develop` ou na `main` pode criar deploy novo** do `app` e do `proxy` (deploy por branch, Wait for CI).
+  Sem o Postgres no ar, o `app` falha na subida. Para evitar, desligue o deploy automático do serviço no painel.
+- **Antes de desligar com dados que importam**, faça o `pg_dump -Fc` (seção 9); o backup agendado ainda é a #38.
+
+**Religar:** pelo painel, *Redeploy* nesta ordem: **Postgres**, aguardar saudável, **`app`** (conferir `Successfully applied
+N migrations` e `Started RegistroPontoApplication`) e **`proxy`**. Depois rode a fumaça (seção 6). Se o deploy automático
+foi desligado, ligue de novo.
 
 ## TLS da conexão com o banco (#119)
 
