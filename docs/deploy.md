@@ -247,8 +247,17 @@ railway down -s proxy -e <ambiente> -y   # depois app, depois Postgres
 
 - **Preservado:** serviços, variáveis, domínios e **volumes do Postgres (dados)**. O volume continua cobrando armazenamento.
 - **Efeito:** os domínios passam a responder 404 da borda do Railway; o último deploy fica `REMOVED`.
-- **Um push na `develop` ou na `main` pode criar deploy novo** do `app` e do `proxy` (deploy por branch, Wait for CI).
-  Sem o Postgres no ar, o `app` falha na subida. Para evitar, desligue o deploy automático do serviço no painel.
+- **Deploy automático:** não existe chave para desligá-lo. Cada serviço publica ao receber commit na sua branch
+  (`develop` no staging, `main` na produção), com Wait for CI, mas só quando o commit toca os caminhos observados
+  (*Watch Paths*): `app` em `/src/**`, `/pom.xml` e `/Dockerfile`; `proxy` em `/deploy/proxy/**`. O Postgres é imagem,
+  sem repositório, e nunca dispara. Consequências:
+  - mudança só de `docs/`, `README.md` ou workflows **não** liga nada (o deploy nasce `SKIPPED`);
+  - mudança em `src/`, `pom.xml` ou `Dockerfile` (inclusive PR do Dependabot) tenta subir o `app`; sem o Postgres ele
+    falha no healthcheck. Remova o deploy com `railway down -s app -e <ambiente> -y`;
+  - mudança em `deploy/proxy/` sobe o `proxy`, que responde, mas sem `app` por trás.
+  Decisão (02/12/2026): **não alterar** Watch Paths nem desconectar o repositório (mexer em infraestrutura dos dois
+  ambientes e depender de desfazer ao religar); basta remover o deploy que aparecer. Se mudar de ideia, registre aqui
+  o que foi alterado e a reversão.
 - **Antes de desligar com dados que importam**, faça o `pg_dump -Fc` (seção 9); o backup agendado ainda é a #38.
 
 **Religar:** pelo painel, *Redeploy* nesta ordem: **Postgres**, aguardar saudável, **`app`** (conferir `Successfully applied
