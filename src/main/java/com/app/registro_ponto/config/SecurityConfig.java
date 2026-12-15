@@ -67,6 +67,7 @@ public class SecurityConfig {
                                         "/index.html",
                                         "/dashboard.html",
                                         "/trocar-senha.html",
+                                        "/esqueci-senha.html",
                                         "/css/**",
                                         "/js/**",
                                         "/vendor/**",
