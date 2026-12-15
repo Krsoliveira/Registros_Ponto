@@ -2,6 +2,7 @@ package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.PoliticaDeSenha;
 import com.app.registro_ponto.modelo.Funcionario;
+import com.app.registro_ponto.modelo.SolicitacaoRecuperacaoSenha.MotivoDeEncerramento;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import java.time.Clock;
@@ -17,8 +18,14 @@ public class ContaServico {
     private final UsuarioRepositorio usuarios;
     private final PasswordEncoder codificador;
     private final Clock relogio;
+    private final RecuperacaoSenhaServico recuperacao;
 
-    public ContaServico(UsuarioRepositorio usuarios, PasswordEncoder codificador, Clock relogio) {
+    public ContaServico(
+            UsuarioRepositorio usuarios,
+            PasswordEncoder codificador,
+            Clock relogio,
+            RecuperacaoSenhaServico recuperacao) {
+        this.recuperacao = recuperacao;
         this.usuarios = usuarios;
         this.codificador = codificador;
         this.relogio = relogio;
@@ -46,6 +53,9 @@ public class ContaServico {
             throw new IllegalArgumentException("A nova senha precisa ser diferente da atual.");
         }
         usuario.definirSenha(codificador.encode(novaSenha), false, Instant.now(relogio));
-        return usuarios.save(usuario);
+        Usuario salvo = usuarios.save(usuario);
+        recuperacao.encerrarPendenteDe(
+                salvo.getId(), MotivoDeEncerramento.SENHA_TROCADA_PELO_USUARIO, null);
+        return salvo;
     }
 }

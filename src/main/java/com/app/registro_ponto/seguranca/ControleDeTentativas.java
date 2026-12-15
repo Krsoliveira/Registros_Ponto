@@ -15,4 +15,13 @@ public interface ControleDeTentativas {
     void registrarFalha(String login, String ip);
 
     void registrarSucesso(String login, String ip);
+
+    /**
+     * Quanto o IP precisa esperar para pedir ajuda com a senha de novo. Limite só por IP e à parte
+     * do login: o login digitado não identifica ninguém, e um balde compartilhado deixaria uma
+     * pessoa esgotar o recurso para todos ou trancar o login do próprio IP.
+     */
+    Duration pedidoDeSenhaBloqueadoPor(String ip);
+
+    void registrarPedidoDeSenha(String ip);
 }

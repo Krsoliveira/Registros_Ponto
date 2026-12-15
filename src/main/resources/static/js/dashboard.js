@@ -56,6 +56,8 @@ const ACOES = {
   solicitarGeolocalizacao: () => solicitarGeolocalizacao(),
   auditoriaSelecionar: (el) => auditoriaSelecionar(Number(el.dataset.id)),
   editarFuncionario: (el) => editarFuncionario(Number(el.dataset.id)),
+  gerarSenhaDoPedido: (el) => gerarSenhaDoPedido(Number(el.dataset.funcionario)),
+  dispensarPedidoDeSenha: (el) => dispensarPedidoDeSenha(Number(el.dataset.id)),
   editarEstabelecimento: (el) => editarEstabelecimento(Number(el.dataset.id)),
   alternarEstabelecimento: (el) => alternarEstabelecimento(Number(el.dataset.id)),
   carregarFeriados: () => carregarFeriados(),
@@ -1570,6 +1572,7 @@ async function carregarFuncionarios(pagina = 0) {
     document.querySelector('#tableFuncionarios tbody').innerHTML =
       funcionariosCarregados.map(linhaDeFuncionario).join('');
     renderPendencias();
+    carregarPedidosDeSenha();
   } catch (e) {}
 }
 
@@ -1650,6 +1653,85 @@ function pendenciasDe(f) {
   else if (nomeDoEstabelecimento(f.estabelecimentoId) == null)
     faltas.push('Estabelecimento inativo');
   return faltas;
+}
+
+// ── PEDIDOS "ESQUECI MINHA SENHA" ────────────────────────────
+// O servidor já filtra a fila pelo que quem consulta pode atender; a tela só mostra.
+
+let pedidosDeSenhaCarregados = [];
+
+function mensagemDosPedidosDeSenha(texto, erro) {
+  const el = document.getElementById('pedidosSenhaMsg');
+  el.textContent = texto || '';
+  el.classList.toggle('error', !!erro);
+}
+
+async function carregarPedidosDeSenha() {
+  try {
+    const res = await API.get('/recuperacao-senha/pendentes');
+    if (!res.ok) return;
+    const pedidos = await res.json();
+    pedidosDeSenhaCarregados = pedidos;
+    document.getElementById('painelPedidosSenha').classList.toggle('oculto', !pedidos.length);
+    document.getElementById('pedidosSenhaTotal').textContent = pedidos.length;
+    document.querySelector('#tablePedidosSenha tbody').innerHTML = pedidos
+      .map(
+        (p) => `
+            <tr>
+                <td><strong>${escapeHtml(p.nome)}</strong><br><small class="texto-suave">${escapeHtml(p.login)}</small></td>
+                <td>${escapeHtml(p.perfil)}</td>
+                <td>${new Date(p.solicitadoEm).toLocaleString('pt-BR')}</td>
+                <td>
+                    ${p.funcionarioId ? `<button type="button" class="btn-sm" data-acao="gerarSenhaDoPedido" data-funcionario="${p.funcionarioId}">Gerar senha provisória</button>` : ''}
+                    <button type="button" class="btn-sm" data-acao="dispensarPedidoDeSenha" data-id="${p.id}" title="A pessoa lembrou a senha: encerra o pedido sem alterar nada">Dispensar</button>
+                </td>
+            </tr>`
+      )
+      .join('');
+  } catch (e) {}
+}
+
+async function gerarSenhaDoPedido(funcionarioId) {
+  mensagemDosPedidosDeSenha('');
+  // O nome vem da lista já carregada, nunca de um atributo do HTML.
+  const pedido = pedidosDeSenhaCarregados.find((p) => p.funcionarioId === funcionarioId);
+  const nome = pedido ? pedido.nome : 'a pessoa';
+  if (
+    !window.confirm(
+      `Gerar uma nova senha provisória para ${nome}? A senha atual deixa de valer. ` +
+        'Só entregue depois de confirmar quem é a pessoa, fora do sistema.'
+    )
+  ) {
+    return;
+  }
+  try {
+    const res = await API.post(`/funcionarios/${funcionarioId}/senha-provisoria`);
+    if (!res.ok) {
+      mensagemDosPedidosDeSenha((await res.text()) || 'Não foi possível gerar a senha.', true);
+      return;
+    }
+    const { senhaProvisoria } = await res.json();
+    mostrarSenhaGerada(nome, senhaProvisoria);
+    document.getElementById('senhaGeradaBox').scrollIntoView({ block: 'center' });
+    carregarPedidosDeSenha();
+  } catch (e) {
+    mensagemDosPedidosDeSenha('Erro de conexão. Verifique o servidor.', true);
+  }
+}
+
+async function dispensarPedidoDeSenha(id) {
+  mensagemDosPedidosDeSenha('');
+  try {
+    const res = await API.post(`/recuperacao-senha/${id}/dispensar`);
+    if (!res.ok && res.status !== 404) {
+      mensagemDosPedidosDeSenha('Não foi possível dispensar o pedido.', true);
+      return;
+    }
+    // 404: já foi encerrado (a pessoa entrou, ou outro RH atendeu). A fila só precisa recarregar.
+    carregarPedidosDeSenha();
+  } catch (e) {
+    mensagemDosPedidosDeSenha('Erro de conexão. Verifique o servidor.', true);
+  }
 }
 
 function renderPendencias() {

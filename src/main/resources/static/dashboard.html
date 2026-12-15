@@ -692,6 +692,35 @@
         class="view admin-only oculto"
        
       >
+        <div class="content-row linha-unica oculto" id="painelPedidosSenha">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-key"></i> Pedidos de senha
+                <span class="badge badge-warn" id="pedidosSenhaTotal">0</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <p class="tipos-title">
+                Quem pediu ajuda com a senha. Gere uma senha provisória e
+                entregue à pessoa. Se ela já lembrou a senha, dispense o pedido
+                sem alterar nada (entrar normalmente também cancela o pedido).
+              </p>
+              <div id="pedidosSenhaMsg" class="ponto-msg" role="status"></div>
+              <table class="data-table" id="tablePedidosSenha">
+                <thead>
+                  <tr>
+                    <th>Pessoa</th>
+                    <th>Perfil</th>
+                    <th>Pedido em</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">

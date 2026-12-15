@@ -47,6 +47,7 @@ class FuncionarioServicoTest {
     private PasswordEncoder codificador;
     private PermissaoServico permissoes;
     private EstabelecimentoRepositorio estabelecimentos;
+    private RecuperacaoSenhaServico recuperacao;
     private FuncionarioServico servico;
     private Funcionario alvo;
 
@@ -57,6 +58,7 @@ class FuncionarioServicoTest {
         codificador = mock(PasswordEncoder.class);
         permissoes = mock(PermissaoServico.class);
         estabelecimentos = mock(EstabelecimentoRepositorio.class);
+        recuperacao = mock(RecuperacaoSenhaServico.class);
         servico =
                 new FuncionarioServico(
                         funcionarios,
@@ -70,6 +72,7 @@ class FuncionarioServicoTest {
                                 mock(JornadaFuncionarioRepositorio.class),
                                 new CalendarioServico(mock(FeriadoRepositorio.class)),
                                 Clock.systemUTC()),
+                        recuperacao,
                         Clock.systemUTC());
         alvo = funcionario(ID_ALVO, "Alvo");
         when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));

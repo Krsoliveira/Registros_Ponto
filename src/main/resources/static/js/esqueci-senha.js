@@ -1,0 +1,44 @@
+// ============================================================
+// "Esqueci minha senha": só registra o pedido; o RH atende pelo painel
+// ============================================================
+
+(function () {
+  const form = document.getElementById('esqueciForm');
+  const msgErro = document.getElementById('esqueciMsg');
+  const msgOk = document.getElementById('esqueciOk');
+  const btn = document.getElementById('esqueciBtn');
+  const ROTULO = 'Enviar pedido';
+
+  function mostrar(elemento, texto) {
+    elemento.textContent = texto;
+    elemento.style.display = 'block';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    msgErro.style.display = 'none';
+    msgOk.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+    try {
+      const login = document.getElementById('login').value.trim();
+      const res = await fetch('/api/auth/esqueci-senha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login }),
+      });
+      const texto = await res.text();
+      if (res.ok) {
+        mostrar(msgOk, texto);
+      } else {
+        // 429: o limite por IP respondeu com o tempo de espera na própria mensagem.
+        mostrar(msgErro, texto || 'Não foi possível enviar o pedido.');
+      }
+    } catch (err) {
+      mostrar(msgErro, 'Erro de conexão. Verifique o servidor.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = ROTULO;
+    }
+  });
+})();

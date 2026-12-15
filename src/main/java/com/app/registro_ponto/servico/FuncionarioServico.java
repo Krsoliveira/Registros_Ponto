@@ -10,7 +10,9 @@ import com.app.registro_ponto.dto.VinculoEmLoteDTO;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
+import com.app.registro_ponto.modelo.SolicitacaoRecuperacaoSenha.MotivoDeEncerramento;
 import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
@@ -50,6 +52,7 @@ public class FuncionarioServico {
     private final EstabelecimentoRepositorio estabelecimentoRepositorio;
     private final GeradorDeSenhaProvisoria geradorDeSenha;
     private final JornadaServico jornadaServico;
+    private final RecuperacaoSenhaServico recuperacao;
     private final Clock relogio;
 
     public FuncionarioServico(
@@ -61,7 +64,9 @@ public class FuncionarioServico {
             EstabelecimentoRepositorio estabelecimentoRepositorio,
             GeradorDeSenhaProvisoria geradorDeSenha,
             JornadaServico jornadaServico,
+            RecuperacaoSenhaServico recuperacao,
             Clock relogio) {
+        this.recuperacao = recuperacao;
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.cargoRepositorio = cargoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
@@ -299,6 +304,23 @@ public class FuncionarioServico {
         return toResumo(f);
     }
 
+    /**
+     * Gera uma senha provisória aleatória (a mesma do cadastro) e devolve o texto uma única vez,
+     * para o RH entregar à pessoa. Encerra o pedido "Esqueci minha senha", se houver.
+     */
+    @Transactional
+    public String gerarSenhaProvisoria(Long id) {
+        Funcionario f =
+                funcionarioRepositorio
+                        .findById(id)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
+        exigirAdminSeAlvoForAdmin(usuarioDe(f));
+        String senha = geradorDeSenha.gerar();
+        redefinirSenha(f, senha);
+        return senha;
+    }
+
     @Transactional
     public void redefinirSenha(Long id, String novaSenha) {
         if (novaSenha == null || novaSenha.isBlank()) {
@@ -334,6 +356,10 @@ public class FuncionarioServico {
         // Definida por outra pessoa: continua provisória e derruba os tokens que a conta já tinha.
         u.definirSenha(passwordEncoder.encode(novaSenha), true, Instant.now(relogio));
         usuarioRepositorio.save(u);
+        Usuario autor = permissaoServico.usuarioAtual().orElse(null);
+        EventosDeSeguranca.senhaDefinidaPeloRh(u.getId(), autor == null ? null : autor.getId());
+        recuperacao.encerrarPendenteDe(
+                u.getId(), MotivoDeEncerramento.SENHA_REDEFINIDA_PELO_RH, autor);
     }
 
     /**

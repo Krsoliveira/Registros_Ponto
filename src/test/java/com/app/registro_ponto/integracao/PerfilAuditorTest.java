@@ -23,8 +23,17 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 /** #79a: o auditor é somente leitura, e só o ADMIN cria ou altera um auditor. */
 class PerfilAuditorTest extends IntegracaoBase {
 
+    /**
+     * Rotas de autenticação: valem para qualquer pessoa, inclusive o auditor. O pedido "esqueci
+     * minha senha" é público (feito antes do login) e só abre um pedido na fila do RH; não grava
+     * nada em nome de quem chama.
+     */
     private static final Set<String> ROTAS_LIBERADAS_AO_AUDITOR =
-            Set.of("/api/auth/login", "/api/auth/trocar-senha", "/api/auth/sair");
+            Set.of(
+                    "/api/auth/login",
+                    "/api/auth/trocar-senha",
+                    "/api/auth/sair",
+                    "/api/auth/esqueci-senha");
 
     // Só as rotas da API: o Actuator registra outro mapeamento, com os endpoints de saúde.
     @Autowired

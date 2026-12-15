@@ -23,6 +23,8 @@ class ControleDeTentativasEmMemoriaTest {
                 Duration.ofMinutes(15),
                 30,
                 Duration.ofHours(1),
+                5,
+                Duration.ofHours(1),
                 1000);
     }
 
@@ -112,5 +114,30 @@ class ControleDeTentativasEmMemoriaTest {
 
         assertThat(c.bloqueadoPor(null, "10.0.0.1")).isPositive();
         assertThat(c.bloqueadoPor("x".repeat(10_000), "10.0.0.2")).isPositive();
+    }
+
+    @Test
+    @DisplayName("o pedido de senha tem limite só por IP, separado do login")
+    void pedidoDeSenhaTemLimiteProprio() {
+        ControleDeTentativas c = controle();
+        for (int i = 0; i < 5; i++) {
+            c.registrarPedidoDeSenha("10.0.0.1");
+        }
+
+        assertThat(c.pedidoDeSenhaBloqueadoPor("10.0.0.1")).isPositive();
+        assertThat(c.pedidoDeSenhaBloqueadoPor("10.0.0.2")).isZero();
+        assertThat(c.bloqueadoPor("qualquer", "10.0.0.1")).isZero();
+    }
+
+    @Test
+    @DisplayName("falhas de login não esgotam o pedido de senha do mesmo IP")
+    void falhasDeLoginNaoContamNoPedido() {
+        ControleDeTentativas c = controle();
+        for (int i = 0; i < 25; i++) {
+            c.registrarFalha("conta" + i, "10.0.0.1");
+        }
+
+        assertThat(c.bloqueadoPor("outra", "10.0.0.1")).isPositive();
+        assertThat(c.pedidoDeSenhaBloqueadoPor("10.0.0.1")).isZero();
     }
 }

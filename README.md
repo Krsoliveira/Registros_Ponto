@@ -31,7 +31,8 @@ validação jurídica (ver [Próximos passos](#próximos-passos)).
 - **Trilha de auditoria imutável** e perfil **Auditor** somente leitura, que vê as marcações, a localização e a
   integridade da cadeia sem poder escrever nada.
 - **Segurança verificável:** sessão única por usuário (o último login derruba o anterior), token de 12 horas,
-  senha provisória com troca obrigatória, limite de tentativas de login, CSP sem `unsafe-inline` e sem CDN,
+  senha provisória com troca obrigatória, pedido "esqueci minha senha" atendido pelo RH (cancelado se a pessoa
+  lembrar a senha e entrar), limite de tentativas de login, CSP sem `unsafe-inline` e sem CDN,
   cabeçalhos de segurança, TLS obrigatório até o banco, nenhum dado pessoal em log (um teste vigia).
 
 ## Perfis e funcionalidades
