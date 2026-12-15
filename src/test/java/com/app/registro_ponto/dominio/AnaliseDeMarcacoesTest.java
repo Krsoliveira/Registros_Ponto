@@ -147,4 +147,54 @@ class AnaliseDeMarcacoesTest {
                 .extracting(Pendencia::tipo)
                 .containsExactly(Tipo.ENTRADA_SEM_SAIDA, Tipo.SAIDA_SEM_ENTRADA);
     }
+
+    private static List<Pendencia> doDiaEmCurso(Marca... marcas) {
+        return AnaliseDeMarcacoes.incoerenciasDoDiaEmCurso(HOJE, List.of(marcas));
+    }
+
+    @Test
+    @DisplayName("dia em curso: entrada ainda aberta não é incoerência")
+    void diaEmCursoComEntradaAbertaEstaCoerente() {
+        assertThat(doDiaEmCurso(marca(HOJE, "08:00", TipoMarcacao.ENTRADA))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("dia em curso: entrada, intervalo e retorno estão coerentes")
+    void diaEmCursoComIntervaloEstaCoerente() {
+        assertThat(
+                        doDiaEmCurso(
+                                marca(HOJE, "08:00", TipoMarcacao.ENTRADA),
+                                marca(HOJE, "12:00", TipoMarcacao.SAIDA_INTERVALO),
+                                marca(HOJE, "13:00", TipoMarcacao.RETORNO_INTERVALO)))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("dia em curso: entrada e saída estão coerentes")
+    void diaEmCursoFechadoEstaCoerente() {
+        assertThat(
+                        doDiaEmCurso(
+                                marca(HOJE, "08:00", TipoMarcacao.ENTRADA),
+                                marca(HOJE, "17:00", TipoMarcacao.SAIDA_FINAL)))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("dia em curso: saída sem entrada é incoerência")
+    void diaEmCursoComSaidaSemEntrada() {
+        assertThat(doDiaEmCurso(marca(HOJE, "17:00", TipoMarcacao.SAIDA_FINAL)))
+                .extracting(Pendencia::tipo)
+                .containsExactly(Tipo.SAIDA_SEM_ENTRADA);
+    }
+
+    @Test
+    @DisplayName("dia em curso: duas entradas seguidas são incoerência")
+    void diaEmCursoComDuasEntradasSeguidas() {
+        assertThat(
+                        doDiaEmCurso(
+                                marca(HOJE, "08:00", TipoMarcacao.ENTRADA),
+                                marca(HOJE, "09:00", TipoMarcacao.ENTRADA)))
+                .extracting(Pendencia::tipo)
+                .containsExactly(Tipo.ENTRADA_SEM_SAIDA);
+    }
 }
