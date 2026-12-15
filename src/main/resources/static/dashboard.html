@@ -430,6 +430,12 @@
            
           ></div>
 
+          <div
+            id="avisoEsqueciEntrada"
+            class="aviso-pendencias oculto"
+            role="status"
+          ></div>
+
           <!-- Seleção de tipo -->
           <div id="tiposContainer">
             <p class="tipos-title">Selecione o tipo de marcação:</p>
@@ -748,6 +754,14 @@
                       max="60"
                     />
                   </div>
+                  <div class="field-group">
+                    <label for="c-primeiro-dia">Primeiro dia de trabalho</label>
+                    <input type="date" id="c-primeiro-dia" />
+                    <small class="field-help"
+                      >O esperado de horas só conta a partir deste dia (jornada
+                      restante na semana).</small
+                    >
+                  </div>
                 </div>
                 <div class="field-group">
                   <label
@@ -932,6 +946,14 @@
                   depois); os dias anteriores continuam com a carga da
                   época.</small
                 >
+                <div class="field-group">
+                  <label for="e-primeiro-dia">Primeiro dia de trabalho</label>
+                  <input type="date" id="e-primeiro-dia" />
+                  <small class="field-help"
+                    >Não pode ser data futura. Ajusta o esperado de horas e o
+                    banco.</small
+                  >
+                </div>
                 <div class="field-group">
                   <label for="e-perfil">Perfil de acesso</label>
                   <select id="e-perfil" class="styled-select">

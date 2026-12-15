@@ -106,6 +106,8 @@ public class FuncionarioServico {
         f.setTurno(
                 dto.getTurno() != null && !dto.getTurno().isBlank() ? dto.getTurno() : "Comercial");
         f.setCargaHorariaSemanal(carga);
+        f.setPrimeiroDiaDeTrabalho(
+                jornadaServico.validarPrimeiroDia(dto.getPrimeiroDiaDeTrabalho(), true));
         if (dto.getCargoId() != null) {
             Cargo cargo =
                     cargoRepositorio
@@ -167,6 +169,10 @@ public class FuncionarioServico {
                 dto.getEstabelecimentoId() == null
                         ? null
                         : buscarEstabelecimento(dto.getEstabelecimentoId());
+        LocalDate novoPrimeiroDia =
+                dto.getPrimeiroDiaDeTrabalho() == null
+                        ? null
+                        : jornadaServico.validarPrimeiroDia(dto.getPrimeiroDiaDeTrabalho(), false);
 
         if (dto.getNome() != null && !dto.getNome().isBlank()) {
             f.setNome(dto.getNome().trim());
@@ -174,6 +180,10 @@ public class FuncionarioServico {
         if (dto.getTurno() != null && !dto.getTurno().isBlank()) {
             f.setTurno(dto.getTurno().trim());
         }
+        if (novoPrimeiroDia != null) {
+            f.setPrimeiroDiaDeTrabalho(novoPrimeiroDia);
+        }
+
         if (cargaDesde != null) {
             jornadaServico.registrarNovaCarga(
                     f, dto.getCargaHorariaSemanal(), cargaDesde, quemAltera());

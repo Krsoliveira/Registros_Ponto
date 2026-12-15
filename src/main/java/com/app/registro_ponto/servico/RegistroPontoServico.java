@@ -80,7 +80,8 @@ public class RegistroPontoServico {
     }
 
     private TiposDisponiveisDTO tiposDoDia(Funcionario f) {
-        List<RegistroPonto> hoje = getMarcacoesHoje(f.getId());
+        // Originais e inclusões: a entrada esquecida de hoje precisa abrir o intervalo.
+        List<Marcacao> hoje = marcacoesDeHoje(f.getId());
 
         TiposDisponiveisDTO dto = new TiposDisponiveisDTO();
 
@@ -379,12 +380,10 @@ public class RegistroPontoServico {
 
     // ── HELPERS ────────────────────────────────────────────────
 
-    private List<RegistroPonto> getMarcacoesHoje(Long funcionarioId) {
+    private List<Marcacao> marcacoesDeHoje(Long funcionarioId) {
         LocalDateTime inicioDia = LocalDate.now(relogio).atStartOfDay();
         LocalDateTime fimDia = inicioDia.plusDays(1);
-        return registroPontoRepositorio
-                .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        funcionarioId, inicioDia, fimDia);
+        return marcacoesEfetivas.doFuncionario(funcionarioId, inicioDia, fimDia);
     }
 
     /**

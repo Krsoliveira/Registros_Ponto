@@ -48,6 +48,11 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
                 .toString();
     }
 
+    /** Hoje, no início do dia: sempre no passado, e no mesmo dia mesmo perto da meia-noite. */
+    private static String hoje(String hora) {
+        return dia(0, hora);
+    }
+
     private static String pedido(String justificativa, String... tiposEHoras) {
         StringBuilder itens = new StringBuilder();
         for (int i = 0; i < tiposEHoras.length; i += 2) {
@@ -214,6 +219,65 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
                                 .getContentAsString())
                 .contains("mínimo");
         assertThat(inclusoesDe(u)).isZero();
+    }
+
+    @Test
+    @DisplayName("CA-16b: inclusão no mesmo dia, entrada esquecida com dia sem marcações")
+    void inclusaoEntradaNoMesmoDia() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        String token = entrar(u);
+        String entradaTexto = hoje("00:01");
+
+        MockHttpServletResponse r = incluir(token, pedido(JUSTIFICATIVA, "ENTRADA", entradaTexto));
+
+        assertThat(r.getStatus()).isEqualTo(200);
+        assertThat(inclusoesDe(u)).isEqualTo(1);
+
+        String tipos = get(token, "/api/ponto/tipos-disponiveis").getContentAsString();
+        assertThat(tipos).contains("\"dentroDoTrabalho\":true").contains("SAIDA_INTERVALO");
+        assertThat(tipos).doesNotContain("\"tipo\":\"ENTRADA\"");
+    }
+
+    @Test
+    @DisplayName("CA-16b: hoje sem nenhuma marcação, a saída sozinha é recusada")
+    void hojeSaidaSemEntradaERecusada() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+
+        MockHttpServletResponse r =
+                incluir(entrar(u), pedido(JUSTIFICATIVA, "SAIDA_FINAL", hoje("00:05")));
+
+        assertThat(r.getStatus()).isEqualTo(400);
+        assertThat(inclusoesDe(u)).isZero();
+    }
+
+    @Test
+    @DisplayName("CA-16b: hoje, uma segunda entrada seguida da original é recusada")
+    void hojeDuasEntradasSeguidasSaoRecusadas() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", 0, "00:03");
+
+        MockHttpServletResponse r =
+                incluir(entrar(u), pedido(JUSTIFICATIVA, "ENTRADA", hoje("00:01")));
+
+        assertThat(r.getStatus()).isEqualTo(400);
+        assertThat(inclusoesDe(u)).isZero();
+    }
+
+    @Test
+    @DisplayName("CA-16b: hoje, a saída esquecida depois da entrada original é aceita")
+    void hojeSaidaDepoisDaEntradaEAceita() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", 0, "00:01");
+
+        MockHttpServletResponse r =
+                incluir(entrar(u), pedido(JUSTIFICATIVA, "SAIDA_FINAL", hoje("00:02")));
+
+        assertThat(r.getStatus()).isEqualTo(200);
+        assertThat(inclusoesDe(u)).isEqualTo(1);
     }
 
     @Test

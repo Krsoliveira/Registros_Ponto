@@ -42,11 +42,12 @@ public class JornadaServico {
 
     /**
      * Dias de trabalho do funcionário no período: segunda a sexta, menos os feriados nacionais e os
-     * do estabelecimento dele (#148).
+     * do estabelecimento dele (#148), e só a partir do primeiro dia de trabalho dele.
      */
     @Transactional(readOnly = true)
     public Predicate<LocalDate> diasDeTrabalho(Funcionario f, LocalDate inicio, LocalDate fim) {
-        return calendario.diasDeTrabalho(estabelecimentoDe(f), inicio, fim);
+        return aPartirDoPrimeiroDia(
+                f, calendario.diasDeTrabalho(estabelecimentoDe(f), inicio, fim));
     }
 
     /** Os dias de trabalho de vários funcionários, com uma consulta de feriados só. */
@@ -59,8 +60,10 @@ public class JornadaServico {
                         inicio,
                         fim);
         Map<Long, Predicate<LocalDate>> porFuncionario = new HashMap<>();
-        funcionarios.forEach(
-                f -> porFuncionario.put(f.getId(), porEstabelecimento.get(estabelecimentoDe(f))));
+        funcionarios.forEach(f ->
+                porFuncionario.put(
+                        f.getId(),
+                        aPartirDoPrimeiroDia(f, porEstabelecimento.get(estabelecimentoDe(f)))));
         return porFuncionario;
     }
 
@@ -126,6 +129,42 @@ public class JornadaServico {
     @Transactional(readOnly = true)
     public double horasEsperadas(Funcionario f, LocalDate inicio, LocalDate fim) {
         return horasEsperadas(vigenciasDe(f), inicio, fim, diasDeTrabalho(f, inicio, fim));
+    }
+
+    /**
+     * Dia anterior ao primeiro dia de trabalho não tem esperado. Fica aqui, nas duas formas de
+     * {@code diasDeTrabalho}, para que banco de horas, resumo e painel nunca divirjam. O custo é
+     * constante por dia consultado; o laço do esperado percorre os dias do período (n até alguns
+     * milhares, do primeiro ponto até hoje) vezes as vigências de carga do funcionário (poucas).
+     */
+    private static Predicate<LocalDate> aPartirDoPrimeiroDia(
+            Funcionario f, Predicate<LocalDate> diasUteis) {
+        LocalDate primeiro = primeiroDiaDeTrabalhoDe(f);
+        if (!primeiro.isAfter(CalculoDaJornada.DESDE_SEMPRE)) {
+            return diasUteis;
+        }
+        return diasUteis.and(dia -> !dia.isBefore(primeiro));
+    }
+
+    /** Data a partir da qual o esperado conta; legado sem coluna usa desde sempre. */
+    public static LocalDate primeiroDiaDeTrabalhoDe(Funcionario f) {
+        if (f == null || f.getPrimeiroDiaDeTrabalho() == null) {
+            return CalculoDaJornada.DESDE_SEMPRE;
+        }
+        return f.getPrimeiroDiaDeTrabalho();
+    }
+
+    public LocalDate validarPrimeiroDia(LocalDate informado, boolean cadastroNovo) {
+        LocalDate hoje = LocalDate.now(relogio);
+        LocalDate efetivo = informado == null ? (cadastroNovo ? hoje : null) : informado;
+        if (efetivo == null) {
+            throw new IllegalArgumentException("Informe o primeiro dia de trabalho.");
+        }
+        if (efetivo.isAfter(hoje)) {
+            throw new IllegalArgumentException(
+                    "O primeiro dia de trabalho não pode ser uma data futura.");
+        }
+        return efetivo;
     }
 
     /** A carga que vale hoje (a do cadastro pode estar desatualizada se houver vigência futura). */

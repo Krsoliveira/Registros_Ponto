@@ -1,5 +1,7 @@
 package com.app.registro_ponto.dto;
 
+import java.time.LocalDate;
+
 public class FuncionarioDTO {
     private String matricula;
     private String nome;
@@ -15,6 +17,9 @@ public class FuncionarioDTO {
 
     /** ADMIN | RH | FUNCIONARIO — opcional no cadastro (padrão FUNCIONARIO) */
     private String perfil;
+
+    /** Dia em que o esperado de trabalho passa a contar; padrão = hoje. */
+    private LocalDate primeiroDiaDeTrabalho;
 
     public String getMatricula() {
         return matricula;
@@ -86,5 +91,13 @@ public class FuncionarioDTO {
 
     public void setPerfil(String perfil) {
         this.perfil = perfil;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
     }
 }

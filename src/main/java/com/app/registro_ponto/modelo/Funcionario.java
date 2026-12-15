@@ -34,6 +34,10 @@ public class Funcionario {
     @Column(nullable = false)
     private boolean ativo = true;
 
+    /** Primeiro dia em que o esperado de trabalho passa a contar (# início de jornada). */
+    @Column(name = "primeiro_dia_de_trabalho", nullable = false)
+    private LocalDate primeiroDiaDeTrabalho;
+
     @CreationTimestamp
     @Column(name = "data_cadastro", updatable = false)
     private LocalDate dataCadastro;
@@ -57,6 +61,14 @@ public class Funcionario {
         this.nome = nome;
         this.turno = turno != null ? turno : "Comercial";
         this.cargaHorariaSemanal = cargaHorariaSemanal != null ? cargaHorariaSemanal : 44;
+    }
+
+    /** Igual ao cadastro via API: sem data explícita, conta a partir de hoje. */
+    @PrePersist
+    void preencherPrimeiroDiaSeAusente() {
+        if (primeiroDiaDeTrabalho == null) {
+            primeiroDiaDeTrabalho = LocalDate.now();
+        }
     }
 
     public Long getId() {
@@ -105,6 +117,14 @@ public class Funcionario {
 
     public void setAtivo(boolean ativo) {
         this.ativo = ativo;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
     }
 
     public LocalDate getDataCadastro() {

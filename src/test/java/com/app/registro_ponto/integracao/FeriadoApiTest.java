@@ -85,7 +85,12 @@ class FeriadoApiTest extends IntegracaoBase {
      */
     private Usuario funcionarioCom(Estabelecimento est) {
         Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
-        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", DIAS_DE_HISTORICO, "08:00");
+        var f = u.getFuncionario();
+        // Jornada já começou antes do histórico semeado (V16: dias anteriores ao primeiro dia = 0
+        // h).
+        f.setPrimeiroDiaDeTrabalho(hoje().minusDays(DIAS_DE_HISTORICO + 5));
+        funcionarios.save(f);
+        semearMarcacaoEm(f, est, "ENTRADA", DIAS_DE_HISTORICO, "08:00");
         return u;
     }
 
