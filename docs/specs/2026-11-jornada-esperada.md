@@ -1,6 +1,6 @@
 # Jornada esperada: carga com vigência e feriados
 
-Issues: #147 (carga com vigência), #148 (feriados). Estado: #147 entregue (PR #150); #148 em revisão.
+Issues: #147 (carga com vigência), #148 (feriados). Estado: #147 entregue (PR #150); #148 em revisão. Admissão parcial: [`2026-12-inicio-de-jornada.md`](2026-12-inicio-de-jornada.md).
 
 ## Problema
 

@@ -22,6 +22,8 @@ public class FuncionarioResumoDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private LocalDate proximaCargaVigenteDesde;
 
+    private LocalDate primeiroDiaDeTrabalho;
+
     private boolean ativo;
     private Cargo cargo;
     private String perfil;
@@ -50,6 +52,7 @@ public class FuncionarioResumoDTO {
         dto.setCpfMascarado(Cpf.mascarar(f.getCpf()));
         dto.setEstabelecimentoId(
                 f.getEstabelecimento() != null ? f.getEstabelecimento().getId() : null);
+        dto.setPrimeiroDiaDeTrabalho(f.getPrimeiroDiaDeTrabalho());
         return dto;
     }
 
@@ -163,5 +166,13 @@ public class FuncionarioResumoDTO {
 
     public void setEstabelecimentoId(Long estabelecimentoId) {
         this.estabelecimentoId = estabelecimentoId;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
     }
 }

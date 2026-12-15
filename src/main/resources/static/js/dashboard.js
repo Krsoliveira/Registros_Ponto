@@ -842,6 +842,7 @@ async function enviarInclusao(evento) {
     );
     carregarMinhasInclusoes();
     carregarPendenciasDeMarcacao('avisoPendenciasPonto');
+    carregarTiposPonto();
   } catch (e) {
     mostrarMensagemDeInclusao('Erro de conexão.', false);
   } finally {
@@ -1064,6 +1065,7 @@ async function carregarTiposPonto() {
       d.diasDaJanelaDeInclusao
     );
     if (mostrarAvisoDeCadastro(d)) return;
+    avisoEsqueciEntrada(d);
     renderTiposBtns(d);
   } catch (e) {
     console.error(e);
@@ -1083,6 +1085,23 @@ function mostrarAvisoDeCadastro(d) {
     : '';
   if (incompleto) document.getElementById('tiposBtns').innerHTML = '';
   return incompleto;
+}
+
+function avisoEsqueciEntrada(d) {
+  const el = document.getElementById('avisoEsqueciEntrada');
+  if (!el) return;
+  const soEntrada =
+    d.tipos &&
+    d.tipos.length === 1 &&
+    d.tipos[0].tipo === 'ENTRADA' &&
+    !d.turnoEncerrado;
+  const mostrar = d.inclusaoDeMarcacaoHabilitada && soEntrada;
+  el.style.display = mostrar ? 'block' : 'none';
+  if (mostrar) {
+    el.textContent =
+      'Esqueceu de registrar a entrada no horário certo? Use “Incluir marcação esquecida” ' +
+      'abaixo com o horário real. Depois não bata outra entrada — siga com saída de intervalo ou saída final quando for o caso.';
+  }
 }
 
 function renderTiposBtns(d) {
@@ -1670,6 +1689,9 @@ function editarFuncionario(id) {
     : '';
   document.getElementById('edicaoNome').textContent = f.nome;
   document.getElementById('e-carga').value = f.cargaHorariaSemanal;
+  const epd = document.getElementById('e-primeiro-dia');
+  epd.max = hojeIso();
+  epd.value = f.primeiroDiaDeTrabalho || hojeIso();
   const desde = document.getElementById('e-carga-desde');
   desde.min = hojeIso();
   desde.value = hojeIso();
@@ -1759,8 +1781,16 @@ async function salvarEdicaoDeFuncionario(e) {
     corpo.cargaHorariaSemanal = carga;
     corpo.cargaVigenteDesde = cargaDesde;
   }
+  const primeiroDia = document.getElementById('e-primeiro-dia').value;
+  if (
+    primeiroDia &&
+    primeiroDia !== (funcionarioEmEdicao.primeiroDiaDeTrabalho || '')
+  ) {
+    corpo.primeiroDiaDeTrabalho = primeiroDia;
+  }
   if (!Object.keys(corpo).length) {
-    msg.textContent = 'Altere o CPF, o estabelecimento, a carga ou o perfil.';
+    msg.textContent =
+      'Altere o CPF, o estabelecimento, a carga, o primeiro dia ou o perfil.';
     msg.classList.add('error');
     return;
   }
@@ -1949,6 +1979,11 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('formCadastro');
   if (!form) return;
+  const cpd = document.getElementById('c-primeiro-dia');
+  if (cpd && !cpd.value) {
+    cpd.value = hojeIso();
+    cpd.max = hojeIso();
+  }
   const cpfInput = document.getElementById('c-cpf');
   cpfInput.addEventListener('input', () => {
     cpfInput.value = formatarCpf(cpfInput.value);
@@ -1976,6 +2011,8 @@ document.addEventListener('DOMContentLoaded', () => {
         senha: document.getElementById('c-senha').value || null,
         perfil: document.getElementById('c-perfil').value || 'FUNCIONARIO',
       };
+      const cpd = document.getElementById('c-primeiro-dia').value;
+      if (cpd) body.primeiroDiaDeTrabalho = cpd;
       if (cargoVal) body.cargoId = parseInt(cargoVal, 10);
       const res = await API.post('/funcionarios', body);
       if (res.ok) {

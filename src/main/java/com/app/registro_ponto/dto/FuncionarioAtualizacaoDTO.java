@@ -31,6 +31,9 @@ public class FuncionarioAtualizacaoDTO {
     /** ADMIN | RH | FUNCIONARIO */
     private String perfil;
 
+    /** Primeiro dia de trabalho; não pode ser futuro. */
+    private LocalDate primeiroDiaDeTrabalho;
+
     public String getNome() {
         return nome;
     }
@@ -117,5 +120,13 @@ public class FuncionarioAtualizacaoDTO {
 
     public void setPerfil(String perfil) {
         this.perfil = perfil;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
     }
 }
