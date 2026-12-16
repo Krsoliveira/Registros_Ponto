@@ -168,6 +168,30 @@ class DeclaracaoDePeriodoApiTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName("os tipos disponíveis trazem o estabelecimento do funcionário, para a tela")
+    void tiposDisponiveisTrazOEstabelecimento() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        String comEstabelecimento =
+                consultar(
+                                entrar(criarUsuario(Perfil.FUNCIONARIO, est)),
+                                "/api/ponto/tipos-disponiveis")
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        assertThat(JSON.readTree(comEstabelecimento).get("estabelecimentoId").asLong())
+                .isEqualTo(est.getId());
+
+        String semEstabelecimento =
+                consultar(
+                                entrar(criarUsuarioSemEstabelecimento(Perfil.FUNCIONARIO)),
+                                "/api/ponto/tipos-disponiveis")
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        assertThat(JSON.readTree(semEstabelecimento).get("estabelecimentoId").isNull()).isTrue();
+    }
+
+    @Test
     @DisplayName("com a linha do funcionário ocupada o pedido espera e responde 409, não 500")
     void bloqueioOcupado() throws Exception {
         Estabelecimento est = criarEstabelecimento();

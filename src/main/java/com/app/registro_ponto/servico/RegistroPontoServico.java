@@ -76,6 +76,8 @@ public class RegistroPontoServico {
         Optional<String> pendencia = pendenciaDoCadastro(f);
         dto.setCadastroCompleto(pendencia.isEmpty());
         dto.setPendenciaDoCadastro(pendencia.orElse(null));
+        dto.setEstabelecimentoId(
+                f.getEstabelecimento() == null ? null : f.getEstabelecimento().getId());
         return dto;
     }
 

@@ -837,6 +837,9 @@ select option {
 .ponto-msg.error {
   color: var(--danger);
 }
+.ponto-msg.warning {
+  color: var(--warning);
+}
 
 /* --- CADASTRO FORM --- */
 .field-row {

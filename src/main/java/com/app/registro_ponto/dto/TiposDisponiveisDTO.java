@@ -20,6 +20,19 @@ public class TiposDisponiveisDTO {
     /** Quantos dias para trás a inclusão aceita. */
     private int diasDaJanelaDeInclusao;
 
+    /**
+     * O estabelecimento do funcionário (ou null se ainda não tem): a tela lista as escalas dele.
+     */
+    private Long estabelecimentoId;
+
+    public Long getEstabelecimentoId() {
+        return estabelecimentoId;
+    }
+
+    public void setEstabelecimentoId(Long estabelecimentoId) {
+        this.estabelecimentoId = estabelecimentoId;
+    }
+
     public boolean isInclusaoDeMarcacaoHabilitada() {
         return inclusaoDeMarcacaoHabilitada;
     }

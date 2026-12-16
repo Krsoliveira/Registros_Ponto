@@ -1,6 +1,6 @@
 # Spec: Declaração de período em escala
 
-- **Status**: Implementada no backend (issue #171). A tela do funcionário é um PR à parte.
+- **Status**: Implementada (backend na #171; tela do funcionário na #178). A tela do RH para cadastrar escalas é a #179.
 - **Data**: 2026-12-16
 - **ADRs relacionados**: reutiliza [`0008-inclusao-de-marcacao-esquecida-pelo-funcionario.md`](../adr/0008-inclusao-de-marcacao-esquecida-pelo-funcionario.md); as escalas vêm de [`2026-12-escalas-do-rh.md`](2026-12-escalas-do-rh.md).
 - **Risco**: **Alto**. O funcionário grava, por conta própria e sem aprovação, até 124 marcações imutáveis (`tratamento_marcacao`) e os eventos de trilha correspondentes (`evento_arp`) num só pedido.
@@ -50,7 +50,12 @@ Quem esquece vários dias precisa incluir cada marcação à parte (até seis po
 ## Contrato
 
 - `POST /api/ponto/inclusoes/periodo` — o próprio funcionário. Corpo: `escalaId`, `inicio`, `fim`, `justificativa`. Resposta 200: `diasPreenchidos`, `diasIgnorados` (cada um com data e motivo), `inclusoes`.
+- `GET /api/ponto/tipos-disponiveis` ganha o campo `estabelecimentoId` (ou `null` se o funcionário ainda não tem), para a tela listar as escalas do estabelecimento dele com `GET /api/escalas?estabelecimentoId=`.
 - Contrato só cresce: nenhum campo nem rota existente muda.
+
+## Tela do funcionário (#178)
+
+No painel "Bater Ponto", dentro do bloco de inclusão (que só aparece com a chave ligada), o botão "Declarar período em escala" abre um formulário: escala (só as do estabelecimento do funcionário), de, até e justificativa. Estados: carregando as escalas, erro ao carregar, sem escala cadastrada (botão desabilitado e aviso), cadastro sem estabelecimento, sucesso e aviso. Quando nenhum dia entra, o resultado é um **aviso** (laranja) com os dias pulados e o motivo, não um sucesso. O botão fica desabilitado durante o envio. Todo texto vem do servidor por `textContent`.
 - Sem migração: a V18 e a V19 já bastam.
 
 ## Riscos e rollback
@@ -62,7 +67,7 @@ Quem esquece vários dias precisa incluir cada marcação à parte (até seis po
 
 ## Fora de escopo
 
-A tela do funcionário (PR à parte), aprovação pelo RH, vínculo entre RH e estabelecimento (RN-12 da spec das escalas) e a parte jurídica do REP-P.
+A tela do RH para cadastrar escalas (#179), aprovação pelo RH, vínculo entre RH e estabelecimento (RN-12 da spec das escalas) e a parte jurídica do REP-P.
 
 ## Perguntas em aberto
 
@@ -90,4 +95,6 @@ A tela do funcionário (PR à parte), aprovação pelo RH, vínculo entre RH e e
 | CA-12 | `DeclaracaoDePeriodoApiTest.entradaInvalida` |
 | CA-13 | `DeclaracaoDePeriodoApiTest.bloqueioOcupado` |
 | CA-14 | `DeclaracaoDePeriodoApiTest.trilhaComAEscala` |
+| Campo `estabelecimentoId` | `DeclaracaoDePeriodoApiTest.tiposDisponiveisTrazOEstabelecimento` |
+| Tela (#178) | Conferida no Chromium com banco descartável (formulário, sucesso, aviso, sem escala, erro, celular de 390 px, ordem do Tab); **sem teste automatizado de navegador** (o `FrontSemInlineTest` só confere a CSP) |
 | RN-09 | **SEM TESTE** (exige relógio fixo numa data de mudança de horário) |
