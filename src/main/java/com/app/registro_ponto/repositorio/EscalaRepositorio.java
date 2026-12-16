@@ -18,6 +18,9 @@ public interface EscalaRepositorio extends JpaRepository<Escala, Long> {
 
     long countByEstabelecimentoIdAndAtivaTrue(Long estabelecimentoId);
 
+    /** A escala ativa de um estabelecimento; a de outro estabelecimento não é devolvida. */
+    Optional<Escala> findByIdAndEstabelecimentoIdAndAtivaTrue(Long id, Long estabelecimentoId);
+
     /**
      * Busca já bloqueando a linha até o fim da transação: dois RHs que editam a mesma escala se
      * enfileiram, e o "antes" gravado na trilha é sempre o estado que de fato foi substituído.

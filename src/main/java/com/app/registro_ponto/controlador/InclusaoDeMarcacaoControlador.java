@@ -1,7 +1,9 @@
 package com.app.registro_ponto.controlador;
 
+import com.app.registro_ponto.dto.DeclaracaoDePeriodoDTO;
 import com.app.registro_ponto.dto.InclusaoDeMarcacaoRequestDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
+import com.app.registro_ponto.dto.ResultadoDeclaracaoPeriodoDTO;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.servico.InclusaoDeMarcacaoServico;
 import com.app.registro_ponto.servico.PaginacaoDaApi;
@@ -37,6 +39,16 @@ public class InclusaoDeMarcacaoControlador {
             @AuthenticationPrincipal Usuario usuario,
             @RequestBody InclusaoDeMarcacaoRequestDTO pedido) {
         return ResponseEntity.ok(inclusoes.incluir(usuario, pedido));
+    }
+
+    /**
+     * O próprio funcionário declara um período em escala: cada dia de trabalho sem nenhuma marcação
+     * recebe os quatro horários da escala, com uma justificativa só.
+     */
+    @PostMapping("/periodo")
+    public ResponseEntity<ResultadoDeclaracaoPeriodoDTO> declararPeriodo(
+            @AuthenticationPrincipal Usuario usuario, @RequestBody DeclaracaoDePeriodoDTO pedido) {
+        return ResponseEntity.ok(inclusoes.declararPeriodo(usuario, pedido));
     }
 
     /** As inclusões do próprio usuário. */
