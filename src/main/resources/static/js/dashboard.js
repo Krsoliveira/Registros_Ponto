@@ -600,6 +600,9 @@ function renderUltimosRegistros(lista) {
         </tr>`
     )
     .join('');
+  if (!tbody.children.length) {
+    tbody.replaceChildren(linhaUnicaDaTabela(4, 'Nenhum registro recente.'));
+  }
 }
 
 // ── FUNCIONÁRIO HOME ─────────────────────────────────────────
@@ -1166,6 +1169,9 @@ function renderHistorico(lista) {
         </tr>`
     )
     .join('');
+  if (!tbody.children.length) {
+    tbody.replaceChildren(linhaUnicaDaTabela(3, 'Nenhuma marcação recente.'));
+  }
 }
 
 // Local da marcação: o nome digitado e, para conferência posterior, a coordenada com link para o mapa.
@@ -2495,6 +2501,10 @@ async function buscarRelatorio() {
             </tr>`
       )
       .join('');
+    const corpoDoRelatorio = document.querySelector('#tableRelatorio tbody');
+    if (!corpoDoRelatorio.children.length) {
+      corpoDoRelatorio.replaceChildren(linhaUnicaDaTabela(4, 'Nenhuma marcação neste período.'));
+    }
 
     mostrarPendenciasDeMarcacao(
       'avisoPendenciasRelatorio',
