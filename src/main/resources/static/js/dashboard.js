@@ -571,7 +571,7 @@ function renderTopExtras(lista) {
     .map(
       (f) => `
         <tr>
-            <td><strong>${f.nome}</strong><br><small class="texto-suave">${f.matricula}</small></td>
+            <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${escapeHtml(f.matricula)}</small></td>
             <td>${f.totalHoras.toFixed(1)}h</td>
             <td class="texto-sucesso negrito">+${f.horasExtras.toFixed(1)}h</td>
         </tr>`
@@ -1203,7 +1203,7 @@ async function carregarTiposPonto() {
       const msg = await res.text();
       document.getElementById('statusTextPonto').textContent = 'Não disponível';
       document.getElementById('tiposBtns').innerHTML =
-        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><br>${msg || 'Erro ao carregar marcações.'}</div>`;
+        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><br>${escapeHtml(msg || 'Erro ao carregar marcações.')}</div>`;
       return;
     }
     const d = await res.json();
@@ -1277,7 +1277,7 @@ function renderTiposBtns(d) {
   d.tipos.forEach((t) => {
     const btn = document.createElement('button');
     btn.className = `btn-tipo btn-tipo-${t.cor}`;
-    btn.innerHTML = `<i class="bi ${getTipoIcon(t.tipo)}"></i><span>${t.label}</span>`;
+    btn.innerHTML = `<i class="bi ${getTipoIcon(t.tipo)}"></i><span>${escapeHtml(t.label)}</span>`;
     btn.onclick = () => selecionarTipo(t);
     container.appendChild(btn);
   });
@@ -1304,7 +1304,7 @@ function selecionarTipo(tipoInfo) {
   document.getElementById('nomeLocalInput').value = '';
 
   const badge = document.getElementById('tipoSelecionadoBadge');
-  badge.innerHTML = `<i class="bi ${getTipoIcon(tipoInfo.tipo)}"></i> ${tipoInfo.label}`;
+  badge.innerHTML = `<i class="bi ${getTipoIcon(tipoInfo.tipo)}"></i> ${escapeHtml(tipoInfo.label)}`;
   badge.className = `tipo-selecionado tipo-${tipoInfo.cor}`;
 
   solicitarGeolocalizacao();
@@ -1455,10 +1455,10 @@ function renderCompensacoes(lista) {
     .map(
       (c) => `
         <tr>
-            <td>${c.dataCompensacao}</td>
-            <td><span class="badge badge-blue">${c.tipoLabel}</span></td>
+            <td>${escapeHtml(c.dataCompensacao)}</td>
+            <td><span class="badge badge-blue">${escapeHtml(c.tipoLabel)}</span></td>
             <td>${c.horasCompensadas}h</td>
-            <td>${c.motivo}</td>
+            <td>${escapeHtml(c.motivo)}</td>
         </tr>`
     )
     .join('');
@@ -1507,11 +1507,15 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ── CARGOS (ADMIN) ───────────────────────────────────────────
+// Também escapa aspas: o resultado vai em texto e dentro de atributos (aria-label, value).
 function escapeHtml(text) {
   if (text == null) return '';
-  const d = document.createElement('div');
-  d.textContent = text;
-  return d.innerHTML;
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 async function preencherGruposNoFormCargo() {
@@ -1522,7 +1526,7 @@ async function preencherGruposNoFormCargo() {
     if (!res.ok) return;
     const grupos = await res.json();
     sel.innerHTML = grupos
-      .map((g) => `<option value="${g.codigo}">${escapeHtml(g.nome)}</option>`)
+      .map((g) => `<option value="${escapeHtml(g.codigo)}">${escapeHtml(g.nome)}</option>`)
       .join('');
   } catch (e) {
     console.error(e);
@@ -2337,7 +2341,7 @@ async function carregarPermissoesCrud() {
         const disabled = p.codigo === 'ADMIN' ? 'disabled' : '';
         return `
           <label class="perm-check">
-            <input type="checkbox" value="${p.codigo}" ${checked} ${disabled} />
+            <input type="checkbox" value="${escapeHtml(p.codigo)}" ${checked} ${disabled} />
             <span>${escapeHtml(p.label)} <small>(${escapeHtml(p.codigo)})</small></span>
           </label>`;
       })
@@ -2376,13 +2380,6 @@ async function salvarPermissoesCrud() {
 }
 
 // ── RELATÓRIO ────────────────────────────────────────────────
-function relatorioEscapeHtml(text) {
-  if (text == null) return '';
-  const d = document.createElement('div');
-  d.textContent = text;
-  return d.innerHTML;
-}
-
 function limparRelatorioErro() {
   const el = document.getElementById('relatorioMsg');
   if (!el) return;
@@ -2491,9 +2488,9 @@ async function buscarRelatorio() {
       .map(
         (r) => `
             <tr>
-                <td>${relatorioEscapeHtml(r.data)}</td>
-                <td>${relatorioEscapeHtml(r.hora)}</td>
-                <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${relatorioEscapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
+                <td>${escapeHtml(r.data)}</td>
+                <td>${escapeHtml(r.hora)}</td>
+                <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
                 <td class="texto-suave">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
             </tr>`
       )

@@ -62,16 +62,14 @@ async function carregarEscalas() {
 
 function linhaDeEscala(escala) {
   const nome = escapeHtml(escala.nome);
-  // escapeHtml não escapa aspas, e o rótulo vai dentro de um atributo.
-  const rotulo = nome.replace(/"/g, '&quot;');
   return `
             <tr>
                 <td>${nome}</td>
                 <td>${horaCurta(escala.entrada)} às ${horaCurta(escala.saidaFinal)}</td>
                 <td>${horaCurta(escala.saidaIntervalo)} às ${horaCurta(escala.retornoIntervalo)}</td>
                 <td class="acoes-da-linha">
-                    <button type="button" class="btn-sm" data-acao="editarEscala" data-id="${escala.id}" aria-label="Editar ${rotulo}" title="Editar"><i class="bi bi-pencil"></i></button>
-                    <button type="button" class="btn-sm" data-acao="desativarEscala" data-id="${escala.id}" aria-label="Desativar ${rotulo}" title="Desativar"><i class="bi bi-slash-circle"></i></button>
+                    <button type="button" class="btn-sm" data-acao="editarEscala" data-id="${escala.id}" aria-label="Editar ${nome}" title="Editar"><i class="bi bi-pencil"></i></button>
+                    <button type="button" class="btn-sm" data-acao="desativarEscala" data-id="${escala.id}" aria-label="Desativar ${nome}" title="Desativar"><i class="bi bi-slash-circle"></i></button>
                 </td>
             </tr>`;
 }
