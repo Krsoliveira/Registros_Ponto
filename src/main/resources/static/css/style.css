@@ -634,6 +634,7 @@ select option {
 }
 .badge {
   display: inline-block;
+  white-space: nowrap;
   padding: 2px 10px;
   border-radius: 20px;
   font-size: 0.72rem;
@@ -840,6 +841,13 @@ select option {
 .ponto-msg.warning {
   color: var(--warning);
 }
+.ponto-msg:empty {
+  display: none;
+}
+/* Aviso que abre o painel: sem a margem de cima da mensagem comum. */
+.panel-body > .ponto-msg:first-child {
+  margin-top: 0;
+}
 
 /* --- CADASTRO FORM --- */
 .field-row {
@@ -856,9 +864,6 @@ select option {
   cursor: pointer;
   font-size: 0.85rem;
   transition: all 0.2s;
-}
-.acoes-da-linha {
-  white-space: nowrap;
 }
 .btn-sm:hover {
   background: rgba(255, 255, 255, 0.14);
@@ -1367,4 +1372,99 @@ select option {
 .acoes-da-linha {
   display: flex;
   gap: 6px;
+}
+
+/* --- CELULAR: TABELA EMPILHADA, ALVOS DE TOQUE E ESPACOS (ux) ---
+   Tabela com 3 ou mais colunas deixa de rolar por dentro do painel: cada linha vira um cartao, com o
+   nome da coluna ao lado do dado (js/tabelas-responsivas.js marca a tabela e copia o cabecalho para
+   data-label). Assim o Local e os botoes de acao nunca ficam fora da tela. O cabecalho continua no
+   HTML, so escondido (leitor de tela). */
+@media (max-width: 600px) {
+  .tabela-empilhada,
+  .tabela-empilhada tbody,
+  .tabela-empilhada tr {
+    display: block;
+    width: 100%;
+  }
+  .tabela-empilhada thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tabela-empilhada tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .tabela-empilhada tr:last-child {
+    border-bottom: none;
+  }
+  .tabela-empilhada td {
+    display: block;
+    position: relative;
+    padding: 4px 0 4px 42%;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+    min-height: 1.4em;
+  }
+  .tabela-empilhada td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 38%;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    overflow-wrap: normal;
+  }
+  /* Sem rotulo (aviso de lista vazia, botoes de acao): usa a largura toda. */
+  .tabela-empilhada td:not([data-label]) {
+    padding-left: 0;
+  }
+  .tabela-empilhada td:not([data-label])::before {
+    content: none;
+  }
+  .tabela-empilhada tr:hover td {
+    background: none;
+  }
+  /* Sem rolagem lateral, a sombra de "tem mais conteudo" so deixaria faixas claras nas bordas. */
+  .panel-body {
+    background: none;
+  }
+  .tabela-empilhada .acoes-da-linha {
+    flex-wrap: wrap;
+  }
+  .link-mapa {
+    overflow-wrap: anywhere;
+  }
+  /* Alvo de toque: 44 px (WCAG 2.2, recomendacao de uso no celular). */
+  .btn-sm,
+  .btn-cancelar {
+    min-height: 44px;
+  }
+  /* O botao que o aviso manda usar nao pode parecer um chip desativado no canto. */
+  #btnAbrirInclusao {
+    width: 100%;
+    justify-content: center;
+  }
+  /* "Pagina x de y" e os dois botoes quebram juntos, sem uma linha sozinha para o "Proxima". */
+  #audFuncPaginacao,
+  #audPaginacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+/* Os quatro horarios da escala em pares (2x2) no celular, em vez de quatro linhas inteiras. */
+@media (max-width: 768px) {
+  .field-row.horarios-da-escala {
+    grid-template-columns: 1fr 1fr;
+  }
 }
