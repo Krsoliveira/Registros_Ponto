@@ -45,6 +45,12 @@ public interface FuncionarioRepositorio extends JpaRepository<Funcionario, Long>
     @Query("SELECT f FROM Funcionario f WHERE f.matricula = :matricula")
     Optional<Funcionario> findByMatriculaParaMarcar(String matricula);
 
+    /** Como {@link #findByMatriculaParaMarcar}, pela chave: bloqueia a linha do funcionário. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = PRAZO_DO_BLOQUEIO_MS))
+    @Query("SELECT f FROM Funcionario f WHERE f.id = :id")
+    Optional<Funcionario> findByIdParaMarcar(Long id);
+
     /**
      * Busca por nome ou matrícula, página a página. O termo já vem em minúsculas e com {@code %},
      * {@code _} e {@code \\} escapados (ver {@code AuditoriaServico}).

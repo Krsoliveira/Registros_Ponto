@@ -6,6 +6,7 @@ import com.app.registro_ponto.servico.CargoEmConflitoException;
 import com.app.registro_ponto.servico.UltimoAdministradorException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -59,6 +60,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UltimoAdministradorException.class)
     public ResponseEntity<String> handleUltimoAdministrador(UltimoAdministradorException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+    }
+
+    /**
+     * Outra operação do mesmo funcionário segura a linha dele (marcação, inclusão, declaração). Não
+     * é falha do sistema: a pessoa tenta de novo em instantes.
+     */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<String> handleBloqueioOcupado(PessimisticLockingFailureException e) {
+        LOG.warn("Bloqueio da linha do funcionário ocupado: {}", e.getClass().getSimpleName());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("Outra operação sua está em andamento. Tente de novo em instantes.");
     }
 
     @ExceptionHandler(AccessDeniedException.class)
