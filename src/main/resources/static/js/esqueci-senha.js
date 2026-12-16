@@ -14,8 +14,12 @@
     elemento.style.display = 'block';
   }
 
+  const tela = { msg: msgErro, botao: btn, rotulo: ROTULO };
+  Bloqueio.retomar('esqueci', tela);
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (Bloqueio.ativo('esqueci')) return;
     msgErro.style.display = 'none';
     msgOk.style.display = 'none';
     btn.disabled = true;
@@ -27,18 +31,23 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ login }),
       });
+      if (res.status === 429) {
+        Bloqueio.iniciar('esqueci', res, tela);
+        return;
+      }
       const texto = await res.text();
       if (res.ok) {
         mostrar(msgOk, texto);
       } else {
-        // 429: o limite por IP respondeu com o tempo de espera na própria mensagem.
         mostrar(msgErro, texto || 'Não foi possível enviar o pedido.');
       }
     } catch (err) {
       mostrar(msgErro, 'Erro de conexão. Verifique o servidor.');
     } finally {
-      btn.disabled = false;
-      btn.textContent = ROTULO;
+      if (!Bloqueio.ativo('esqueci')) {
+        btn.disabled = false;
+        btn.textContent = ROTULO;
+      }
     }
   });
 })();

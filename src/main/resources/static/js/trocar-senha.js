@@ -17,14 +17,19 @@
     msg.style.display = 'block';
   }
 
+  const tela = { msg, botao: btn, rotulo: btn.textContent };
+  Bloqueio.retomar('troca', tela);
+
   document.getElementById('sair').addEventListener('click', async (e) => {
     e.preventDefault();
+    Bloqueio.liberar('troca');
     await API.sair();
     window.location.href = '/index.html';
   });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (Bloqueio.ativo('troca')) return;
     msg.style.display = 'none';
     const senhaAtual = document.getElementById('senhaAtual').value;
     const novaSenha = document.getElementById('novaSenha').value;
@@ -45,14 +50,20 @@
         window.location.href = '/dashboard.html';
         return;
       }
+      if (res.status === 429) {
+        Bloqueio.iniciar('troca', res, tela);
+        return;
+      }
       mostrarErro((await res.text()) || 'Não foi possível trocar a senha.');
     } catch (err) {
       if (err.message !== 'Sessão expirada.') {
         mostrarErro('Erro de conexão. Verifique o servidor.');
       }
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Salvar nova senha';
+      if (!Bloqueio.ativo('troca')) {
+        btn.disabled = false;
+        btn.textContent = tela.rotulo;
+      }
     }
   });
 })();

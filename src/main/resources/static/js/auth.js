@@ -24,8 +24,22 @@
     window.history.replaceState(null, '', '/index.html');
 })();
 
+const TELA_DO_LOGIN = {
+    msg: document.getElementById('loginError'),
+    botao: document.getElementById('loginBtn'),
+    rotulo: document.getElementById('loginBtn').textContent
+};
+Bloqueio.retomar('login', TELA_DO_LOGIN);
+
+// O bloqueio é por conta: outra pessoa no mesmo computador não pode ficar presa na contagem de
+// quem errou. Trocou o login, o botão volta e o servidor decide de novo.
+document.getElementById('login').addEventListener('input', () => {
+    if (Bloqueio.liberar('login')) TELA_DO_LOGIN.msg.style.display = 'none';
+});
+
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (Bloqueio.ativo('login')) return;
 
     const login = document.getElementById('login').value.trim();
     const senha = document.getElementById('senha').value;
@@ -43,7 +57,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
             body: JSON.stringify({ login, senha })
         });
 
-        if (response.ok) {
+        if (response.status === 429) {
+            Bloqueio.iniciar('login', response, TELA_DO_LOGIN);
+        } else if (response.ok) {
             const data = await response.json();
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify({
@@ -64,7 +80,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         errorDiv.textContent = 'Erro de conexão. Verifique o servidor.';
         errorDiv.style.display = 'block';
     } finally {
-        btn.textContent = 'Entrar';
-        btn.disabled = false;
+        if (!Bloqueio.ativo('login')) {
+            btn.textContent = TELA_DO_LOGIN.rotulo;
+            btn.disabled = false;
+        }
     }
 });
