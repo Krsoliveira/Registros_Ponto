@@ -61,6 +61,9 @@ const ACOES = {
   dispensarPedidoDeSenha: (el) => dispensarPedidoDeSenha(Number(el.dataset.id)),
   editarEstabelecimento: (el) => editarEstabelecimento(Number(el.dataset.id)),
   alternarEstabelecimento: (el) => alternarEstabelecimento(Number(el.dataset.id)),
+  carregarEscalas: () => carregarEscalas(),
+  editarEscala: (el) => editarEscala(Number(el.dataset.id)),
+  desativarEscala: (el) => desativarEscala(Number(el.dataset.id)),
   carregarFeriados: () => carregarFeriados(),
   removerFeriado: (el) => removerFeriado(Number(el.dataset.id)),
 };
@@ -436,6 +439,7 @@ function showView(viewName, linkEl) {
     incompletas: 'Marcações incompletas',
     estabelecimentos: 'Estabelecimentos',
     feriados: 'Feriados',
+    escalas: 'Escalas',
     permissoes: 'Permissões',
     relatorio: 'Relatório',
   };
@@ -472,6 +476,9 @@ function showView(viewName, linkEl) {
   } else if (viewName === 'estabelecimentos') {
     document.getElementById('view-estabelecimentos').style.display = 'block';
     carregarEstabelecimentos();
+  } else if (viewName === 'escalas') {
+    document.getElementById('view-escalas').style.display = 'block';
+    abrirEscalas();
   } else if (viewName === 'feriados') {
     document.getElementById('view-feriados').style.display = 'block';
     abrirFeriados();
@@ -1774,7 +1781,7 @@ function preencherSelectsDeEstabelecimento() {
     estabelecimentoOpcoes
       .map((o) => `<option value="${o.id}">${escapeHtml(o.nome)}</option>`)
       .join('');
-  ['c-estabelecimento', 'e-estabelecimento', 'lote-estabelecimento', 'fer-estabelecimento'].forEach(
+  ['c-estabelecimento', 'e-estabelecimento', 'lote-estabelecimento', 'fer-estabelecimento', 'esc-estabelecimento'].forEach(
     (id) => {
       const sel = document.getElementById(id);
       if (!sel) return;

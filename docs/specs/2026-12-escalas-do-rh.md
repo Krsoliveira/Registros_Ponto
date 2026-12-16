@@ -89,6 +89,13 @@ grava nenhuma marcação: a declaração de um período em escala é a #171 e de
   (só `FUNCIONARIO_CRUD`). Horários entram como `HH:mm` e saem como `HH:mm:ss` (ex.: `08:00:00`). Erro de negócio é 400; contrato só cresce.
 - V18 cria `escala` com `estabelecimento_id` (chave estrangeira) e o índice único parcial por estabelecimento e nome. V19 só alarga o CHECK de tipo de `evento_arp` com os três eventos novos; nenhuma linha existente muda.
 
+## Tela do RH (#179)
+
+Item "Escalas" no painel, visível para quem tem `FUNCIONARIO_CRUD` (a permissão que vale é a do servidor). Escolhe o
+estabelecimento, lista as escalas ativas, cria, edita e desativa (com confirmação). Na edição o estabelecimento fica travado
+(RN-11). O campo do nome avisa que ele vai para a trilha imutável (RN-13). Não há reativação, porque a API não tem a operação.
+Conferida à mão no Chromium em desktop e celular; **SEM TESTE** automatizado de navegador (#105).
+
 ## Fora de escopo
 
 - Declarar um período em escala e gravar marcações a partir dela (#171).
@@ -120,3 +127,4 @@ Issue #163; PR deste passo na `develop`. A declaração de período é a #171.
 |---|---|---|
 | T1 | V18, V19, entidade, serviço, controlador e testes | #163 |
 | T2 | Declaração de período em escala e bloqueio por funcionário | #171 |
+| T3 | Tela do RH para cadastrar escalas | #179 |

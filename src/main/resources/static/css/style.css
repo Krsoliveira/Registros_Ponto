@@ -857,6 +857,9 @@ select option {
   font-size: 0.85rem;
   transition: all 0.2s;
 }
+.acoes-da-linha {
+  white-space: nowrap;
+}
 .btn-sm:hover {
   background: rgba(255, 255, 255, 0.14);
   color: var(--text);
