@@ -9,8 +9,8 @@ do **REP-P** (registro de ponto por programa, Portaria MTP 671/2021): cada marca
 > Stack: **Java 21 · Spring Boot 4.1 · Spring Security 7 (JWT) · JPA/Hibernate 7 · PostgreSQL 17 · Flyway ·
 > HTML/CSS/JS puro · Nginx · Docker · Railway**
 
-**Situação:** desde 02/12/2026 os ambientes de **staging** e de **produção** no Railway estão **desligados**
-(deploys removidos; serviços, domínios e volumes preservados). Para religar, ver
+**Situação:** o **staging** no Railway foi religado em 15/12/2026 (publica a cada merge na `develop`); a **produção** segue
+**desligada** desde 02/12/2026 (deploys removidos; serviços, domínios e volumes preservados). Ver
 [`docs/deploy.md`](docs/deploy.md#13-desligar-e-religar-os-ambientes). O projeto segue os requisitos do REP-P, mas **não afirma conformidade legal**: comprovante e arquivos
 fiscais assinados, decisões sobre geolocalização (LGPD) e a regra definitiva de ajuste de marcações dependem de
 validação jurídica (ver [Próximos passos](#próximos-passos)).

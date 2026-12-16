@@ -9,7 +9,7 @@ Logs e saúde: [`operacao/logs.md`](operacao/logs.md).
 > que depende do painel do Railway ou do Registro.br diz **"Conferir"** o que deve aparecer; o que a realidade mostrou
 > diferente do previsto está corrigido aqui (seção 8 e seção 11).
 >
-> **Situação atual (02/12/2026):** os dois ambientes estão **desligados**; ver a seção 13 para o que foi feito e como religar.
+> **Situação atual (15/12/2026):** o **staging está no ar** (religado em 15/12/2026; em 16/12 o banco chegou à V19 pelo deploy automático); a **produção continua desligada**. Ver a seção 13.
 
 ## 1. Visão geral
 
@@ -263,6 +263,23 @@ railway down -s proxy -e <ambiente> -y   # depois app, depois Postgres
 **Religar:** pelo painel, *Redeploy* nesta ordem: **Postgres**, aguardar saudável, **`app`** (conferir `Successfully applied
 N migrations` e `Started RegistroPontoApplication`) e **`proxy`**. Depois rode a fumaça (seção 6). Se o deploy automático
 foi desligado, ligue de novo.
+
+**Registro: staging religado em 15/12/2026.**
+
+- **Antes:** backup do volume do Postgres pelo Railway (`antes-de-religar-V15`, 879 MB, sem expiração), com o banco na V15.
+- **Postgres:** *Redeploy* do último deploy removido; ficou online em cerca de 20 s.
+- **`app`:** o merge do PR #170 já havia criado o deploy, parado em *Waiting for CI*; liberado o CI, ele subiu sozinho no commit do
+  merge. O Flyway aplicou a V16 e a V17 (`Successfully applied 2 migrations`, versão v17).
+- **`proxy`:** todos os deploys antigos estavam `SKIPPED` ou `REMOVED`, então o *Redeploy* simples não serve; foi preciso construir
+  o último commit (`latestCommit`). Subiu em cerca de 20 s.
+- **Fumaça sem login:** `/healthz` 200, `/actuator/health/readiness` 404, `/api/funcionarios` sem token 401 e cabeçalhos de
+  segurança presentes. O login, o cadastro, a marcação e o limite de 429 (itens da seção 6 que pedem sessão) **não** foram
+  conferidos nesse dia.
+- **`JWT_SECRET` e `ADMIN_SENHA_INICIAL`:** são variáveis seladas (não se leem de volta). Não foram trocadas; a prova de que o
+  segredo do staging difere do antigo segue pendente na #159.
+- **Daqui para frente:** todo merge na `develop` que toque `src/`, `pom.xml` ou `Dockerfile` publica no staging. Para desligar de
+  novo, `railway down` nos três serviços (a ordem inversa) e o volume e o backup ficam preservados.
+- **Produção:** não foi tocada; continua desligada.
 
 ## TLS da conexão com o banco (#119)
 
