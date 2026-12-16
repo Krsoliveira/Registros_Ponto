@@ -495,6 +495,14 @@
             >
               <i class="bi bi-clock-history"></i> Incluir marcação esquecida
             </button>
+            <button
+              type="button"
+              class="btn-cancelar"
+              id="btnAbrirPeriodo"
+              data-acao="alternarFormularioDePeriodo"
+            >
+              <i class="bi bi-calendar-check"></i> Declarar período em escala
+            </button>
 
             <form
               id="inclusaoForm"
@@ -556,6 +564,61 @@
               </div>
             </form>
             <div id="inclusaoMsg" class="ponto-msg" role="status"></div>
+
+            <form id="periodoForm" class="inclusao-form oculto">
+              <p class="inclusao-explica">
+                Declare um período inteiro na escala cadastrada pelo RH para o seu
+                estabelecimento. Cada dia de trabalho sem nenhuma marcação recebe os
+                quatro horários da escala; o dia que já tem marcação é pulado, e
+                fim de semana e feriado não entram. Só vale para os últimos
+                <span id="periodoDias">30</span> dias e para dias que já
+                terminaram. Fica identificado e registrado na trilha de auditoria,
+                e não pode ser alterado nem apagado depois.
+              </p>
+              <div class="field-group">
+                <label for="periodoEscala">Escala</label>
+                <select id="periodoEscala" required></select>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="periodoInicio">De</label>
+                  <input type="date" id="periodoInicio" required />
+                </div>
+                <div class="field-group">
+                  <label for="periodoFim">Até</label>
+                  <input type="date" id="periodoFim" required />
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="periodoJustificativa"
+                  >Justificativa
+                  <small>(obrigatória, 10 a 500 caracteres)</small></label
+                >
+                <textarea
+                  id="periodoJustificativa"
+                  rows="3"
+                  maxlength="500"
+                  required
+                ></textarea>
+              </div>
+              <div class="ponto-actions">
+                <button
+                  type="submit"
+                  class="btn-confirmar"
+                  id="btnDeclararPeriodo"
+                >
+                  <i class="bi bi-calendar-check"></i> Declarar período
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  data-acao="alternarFormularioDePeriodo"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+            <div id="periodoMsg" class="ponto-msg" role="status"></div>
 
             <div class="oculto" id="minhasInclusoes">
               <p class="tipos-title">Minhas inclusões</p>

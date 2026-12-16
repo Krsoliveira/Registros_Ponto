@@ -41,6 +41,7 @@ const ACOES = {
   confirmarPonto: () => confirmarPonto(),
   cancelarSelecao: () => cancelarSelecao(),
   alternarFormularioDeInclusao: () => alternarFormularioDeInclusao(),
+  alternarFormularioDePeriodo: () => alternarFormularioDePeriodo(),
   adicionarLinhaDeInclusao: () => adicionarLinhaDeInclusao(),
   carregarBancoHoras: () => carregarBancoHoras(),
   carregarFuncionarios: () => carregarFuncionarios(),
@@ -80,6 +81,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (formDeInclusao) formDeInclusao.addEventListener('submit', enviarInclusao);
   const justificativa = document.getElementById('inclusaoJustificativa');
   if (justificativa) justificativa.addEventListener('input', atualizarContadorDaInclusao);
+  const formDePeriodo = document.getElementById('periodoForm');
+  if (formDePeriodo) formDePeriodo.addEventListener('submit', declararPeriodo);
 });
 
 // ── INIT ─────────────────────────────────────────────────────
@@ -715,9 +718,10 @@ function dataLocalIso(data) {
   return `${data.getFullYear()}-${mes}-${dia}`;
 }
 
-function prepararInclusaoDeMarcacao(habilitada, diasDaJanela) {
+function prepararInclusaoDeMarcacao(habilitada, diasDaJanela, estabelecimentoId) {
   const bloco = document.getElementById('inclusaoBloco');
   if (!bloco) return;
+  estabelecimentoDoFuncionario = estabelecimentoId == null ? null : estabelecimentoId;
   bloco.style.display = habilitada ? 'block' : 'none';
   if (!habilitada) return;
   const dias = diasDaJanela || 30;
@@ -728,6 +732,12 @@ function prepararInclusaoDeMarcacao(habilitada, diasDaJanela) {
   const campoData = document.getElementById('inclusaoData');
   campoData.max = dataLocalIso(hoje);
   campoData.min = dataLocalIso(maisAntigo);
+  document.getElementById('periodoDias').textContent = dias;
+  ['periodoInicio', 'periodoFim'].forEach((id) => {
+    const campo = document.getElementById(id);
+    campo.max = dataLocalIso(hoje);
+    campo.min = dataLocalIso(maisAntigo);
+  });
   carregarMinhasInclusoes();
 }
 
@@ -847,6 +857,141 @@ async function enviarInclusao(evento) {
     carregarTiposPonto();
   } catch (e) {
     mostrarMensagemDeInclusao('Erro de conexão.', false);
+  } finally {
+    botao.disabled = false;
+  }
+  return false;
+}
+
+// ── DECLARAÇÃO DE PERÍODO EM ESCALA (#178) ───────────────────
+// O servidor decide e valida tudo (escala do estabelecimento, janela, dias de trabalho). Aqui só se
+// ajuda a preencher e se explica o resultado. Todo texto entra por textContent.
+let estabelecimentoDoFuncionario = null;
+
+function mostrarMensagemDoPeriodo(texto, estado) {
+  const msg = document.getElementById('periodoMsg');
+  msg.textContent = texto;
+  definirMensagem(msg, estado);
+}
+
+function opcaoDeEscala(valor, texto) {
+  const opcao = document.createElement('option');
+  opcao.value = valor;
+  opcao.textContent = texto;
+  return opcao;
+}
+
+function alternarFormularioDePeriodo() {
+  const form = document.getElementById('periodoForm');
+  const abrir = form.classList.contains('oculto');
+  exibir(form, abrir);
+  exibir(document.getElementById('btnAbrirPeriodo'), !abrir);
+  if (!abrir) return;
+  mostrarMensagemDoPeriodo('', '');
+  carregarEscalasDoPeriodo();
+}
+
+async function carregarEscalasDoPeriodo() {
+  const select = document.getElementById('periodoEscala');
+  const botao = document.getElementById('btnDeclararPeriodo');
+  const semEscolha = (texto) => {
+    select.replaceChildren(opcaoDeEscala('', texto));
+    select.disabled = true;
+    botao.disabled = true;
+  };
+  semEscolha('Carregando escalas…');
+  if (estabelecimentoDoFuncionario == null) {
+    semEscolha('Cadastro sem estabelecimento');
+    mostrarMensagemDoPeriodo(
+      'Seu cadastro ainda não tem estabelecimento. Procure o RH para completá-lo.',
+      'error'
+    );
+    return;
+  }
+  try {
+    const res = await API.get(`/escalas?estabelecimentoId=${estabelecimentoDoFuncionario}`);
+    if (!res.ok) {
+      semEscolha('Não foi possível carregar as escalas');
+      mostrarMensagemDoPeriodo('Não foi possível carregar as escalas. Feche e abra de novo.', 'error');
+      return;
+    }
+    const escalas = await res.json();
+    if (!escalas.length) {
+      semEscolha('O RH ainda não cadastrou uma escala');
+      mostrarMensagemDoPeriodo('Não há escala cadastrada para o seu estabelecimento. Procure o RH.', 'warning');
+      return;
+    }
+    select.replaceChildren(
+      ...escalas.map((e) =>
+        opcaoDeEscala(e.id, `${e.nome} (${horaCurta(e.entrada)}–${horaCurta(e.saidaFinal)})`)
+      )
+    );
+    select.disabled = false;
+    botao.disabled = false;
+  } catch (e) {
+    if (e.message === 'Sessão expirada.' || e.message === 'Senha provisória.') return;
+    semEscolha('Erro de conexão');
+    mostrarMensagemDoPeriodo('Erro de conexão ao carregar as escalas.', 'error');
+  }
+}
+
+function horaCurta(valor) {
+  return String(valor || '').slice(0, 5);
+}
+
+// O servidor responde 200 mesmo sem preencher dia nenhum (dia já marcado, horário da escala que
+// ainda não passou). Sem dia declarado não é sucesso: é aviso, dizendo o motivo. Cada item de
+// diasIgnorados já vem como "dd/MM/aaaa: motivo".
+function resumoDoPeriodo(resultado) {
+  const preenchidos = (resultado.diasPreenchidos || []).length;
+  const pulados = resultado.diasIgnorados || [];
+  const listaDePulados = pulados.length ? ` Pulados: ${pulados.join('; ')}.` : '';
+  if (preenchidos) {
+    return {
+      estado: 'success',
+      texto: `${preenchidos} dia(s) declarado(s), ${resultado.inclusoes} marcações incluídas.${listaDePulados}`,
+    };
+  }
+  const aindaNaoPassou = pulados.some((p) => p.includes('ainda não passou'));
+  const dica = aindaNaoPassou
+    ? ' Um dia só pode ser declarado depois que o último horário da escala passar.'
+    : ' O período só tem dias sem trabalho (fim de semana, feriado, antes do seu primeiro dia) ou dias que já têm marcação.';
+  return { estado: 'warning', texto: `Nenhum dia foi declarado.${listaDePulados}${dica}` };
+}
+
+async function declararPeriodo(evento) {
+  evento.preventDefault();
+  const justificativa = document.getElementById('periodoJustificativa').value.trim();
+  if (justificativa.length < MINIMO_DA_JUSTIFICATIVA) {
+    mostrarMensagemDoPeriodo(
+      `A justificativa precisa ter ao menos ${MINIMO_DA_JUSTIFICATIVA} caracteres.`,
+      'error'
+    );
+    return false;
+  }
+  const botao = document.getElementById('btnDeclararPeriodo');
+  botao.disabled = true;
+  mostrarMensagemDoPeriodo('', '');
+  try {
+    const res = await API.post('/ponto/inclusoes/periodo', {
+      escalaId: Number(document.getElementById('periodoEscala').value),
+      inicio: document.getElementById('periodoInicio').value,
+      fim: document.getElementById('periodoFim').value,
+      justificativa,
+    });
+    if (!res.ok) {
+      mostrarMensagemDoPeriodo(await mensagemDeErro(res), 'error');
+      return false;
+    }
+    const resumo = resumoDoPeriodo(await res.json());
+    mostrarMensagemDoPeriodo(resumo.texto, resumo.estado);
+    if (resumo.estado === 'success') document.getElementById('periodoJustificativa').value = '';
+    carregarMinhasInclusoes();
+    carregarPendenciasDeMarcacao('avisoPendenciasPonto');
+    carregarTiposPonto();
+  } catch (e) {
+    if (e.message === 'Sessão expirada.' || e.message === 'Senha provisória.') return false;
+    mostrarMensagemDoPeriodo('Erro de conexão.', 'error');
   } finally {
     botao.disabled = false;
   }
@@ -1064,7 +1209,8 @@ async function carregarTiposPonto() {
     carregarPendenciasDeMarcacao('avisoPendenciasPonto');
     prepararInclusaoDeMarcacao(
       d.inclusaoDeMarcacaoHabilitada,
-      d.diasDaJanelaDeInclusao
+      d.diasDaJanelaDeInclusao,
+      d.estabelecimentoId
     );
     if (mostrarAvisoDeCadastro(d)) return;
     avisoEsqueciEntrada(d);
