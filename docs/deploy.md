@@ -9,7 +9,7 @@ Logs e saúde: [`operacao/logs.md`](operacao/logs.md).
 > que depende do painel do Railway ou do Registro.br diz **"Conferir"** o que deve aparecer; o que a realidade mostrou
 > diferente do previsto está corrigido aqui (seção 8 e seção 11).
 >
-> **Situação atual (15/12/2026):** o **staging está no ar** (religado em 15/12/2026, na V17); a **produção continua desligada**. Ver a seção 13.
+> **Situação atual (15/12/2026):** o **staging está no ar** (religado em 15/12/2026; em 16/12 o banco chegou à V19 pelo deploy automático); a **produção continua desligada**. Ver a seção 13.
 
 ## 1. Visão geral
 
