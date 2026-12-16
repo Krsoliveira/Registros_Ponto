@@ -58,6 +58,12 @@
           ><span>Marcações incompletas</span>
         </a>
         <a
+          class="nav-item crud-funcionarios oculto"
+          data-view="escalas"
+        >
+          <i class="bi bi-clock-history"></i><span>Escalas</span>
+        </a>
+        <a
           class="nav-item admin-only"
           data-view="cargos"
          
@@ -1239,6 +1245,111 @@
         </div>
       </section>
 
+      <!-- ── ESCALAS (quem tem FUNCIONARIO_CRUD, #179) ────────── -->
+      <section id="view-escalas" class="view oculto">
+        <div class="content-row lista-larga">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-plus-circle"></i>
+                <span id="tituloEscalaForm">Nova escala</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <p class="inclusao-explica">
+                A escala pertence a um estabelecimento e aparece para os
+                funcionários dele na declaração de período.
+              </p>
+              <form id="formEscala">
+                <div class="field-group">
+                  <label for="esc-estabelecimento">Estabelecimento</label>
+                  <select id="esc-estabelecimento" class="styled-select" required>
+                    <option value="">— Selecione —</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="esc-nome">Nome</label>
+                  <input
+                    type="text"
+                    id="esc-nome"
+                    maxlength="80"
+                    placeholder="Ex: Comercial 08h às 17h"
+                    aria-describedby="esc-nome-aviso"
+                    required
+                  />
+                  <small id="esc-nome-aviso" class="texto-suave"
+                    >O nome fica registrado na trilha de auditoria e não pode ser
+                    apagado. Não use nome de pessoa.</small
+                  >
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="esc-entrada">Entrada</label>
+                    <input type="time" id="esc-entrada" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="esc-saida-intervalo">Saída para intervalo</label>
+                    <input type="time" id="esc-saida-intervalo" required />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="esc-retorno">Retorno do intervalo</label>
+                    <input type="time" id="esc-retorno" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="esc-saida">Saída</label>
+                    <input type="time" id="esc-saida" required />
+                  </div>
+                </div>
+                <div
+                  id="escalaMsg"
+                  class="ponto-msg"
+                  role="status"
+                  aria-live="polite"
+                ></div>
+                <button type="submit" class="btn-full" id="btnSalvarEscala">
+                  Cadastrar escala
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar oculto"
+                  id="btnCancelarEscala"
+                >
+                  Cancelar edição
+                </button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-list-ul"></i> Escalas ativas</h3>
+              <button
+                type="button"
+                class="btn-sm"
+                data-acao="carregarEscalas"
+                aria-label="Atualizar a lista de escalas"
+              >
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+            <div class="panel-body">
+              <table class="data-table" id="tableEscalas">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Jornada</th>
+                    <th>Intervalo</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── MARCAÇÕES INCOMPLETAS (RH e ADMIN) ───────────────── -->
       <section
         id="view-incompletas"
@@ -1475,5 +1586,6 @@
     <script src="vendor/chartjs-4.4.4/chart.umd.js"></script>
     <script src="js/api.js"></script>
     <script src="js/dashboard.js"></script>
+    <script src="js/escalas.js"></script>
   </body>
 </html>
