@@ -65,4 +65,23 @@ class InclusaoDeMarcacaoDesligadaTest extends IntegracaoBase {
         assertThat(inclusoesDe(u)).isZero();
         assertThat(tipos).contains("\"inclusaoDeMarcacaoHabilitada\":false");
     }
+
+    @Test
+    @DisplayName("com a chave desligada a declaração de período também é recusada com 403")
+    void chaveDesligadaRecusaOPeriodo() throws Exception {
+        Usuario u = comEntradaDeOntem(criarEstabelecimento());
+        LocalDate ontem = LocalDate.now(ZONA).minusDays(1);
+        String pedido =
+                "{\"escalaId\":1,\"inicio\":\"%s\",\"fim\":\"%s\",\"justificativa\":\"Esqueci de marcar o dia inteiro\"}"
+                        .formatted(ontem, ontem);
+
+        int status =
+                enviar(entrar(u), "/api/ponto/inclusoes/periodo", pedido)
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
+
+        assertThat(status).isEqualTo(403);
+        assertThat(inclusoesDe(u)).isZero();
+    }
 }
