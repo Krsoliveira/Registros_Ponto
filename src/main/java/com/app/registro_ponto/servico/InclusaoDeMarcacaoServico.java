@@ -123,8 +123,10 @@ public class InclusaoDeMarcacaoServico {
             throw new IllegalArgumentException(
                     "Só quem tem cadastro de funcionário pode incluir marcação.");
         }
+        // Bloqueia a linha: dois pedidos simultâneos do mesmo funcionário se enfileiram e o segundo
+        // lê o dia já gravado pelo primeiro.
         return funcionarios
-                .findById(ator.getFuncionario().getId())
+                .findByIdParaMarcar(ator.getFuncionario().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
     }
 

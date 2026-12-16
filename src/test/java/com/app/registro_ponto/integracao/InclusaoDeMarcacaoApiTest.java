@@ -8,8 +8,13 @@ import com.app.registro_ponto.modelo.Usuario.Perfil;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -90,6 +95,40 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
     }
 
     // ── o caminho feliz e o que ele muda ────────────────────────────────
+
+    @Test
+    @DisplayName("CA-08: a mesma saída incluída duas vezes ao mesmo tempo grava uma só")
+    void inclusaoEmDobro() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int rodada = 1; rodada <= 10; rodada++) {
+                Usuario u = comEntradaDeOntem(est);
+                String token = entrar(u);
+                String json = pedido(JUSTIFICATIVA, "SAIDA_FINAL", dia(1, "17:00"));
+                CountDownLatch largada = new CountDownLatch(1);
+                List<Future<Integer>> respostas = new ArrayList<>();
+                for (int i = 0; i < 2; i++) {
+                    respostas.add(
+                            pool.submit(() -> {
+                                largada.await();
+                                return incluir(token, json).getStatus();
+                            }));
+                }
+                largada.countDown();
+                int aceitas = 0;
+                for (Future<Integer> resposta : respostas) {
+                    if (resposta.get() == 200) {
+                        aceitas++;
+                    }
+                }
+                assertThat(inclusoesDe(u)).as("inclusões na rodada %d", rodada).isEqualTo(1);
+                assertThat(aceitas).as("respostas 200 na rodada %d", rodada).isEqualTo(1);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 
     @Test
     @DisplayName("incluir a saída esquecida resolve a pendência e as horas passam a contar")
