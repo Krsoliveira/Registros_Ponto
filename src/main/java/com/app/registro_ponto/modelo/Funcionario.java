@@ -63,14 +63,6 @@ public class Funcionario {
         this.cargaHorariaSemanal = cargaHorariaSemanal != null ? cargaHorariaSemanal : 44;
     }
 
-    /** Igual ao cadastro via API: sem data explícita, conta a partir de hoje. */
-    @PrePersist
-    void preencherPrimeiroDiaSeAusente() {
-        if (primeiroDiaDeTrabalho == null) {
-            primeiroDiaDeTrabalho = LocalDate.now();
-        }
-    }
-
     public Long getId() {
         return id;
     }

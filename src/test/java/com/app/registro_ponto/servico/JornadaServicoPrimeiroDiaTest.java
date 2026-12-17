@@ -50,6 +50,21 @@ class JornadaServicoPrimeiroDiaTest {
     }
 
     @Test
+    @DisplayName("perto da meia-noite o padrão é o dia do fuso da aplicação, não o de UTC (#168)")
+    void padraoNoFusoDaAplicacao() {
+        // 00:30 UTC do dia 17 ainda é 21:30 do dia 16 em São Paulo.
+        Clock noite =
+                Clock.fixed(
+                        java.time.Instant.parse("2026-12-17T00:30:00Z"),
+                        ZoneId.of("America/Sao_Paulo"));
+
+        LocalDate padrao =
+                new JornadaServico(jornadas, calendario, noite).validarPrimeiroDia(null, true);
+
+        assertThat(padrao).isEqualTo(LocalDate.of(2026, 12, 16));
+    }
+
+    @Test
     @DisplayName("CA-01: admissão na quarta → 26,4 h esperadas na semana (44 h)")
     void admissaoNaQuarta() {
         Funcionario f = funcionarioComPrimeiroDia(SEGUNDA.plusDays(2));
