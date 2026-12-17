@@ -26,16 +26,32 @@ public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, L
     Page<RegistroPonto> findByFuncionarioIdAndHoraMarcacaoBetween(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim, Pageable pagina);
 
-    List<RegistroPonto> findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
+    /** As marcações do funcionário no período que contam: fora as desconsideradas (ADR-0010). */
+    @Query(
+            """
+                SELECT r FROM RegistroPonto r
+                WHERE r.funcionario.id = :funcionarioId
+                AND r.horaMarcacao BETWEEN :inicio AND :fim
+                AND NOT EXISTS (
+                    SELECT 1 FROM DesconsideracaoMarcacao d WHERE d.registroPontoId = r.id)
+                ORDER BY r.horaMarcacao ASC
+            """)
+    List<RegistroPonto> findEfetivasDoFuncionario(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
 
     List<RegistroPonto> findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoDesc(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
 
-    /** Marcações de todos no período, já com o funcionário (sem uma consulta por marcação). */
+    /** As marcações de todos no período que contam, já com o funcionário (sem N+1). */
     @Query(
-            "SELECT r FROM RegistroPonto r JOIN FETCH r.funcionario WHERE r.horaMarcacao BETWEEN :inicio AND :fim ORDER BY r.horaMarcacao DESC")
-    List<RegistroPonto> findAllByPeriodo(LocalDateTime inicio, LocalDateTime fim);
+            """
+                SELECT r FROM RegistroPonto r JOIN FETCH r.funcionario
+                WHERE r.horaMarcacao BETWEEN :inicio AND :fim
+                AND NOT EXISTS (
+                    SELECT 1 FROM DesconsideracaoMarcacao d WHERE d.registroPontoId = r.id)
+                ORDER BY r.horaMarcacao DESC
+            """)
+    List<RegistroPonto> findEfetivasDeTodos(LocalDateTime inicio, LocalDateTime fim);
 
     @Query(
             """
@@ -49,17 +65,4 @@ public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, L
             """)
     Optional<RegistroPonto> findUltimaMarcacaoDoDia(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
-
-    @Query(
-            """
-                SELECT COUNT(DISTINCT r.funcionario.id) FROM RegistroPonto r
-                WHERE r.horaMarcacao BETWEEN :inicio AND :fim
-                AND r.tipoMarcacao IN ('ENTRADA', 'RETORNO_INTERVALO', 'RETORNO_INTERMEDIARIO')
-                AND r.funcionario.id NOT IN (
-                    SELECT r2.funcionario.id FROM RegistroPonto r2
-                    WHERE r2.horaMarcacao BETWEEN :inicio AND :fim
-                    AND r2.tipoMarcacao = 'SAIDA_FINAL'
-                )
-            """)
-    long countFuncionariosComPontoAberto(LocalDateTime inicio, LocalDateTime fim);
 }

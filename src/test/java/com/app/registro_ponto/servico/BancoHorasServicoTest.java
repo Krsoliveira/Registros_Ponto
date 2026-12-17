@@ -59,7 +59,12 @@ class BancoHorasServicoTest {
                         new CalendarioServico(mock(FeriadoRepositorio.class)),
                         relogio);
         MarcacoesEfetivas efetivas =
-                new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class));
+                new MarcacoesEfetivas(
+                        registros,
+                        mock(TratamentoMarcacaoRepositorio.class),
+                        mock(
+                                com.app.registro_ponto.repositorio
+                                        .DesconsideracaoMarcacaoRepositorio.class));
         RegistroPontoServico registroPontoServico =
                 new RegistroPontoServico(
                         funcionarios,
@@ -93,8 +98,7 @@ class BancoHorasServicoTest {
         RegistroPonto saida = new RegistroPonto();
         saida.setTipoMarcacao(TipoMarcacao.SAIDA_FINAL);
         saida.setHoraMarcacao(LocalDateTime.of(dia, LocalTime.of(8, 0).plusHours(8)));
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        eq(ID), any(), any()))
+        when(registros.findEfetivasDoFuncionario(eq(ID), any(), any()))
                 .thenReturn(List.of(entrada, saida));
     }
 
@@ -103,8 +107,7 @@ class BancoHorasServicoTest {
         RegistroPonto entrada = new RegistroPonto();
         entrada.setTipoMarcacao(TipoMarcacao.ENTRADA);
         entrada.setHoraMarcacao(LocalDateTime.of(dia, LocalTime.of(8, 0)));
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        eq(ID), any(), any()))
+        when(registros.findEfetivasDoFuncionario(eq(ID), any(), any()))
                 .thenReturn(List.of(entrada));
     }
 
@@ -137,9 +140,7 @@ class BancoHorasServicoTest {
     @DisplayName("sem nenhum registro o banco de horas fica zerado")
     void semRegistros() {
         funcionarioComCarga(40);
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        eq(ID), any(), any()))
-                .thenReturn(List.of());
+        when(registros.findEfetivasDoFuncionario(eq(ID), any(), any())).thenReturn(List.of());
 
         BancoHorasDTO dto = servico.getBancoHoras(MATRICULA);
 
@@ -277,8 +278,7 @@ class BancoHorasServicoTest {
     @DisplayName("erro inesperado ao calcular o saldo atual não vira zero silencioso")
     void saldoAtualNaoEscondeErroDeSistema() {
         funcionarioComCarga(40);
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        eq(ID), any(), any()))
+        when(registros.findEfetivasDoFuncionario(eq(ID), any(), any()))
                 .thenThrow(new IllegalStateException("banco indisponível"));
 
         assertThatThrownBy(() -> servico.getSaldoAtual(MATRICULA))

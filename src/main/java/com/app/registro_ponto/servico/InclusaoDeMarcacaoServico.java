@@ -102,6 +102,7 @@ public class InclusaoDeMarcacaoServico {
         registroPontoServico.exigirCadastroCompleto(funcionario);
         String justificativa = justificativaValida(pedido);
         List<Nova> novas = novasValidas(pedido);
+        exigirDiasNaoTratados(funcionario, novas);
         exigirSequenciaCoerente(funcionario, novas);
         return gravar(ator, funcionario, novas, justificativa, "");
     }
@@ -137,6 +138,7 @@ public class InclusaoDeMarcacaoServico {
                 jornada.diasDeTrabalho(funcionario, pedido.inicio(), pedido.fim());
         Set<LocalDate> diasComMarcacao =
                 diasComMarcacao(funcionario, pedido.inicio(), pedido.fim());
+        Set<LocalDate> diasTratados = diasTratados(funcionario, pedido.inicio(), pedido.fim());
         Instant agora = Instant.now(relogio);
         List<Nova> novas = new ArrayList<>();
         List<String> preenchidos = new ArrayList<>();
@@ -146,6 +148,10 @@ public class InclusaoDeMarcacaoServico {
                 continue;
             }
             String rotulo = dia.format(FMT_DATA);
+            if (diasTratados.contains(dia)) {
+                ignorados.add(rotulo + ": o RH tratou as marcações desse dia");
+                continue;
+            }
             if (diasComMarcacao.contains(dia)) {
                 ignorados.add(rotulo + ": já havia marcação");
                 continue;
@@ -199,6 +205,11 @@ public class InclusaoDeMarcacaoServico {
                         funcionario.getId(), inicio.atStartOfDay(), fim.atTime(LocalTime.MAX))
                 .forEach(m -> dias.add(m.getHoraMarcacao().toLocalDate()));
         return dias;
+    }
+
+    private Set<LocalDate> diasTratados(Funcionario funcionario, LocalDate inicio, LocalDate fim) {
+        return efetivas.diasTratados(
+                funcionario.getId(), inicio.atStartOfDay(), fim.atTime(LocalTime.MAX));
     }
 
     /** Os quatro horários da escala no dia, ou {@code null} se algum ainda não passou. */
@@ -339,6 +350,19 @@ public class InclusaoDeMarcacaoServico {
                     .truncatedTo(ChronoUnit.MINUTES);
         } catch (DateTimeException e) {
             throw new IllegalArgumentException("Data e hora inválidas.");
+        }
+    }
+
+    /** RN-15: o funcionário não desfaz o tratamento incluindo de novo no dia que o RH tratou. */
+    private void exigirDiasNaoTratados(Funcionario funcionario, List<Nova> novas) {
+        List<LocalDate> dias = novas.stream().map(n -> n.hora().toLocalDate()).sorted().toList();
+        Set<LocalDate> tratados = diasTratados(funcionario, dias.get(0), dias.get(dias.size() - 1));
+        for (LocalDate dia : dias) {
+            if (tratados.contains(dia)) {
+                throw new IllegalArgumentException(
+                        "O RH tratou as marcações de %s. Peça ao RH que faça a inclusão."
+                                .formatted(dia.format(FMT_DATA)));
+            }
         }
     }
 

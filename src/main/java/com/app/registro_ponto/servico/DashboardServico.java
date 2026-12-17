@@ -7,6 +7,7 @@ import com.app.registro_ponto.dto.DashboardFuncionarioDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
+import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
 import java.time.*;
@@ -65,8 +66,7 @@ public class DashboardServico {
         List<Marcacao> registrosSemana = aPartirDe(doPeriodo, inicioSemana);
         List<Marcacao> registrosMes = aPartirDe(doPeriodo, inicioMes);
         List<Marcacao> registros7Dias = aPartirDe(doPeriodo, inicio7Dias);
-        long pontoAberto =
-                registroPontoRepositorio.countFuncionariosComPontoAberto(inicioDia, agora);
+        long pontoAberto = contarPontosAbertos(aPartirDe(doPeriodo, inicioDia));
 
         DashboardAdminDTO dto = new DashboardAdminDTO();
         dto.setTotalFuncionarios(funcionarios.size());
@@ -78,6 +78,21 @@ public class DashboardServico {
                 calcularTopHorasExtras(funcionarios, registrosSemana, inicioSemana.toLocalDate()));
         dto.setUltimosRegistros(montarUltimosRegistros(somenteOriginais(registros7Dias)));
         return dto;
+    }
+
+    /** Quem tem entrada hoje e ainda não tem saída final, pelas marcações que contam. */
+    private static long contarPontosAbertos(List<Marcacao> deHoje) {
+        Set<Long> comSaidaFinal =
+                deHoje.stream()
+                        .filter(m -> m.getTipoMarcacao() == TipoMarcacao.SAIDA_FINAL)
+                        .map(Marcacao::idDoFuncionario)
+                        .collect(Collectors.toSet());
+        return deHoje.stream()
+                .filter(m -> m.getTipoMarcacao().isEntrada())
+                .map(Marcacao::idDoFuncionario)
+                .distinct()
+                .filter(id -> !comSaidaFinal.contains(id))
+                .count();
     }
 
     @Transactional(readOnly = true)
@@ -103,10 +118,7 @@ public class DashboardServico {
         List<Marcacao> semana = aPartirDe(doPeriodo, inicioSemana);
         List<Marcacao> mes = aPartirDe(doPeriodo, inicioMes);
         List<Marcacao> dias7 = aPartirDe(doPeriodo, inicio7Dias);
-        List<RegistroPonto> hoje =
-                registroPontoRepositorio
-                        .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                                f.getId(), inicioDia, agora);
+        List<Marcacao> hoje = aPartirDe(doPeriodo, inicioDia);
 
         boolean dentroDoTrabalho =
                 !hoje.isEmpty() && hoje.get(hoje.size() - 1).getTipoMarcacao().isEntrada();

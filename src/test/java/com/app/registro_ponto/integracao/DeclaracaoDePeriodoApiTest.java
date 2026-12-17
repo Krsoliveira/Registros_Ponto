@@ -78,6 +78,35 @@ class DeclaracaoDePeriodoApiTest extends IntegracaoBase {
     @Autowired private DataSource fonte;
 
     @Test
+    @DisplayName("CA-21: o dia que o RH tratou não é preenchido pela declaração")
+    void diaTratadoFicaDeFora() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        long escala = criarEscala(est);
+        List<LocalDate> dias = doisDiasUteisRecentes();
+        LocalDate tratado = dias.get(1);
+        int diasAtras = (int) ChronoUnit.DAYS.between(tratado, LocalDate.now(ZONA));
+        Usuario u = funcionarioAdmitidoHaTempo(est);
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", diasAtras, "09:00");
+        Usuario rh = criarUsuario(Perfil.RH);
+        new JdbcTemplate(fonte)
+                .update(
+                        "INSERT INTO desconsideracao_marcacao (pedido_id, funcionario_id,"
+                                + " registro_ponto_id, motivo, instante_registro, ator_usuario_id,"
+                                + " ator_login) SELECT gen_random_uuid(), funcionario_id, id,"
+                                + " 'Marcou o tipo errado por engano', now(), ?, ?"
+                                + " FROM registros_ponto WHERE funcionario_id = ?",
+                        rh.getId(),
+                        rh.getLogin(),
+                        u.getFuncionario().getId());
+
+        JsonNode resultado = declarar(entrar(u), escala, dias.get(0), tratado);
+
+        assertThat(resultado.get("inclusoes").asInt()).isEqualTo(4);
+        assertThat(resultado.get("diasIgnorados").toString())
+                .contains(tratado.format(FMT_DATA) + ": o RH tratou");
+    }
+
+    @Test
     @DisplayName("RN-04: fim de semana e feriado não entram, e nem são listados")
     void soDiasDeTrabalho() throws Exception {
         Estabelecimento est = criarEstabelecimento();

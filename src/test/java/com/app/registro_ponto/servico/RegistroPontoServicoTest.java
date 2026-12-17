@@ -63,7 +63,12 @@ class RegistroPontoServicoTest {
                         estabelecimentos,
                         relogio,
                         mock(EntityManager.class),
-                        new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class)),
+                        new MarcacoesEfetivas(
+                                registros,
+                                mock(TratamentoMarcacaoRepositorio.class),
+                                mock(
+                                        com.app.registro_ponto.repositorio
+                                                .DesconsideracaoMarcacaoRepositorio.class)),
                         new JornadaServico(
                                 mock(JornadaFuncionarioRepositorio.class),
                                 new CalendarioServico(mock(FeriadoRepositorio.class)),
@@ -94,8 +99,7 @@ class RegistroPontoServicoTest {
     }
 
     private void marcacoesDeHoje(RegistroPonto... marcacoes) {
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        eq(ID), any(), any()))
+        when(registros.findEfetivasDoFuncionario(eq(ID), any(), any()))
                 .thenReturn(List.of(marcacoes));
     }
 
@@ -332,9 +336,7 @@ class RegistroPontoServicoTest {
             doze.add(marcacao(TipoMarcacao.ENTRADA, DIA.plusDays(i), 8, 0));
             doze.add(marcacao(TipoMarcacao.SAIDA_FINAL, DIA.plusDays(i), 16, 0));
         }
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        ID, inicio, fim))
-                .thenReturn(doze);
+        when(registros.findEfetivasDoFuncionario(ID, inicio, fim)).thenReturn(doze);
 
         ResumoDTO resumo = servico.gerarResumo(MATRICULA, inicio, fim, 0.0);
 
@@ -348,9 +350,7 @@ class RegistroPontoServicoTest {
     void semHorasExtras() {
         LocalDateTime inicio = LocalDateTime.of(DIA, LocalTime.MIN);
         LocalDateTime fim = inicio.plusDays(7);
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        ID, inicio, fim))
-                .thenReturn(List.of());
+        when(registros.findEfetivasDoFuncionario(ID, inicio, fim)).thenReturn(List.of());
 
         ResumoDTO resumo = servico.gerarResumo(MATRICULA, inicio, fim, 0.0);
 

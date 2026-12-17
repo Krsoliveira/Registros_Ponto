@@ -74,9 +74,7 @@ class RegistroPontoNsrEHashTest {
         when(funcionarios.findByMatriculaParaMarcar(MATRICULA))
                 .thenReturn(Optional.of(funcionario));
         when(estabelecimentos.findByIdParaMarcar(7L)).thenReturn(Optional.of(estabelecimento));
-        when(registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        eq(ID), any(), any()))
-                .thenReturn(List.of());
+        when(registros.findEfetivasDoFuncionario(eq(ID), any(), any())).thenReturn(List.of());
     }
 
     private RegistroPontoServico servicoCom(Clock relogio) {
@@ -86,7 +84,12 @@ class RegistroPontoNsrEHashTest {
                 estabelecimentos,
                 relogio,
                 entityManager,
-                new MarcacoesEfetivas(registros, mock(TratamentoMarcacaoRepositorio.class)),
+                new MarcacoesEfetivas(
+                        registros,
+                        mock(TratamentoMarcacaoRepositorio.class),
+                        mock(
+                                com.app.registro_ponto.repositorio
+                                        .DesconsideracaoMarcacaoRepositorio.class)),
                 new JornadaServico(
                         mock(JornadaFuncionarioRepositorio.class),
                         new CalendarioServico(mock(FeriadoRepositorio.class)),
@@ -288,9 +291,7 @@ class RegistroPontoNsrEHashTest {
         servicoCom(Clock.fixed(madrugadaEmUtc, SAO_PAULO)).getTiposDisponiveis(MATRICULA);
 
         ArgumentCaptor<LocalDateTime> inicio = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(registros)
-                .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        eq(ID), inicio.capture(), any());
+        verify(registros).findEfetivasDoFuncionario(eq(ID), inicio.capture(), any());
         assertThat(inicio.getValue()).isEqualTo(LocalDate.of(2026, 11, 20).atStartOfDay());
     }
 
