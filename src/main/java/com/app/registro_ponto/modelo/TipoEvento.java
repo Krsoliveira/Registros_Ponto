@@ -11,5 +11,7 @@ public enum TipoEvento {
     /** Escala nova do RH. */
     ESCALA_CRIADA,
     ESCALA_ATUALIZADA,
-    ESCALA_DESATIVADA
+    ESCALA_DESATIVADA,
+    /** O RH desconsiderou uma marcação (a original continua gravada e deixa de contar). */
+    MARCACAO_DESCONSIDERADA
 }

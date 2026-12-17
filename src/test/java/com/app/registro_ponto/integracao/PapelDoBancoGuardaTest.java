@@ -66,6 +66,21 @@ class PapelDoBancoGuardaTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName("UPDATE concedido por engano nas desconsiderações de marcação também é recusado")
+    void updateNasDesconsideracoes() {
+        JdbcTemplate comoDono = dono.jdbc();
+        comoDono.execute("GRANT UPDATE ON desconsideracao_marcacao TO registro_ponto_app");
+        try {
+            assertThatThrownBy(guarda::verificar)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("UPDATE em desconsideracao_marcacao");
+        } finally {
+            comoDono.execute("REVOKE UPDATE ON desconsideracao_marcacao FROM registro_ponto_app");
+        }
+        assertThatCode(guarda::verificar).doesNotThrowAnyException();
+    }
+
+    @Test
     @DisplayName("fora da exigência (dev) só avisa e não impede a subida")
     void semExigenciaSoAvisa() {
         PapelDoBancoGuarda comODono = new PapelDoBancoGuarda(dono.dataSource(), false);
