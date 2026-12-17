@@ -40,7 +40,7 @@ validação jurídica (ver [Próximos passos](#próximos-passos)).
 | Perfil | O que faz |
 |--------|-----------|
 | **Funcionário** | Bate o ponto (entrada, intervalo, saída) com local e GPS; vê o histórico, o banco de horas e o relatório do período; é avisado de **marcação incompleta** (entrada sem saída) e pode incluir a que esqueceu, com justificativa, quando a função está ligada |
-| **RH** | Cadastra e edita funcionários (CPF, estabelecimento, cargo, perfil); vê as **marcações incompletas da equipe**; se tiver funcionário vinculado, também bate o próprio ponto |
+| **RH** | Cadastra e edita funcionários (CPF, estabelecimento, cargo, perfil; contas RH só o administrador cria, promove, rebaixa ou redefine a senha); vê as **marcações incompletas da equipe**; se tiver funcionário vinculado, também bate o próprio ponto |
 | **Administrador** | Tudo do RH, mais estabelecimentos (empregador), cargos (por tipo: Gerência, Liderança, Administrativo, Operacional), permissões e painel geral. O sistema nunca fica sem um administrador ativo |
 | **Auditor** | Somente leitura: marcações, inclusões, localização (com registro de quem consultou) e conferência da cadeia de hash |
 

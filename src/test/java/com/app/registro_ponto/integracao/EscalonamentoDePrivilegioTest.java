@@ -222,4 +222,164 @@ class EscalonamentoDePrivilegioTest extends IntegracaoBase {
         assertThat(status(alterar(admin, caminho + "/desativar"))).isEqualTo(200);
         assertThat(usuarios.findByLogin(outro.getLogin()).orElseThrow().isAtivo()).isFalse();
     }
+
+    // ── contas RH: só o ADMIN as cria, promove e redefine a senha (#196) ──
+
+    @Test
+    @DisplayName("RH e funcionário com o cadastro não criam nem promovem conta RH")
+    void soAdminCriaOuPromoveRh() throws Exception {
+        String admin = entrar(criarUsuario(Perfil.ADMIN));
+        comCadastroParaFuncionario(
+                admin,
+                () -> {
+                    for (Perfil chamador : new Perfil[] {Perfil.RH, Perfil.FUNCIONARIO}) {
+                        String token = entrar(criarUsuario(chamador));
+                        String matricula = matriculaNova();
+                        Usuario comum = criarUsuario(Perfil.FUNCIONARIO);
+
+                        assertThat(
+                                        status(
+                                                enviar(
+                                                        token,
+                                                        "/api/funcionarios",
+                                                        novoFuncionario(matricula, "RH"))))
+                                .as("criar como %s", chamador)
+                                .isEqualTo(403);
+                        assertThat(
+                                        status(
+                                                substituir(
+                                                        token,
+                                                        "/api/funcionarios/" + idDe(comum),
+                                                        "{\"perfil\":\"RH\"}")))
+                                .as("promover como %s", chamador)
+                                .isEqualTo(403);
+
+                        assertThat(usuarios.findByLogin(matricula)).isEmpty();
+                        assertThat(funcionarios.findByMatricula(matricula)).isEmpty();
+                        assertThat(perfilDe(comum)).isEqualTo(Perfil.FUNCIONARIO);
+                    }
+                });
+    }
+
+    @Test
+    @DisplayName("ninguém além do ADMIN redefine a senha de uma conta RH, por nenhum dos caminhos")
+    void soAdminRedefineSenhaDeRh() throws Exception {
+        String admin = entrar(criarUsuario(Perfil.ADMIN));
+        comCadastroParaFuncionario(
+                admin,
+                () -> {
+                    for (Perfil chamador : new Perfil[] {Perfil.RH, Perfil.FUNCIONARIO}) {
+                        String token = entrar(criarUsuario(chamador));
+                        Usuario alvo = criarUsuario(Perfil.RH);
+                        String caminho = "/api/funcionarios/" + idDe(alvo);
+                        String hashAntes = hashDe(alvo);
+                        String nomeAntes = alvo.getFuncionario().getNome();
+                        String senha = "{\"novaSenha\":\"" + SENHA_DO_ATACANTE + "\"}";
+
+                        assertThat(status(alterar(token, caminho + "/senha", senha)))
+                                .isEqualTo(403);
+                        assertThat(status(enviar(token, caminho + "/senha-provisoria", "")))
+                                .isEqualTo(403);
+                        assertThat(
+                                        status(
+                                                substituir(
+                                                        token,
+                                                        caminho,
+                                                        "{\"nome\":\"Trocado\",\"novaSenha\":\""
+                                                                + SENHA_DO_ATACANTE
+                                                                + "\"}")))
+                                .isEqualTo(403);
+
+                        assertThat(hashDe(alvo)).isEqualTo(hashAntes);
+                        assertThat(
+                                        funcionarios
+                                                .findById(alvo.getFuncionario().getId())
+                                                .orElseThrow()
+                                                .getNome())
+                                .isEqualTo(nomeAntes);
+                    }
+                });
+    }
+
+    @Test
+    @DisplayName("rebaixar a conta RH para depois redefinir a senha também é recusado")
+    void rhNaoRebaixaOutroRh() throws Exception {
+        String rh = entrar(criarUsuario(Perfil.RH));
+        Usuario alvo = criarUsuario(Perfil.RH);
+
+        int resposta =
+                status(
+                        substituir(
+                                rh,
+                                "/api/funcionarios/" + idDe(alvo),
+                                "{\"perfil\":\"FUNCIONARIO\"}"));
+
+        assertThat(resposta).isEqualTo(403);
+        assertThat(perfilDe(alvo)).isEqualTo(Perfil.RH);
+    }
+
+    @Test
+    @DisplayName("RH continua corrigindo os dados de outro RH, mesmo reenviando o perfil atual")
+    void rhCorrigeDadosDeOutroRh() throws Exception {
+        String rh = entrar(criarUsuario(Perfil.RH));
+        Usuario alvo = criarUsuario(Perfil.RH);
+
+        int resposta =
+                status(
+                        substituir(
+                                rh,
+                                "/api/funcionarios/" + idDe(alvo),
+                                "{\"nome\":\"Nome corrigido\",\"perfil\":\"RH\"}"));
+
+        assertThat(resposta).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("o ADMIN cria, promove e redefine a senha de contas RH")
+    void adminAdministraContasRh() throws Exception {
+        String admin = entrar(criarUsuario(Perfil.ADMIN));
+        String matricula = matriculaNova();
+        Usuario comum = criarUsuario(Perfil.FUNCIONARIO);
+
+        assertThat(status(enviar(admin, "/api/funcionarios", novoFuncionario(matricula, "RH"))))
+                .isEqualTo(200);
+        assertThat(
+                        status(
+                                substituir(
+                                        admin,
+                                        "/api/funcionarios/" + idDe(comum),
+                                        "{\"perfil\":\"RH\"}")))
+                .isEqualTo(200);
+        assertThat(
+                        status(
+                                enviar(
+                                        admin,
+                                        "/api/funcionarios/" + idDe(comum) + "/senha-provisoria",
+                                        "")))
+                .isEqualTo(200);
+        assertThat(perfilDe(comum)).isEqualTo(Perfil.RH);
+    }
+
+    private interface Cenario {
+        void executar() throws Exception;
+    }
+
+    /** O administrador pode dar o cadastro ao funcionário; a permissão volta ao padrão no fim. */
+    private void comCadastroParaFuncionario(String admin, Cenario cenario) throws Exception {
+        String recurso = "/api/permissoes/recursos/FUNCIONARIO_CRUD";
+        substituir(admin, recurso, "{\"perfis\":[\"ADMIN\",\"RH\",\"FUNCIONARIO\"]}");
+        try {
+            cenario.executar();
+        } finally {
+            substituir(admin, recurso, "{\"perfis\":[\"ADMIN\",\"RH\"]}");
+        }
+    }
+
+    private Perfil perfilDe(Usuario u) {
+        return usuarios.findByLogin(u.getLogin()).orElseThrow().getPerfil();
+    }
+
+    private String hashDe(Usuario u) {
+        return usuarios.findByLogin(u.getLogin()).orElseThrow().getSenha();
+    }
 }

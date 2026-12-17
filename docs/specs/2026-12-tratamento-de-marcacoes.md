@@ -38,7 +38,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 - **RN-14** Chave `app.tratamento.desconsideracao-pelo-rh` (`TRATAMENTO_DESCONSIDERACAO_PELO_RH`), desligada por padrão. Desligada, criar tratamento dá 403; as desconsiderações já gravadas continuam valendo.
 - **RN-15** O funcionário não desfaz o tratamento: no dia que tem marcação desconsiderada, a inclusão dele é recusada e a declaração de período pula o dia. O RH com `TRATAR_MARCACAO` pode incluir nesse dia, inclusive **só incluir**, sem desconsiderar, para corrigir um engano (as regras RN-07 e RN-08 continuam valendo).
 - **RN-16** Cada pedido do RH tem um identificador (`pedido_id`), gravado nas desconsiderações e nas inclusões dele: é a ligação entre a marcação desconsiderada e a que a substituiu.
-- **RN-17** Só o ADMIN cria, promove ou redefine a senha de uma conta RH (#196).
+- **RN-17** Só o ADMIN cria, promove, rebaixa ou redefine a senha de uma conta RH (#196). Rebaixar entra porque, sem isso, bastaria rebaixar a conta e redefinir a senha em seguida. Quem tem o cadastro continua corrigindo dados, desativando e reativando contas RH.
 
 ## Critérios de aceite
 
@@ -65,7 +65,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 - **CA-21** (RN-15) Dado um dia com marcação desconsiderada, quando o funcionário tenta incluir qualquer marcação nele ou declarar o período que o contém, então nada é gravado para esse dia.
 - **CA-22** (RN-15) Dado um dia com marcação desconsiderada, quando o RH só inclui uma marcação, sem desconsiderar, então ela é aceita se não piorar o dia.
 - **CA-23** (RN-16) Dado um substituir aceito, então a desconsideração e a inclusão têm o mesmo `pedido_id`.
-- **CA-24** (RN-17) Dado um RH ou funcionário com o cadastro, quando tenta criar, promover ou redefinir a senha de uma conta RH, então recebe 403 e nada muda.
+- **CA-24** (RN-17) Dado um RH ou funcionário com o cadastro, quando tenta criar, promover, rebaixar ou redefinir a senha de uma conta RH, então recebe 403 e nada muda; o pedido "Esqueci minha senha" de uma conta RH só aparece para o ADMIN.
 
 ## Contrato e dados
 
@@ -120,7 +120,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 |---|---|---|---|
 | 5a | ADR-0010, spec, V20, permissão e imutabilidade no banco | CA-16, CA-19, CA-20 | Feito |
 | 5b | O cálculo deixa de contar a desconsiderada (painel inclusive, #194); o funcionário não mexe no dia tratado | CA-11, CA-12, CA-21 | Feito |
-| #196 | Só o ADMIN administra contas RH (antes do 5c) | CA-24 | A fazer |
+| #196 | Só o ADMIN administra contas RH (antes do 5c) | CA-24 | Em revisão |
 | 5c | API para desconsiderar, com autorização, trilha e chave | CA-01 a CA-08, CA-13 a CA-15 | A fazer |
 | 5d | API para substituir e para só incluir | CA-09, CA-10, CA-22, CA-23 | A fazer |
 | 5e | Histórico, relatório e auditoria mostram a marcação com o motivo | CA-17, CA-18 | A fazer |

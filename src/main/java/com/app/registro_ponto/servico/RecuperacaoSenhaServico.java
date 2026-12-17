@@ -32,9 +32,8 @@ public class RecuperacaoSenhaServico {
     /** Maior login que existe; acima disso a resposta é a mesma e nada é consultado. */
     private static final int TAMANHO_MAXIMO_DO_LOGIN = 100;
 
-    /** Quem o RH pode atender: administrador e auditor são tratados só por um administrador. */
-    private static final Set<Perfil> PERFIS_ATENDIDOS_PELO_RH =
-            EnumSet.of(Perfil.FUNCIONARIO, Perfil.RH);
+    /** Quem o RH pode atender: os demais perfis são tratados só por um administrador. */
+    private static final Set<Perfil> PERFIS_ATENDIDOS_PELO_RH = EnumSet.of(Perfil.FUNCIONARIO);
 
     private final UsuarioRepositorio usuarios;
     private final SolicitacaoRecuperacaoSenhaRepositorio solicitacoes;

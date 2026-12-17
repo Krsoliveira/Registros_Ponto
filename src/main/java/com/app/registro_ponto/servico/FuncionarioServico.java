@@ -157,8 +157,11 @@ public class FuncionarioServico {
                                         "Usuário de login não encontrado para este funcionário."));
         exigirAdminSeAlvoForAdmin(u);
         if (dto.getPerfil() != null && !dto.getPerfil().isBlank()) {
-            exigirAdminParaAtribuir(parsePerfil(dto.getPerfil(), u.getPerfil()));
+            exigirAdminParaTrocarPerfil(u.getPerfil(), parsePerfil(dto.getPerfil(), u.getPerfil()));
             exigirAdminParaMudarOProprioPerfil(f);
+        }
+        if (dto.getNovaSenha() != null && !dto.getNovaSenha().isBlank()) {
+            exigirAdminParaDefinirSenhaDeRh(u);
         }
         if (deixaDeSerAdministradorAtivo(u, dto)) {
             exigirOutroAdministradorAtivo(u);
@@ -315,7 +318,9 @@ public class FuncionarioServico {
                         .findById(id)
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
-        exigirAdminSeAlvoForAdmin(usuarioDe(f));
+        Usuario alvo = usuarioDe(f);
+        exigirAdminSeAlvoForAdmin(alvo);
+        exigirAdminParaDefinirSenhaDeRh(alvo);
         String senha = geradorDeSenha.gerar();
         redefinirSenha(f, senha);
         return senha;
@@ -331,7 +336,9 @@ public class FuncionarioServico {
                         .findById(id)
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
-        exigirAdminSeAlvoForAdmin(usuarioDe(f));
+        Usuario alvo = usuarioDe(f);
+        exigirAdminSeAlvoForAdmin(alvo);
+        exigirAdminParaDefinirSenhaDeRh(alvo);
         redefinirSenha(f, novaSenha.trim());
     }
 
@@ -525,7 +532,31 @@ public class FuncionarioServico {
         }
     }
 
-    /** Só um administrador concede os perfis ADMIN e AUDITOR. */
+    /**
+     * Quem define a senha de uma conta RH pode usá-la, e o RH trata marcações: só um administrador
+     * define.
+     */
+    private void exigirAdminParaDefinirSenhaDeRh(Usuario alvo) {
+        if (alvo != null && alvo.getPerfil() == Usuario.Perfil.RH && !permissaoServico.ehAdmin()) {
+            negar("redefinir a senha de uma conta RH");
+        }
+    }
+
+    /**
+     * Sair do perfil RH também é do administrador: rebaixar a conta e redefinir a senha em seguida
+     * contornaria a regra acima. Reenviar o perfil atual não é uma troca.
+     */
+    private void exigirAdminParaTrocarPerfil(Usuario.Perfil atual, Usuario.Perfil novo) {
+        if (atual == novo) {
+            return;
+        }
+        exigirAdminParaAtribuir(novo);
+        if (atual == Usuario.Perfil.RH && !permissaoServico.ehAdmin()) {
+            negar("alterar o perfil de uma conta RH");
+        }
+    }
+
+    /** Só um administrador concede os perfis ADMIN, AUDITOR e RH. */
     private void exigirAdminParaAtribuir(Usuario.Perfil perfil) {
         if (permissaoServico.ehAdmin()) {
             return;
@@ -535,6 +566,9 @@ public class FuncionarioServico {
         }
         if (perfil == Usuario.Perfil.AUDITOR) {
             negar("atribuir o perfil de auditor");
+        }
+        if (perfil == Usuario.Perfil.RH) {
+            negar("atribuir o perfil de RH");
         }
     }
 
