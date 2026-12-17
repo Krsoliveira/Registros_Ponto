@@ -11,4 +11,6 @@ Decisão difícil de reverter vira ADR: contexto, alternativas, decisão, conseq
 | [0005](0005-fluxo-de-trabalho-com-issues.md) | Fluxo de trabalho com issues e PRs pequenos | Aceita |
 | [0006](0006-seguranca-de-acesso-segredos-perfis-e-autorizacao.md) | Segurança de acesso: segredos, perfis e autorização | Aceita |
 | [0008](0008-inclusao-de-marcacao-esquecida-pelo-funcionario.md) | Inclusão de marcação esquecida pelo funcionário, sem aprovação, como passo de teste | Provisória |
+| [0010](0010-desconsideracao-de-marcacao-pelo-rh.md) | Desconsideração de marcação pelo RH, sem apagar a original | Provisória |
+| 0009 | Não usado aqui (número de decisão do piloto em outra nuvem, não adotada) | |
 | 0007 | Assinatura digital e custódia do certificado (reservado; depende da P1 da spec de arquivos fiscais) | A criar |
