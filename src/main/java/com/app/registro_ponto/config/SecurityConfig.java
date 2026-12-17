@@ -75,7 +75,9 @@ public class SecurityConfig {
                                         "/icons/**",
                                         "/favicon.ico",
                                         "/favicon.svg",
-                                        "/apple-touch-icon.png")
+                                        "/apple-touch-icon.png",
+                                        "/manifest.webmanifest",
+                                        "/sw.js")
                                 .permitAll()
                                 // Sondas do deploy: só o estado (UP/DOWN), sem detalhe; os demais
                                 // endpoints
