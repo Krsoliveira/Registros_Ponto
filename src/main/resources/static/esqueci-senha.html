@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#6366f1">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>Registro de Ponto — Esqueci minha senha</title>
-    <link rel="icon" href="/favicon.ico">
     <link rel="preload" href="vendor/inter-5.1.1/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/fontes.css">
     <link rel="stylesheet" href="css/style.css">
@@ -19,7 +22,9 @@
 
     <div class="login-card glass">
         <div class="login-header">
-            <div class="login-icon">🔑</div>
+            <div class="brand-mark" aria-hidden="true">
+                <img src="/img/marca-relogio.svg" width="56" height="56" alt="">
+            </div>
             <h1>Esqueci minha <span class="accent">senha</span></h1>
             <p class="login-subtitle">Informe seu login. O RH verá o pedido e definirá uma senha provisória para você.</p>
         </div>
@@ -42,5 +47,6 @@
 
     <script src="js/bloqueio-ui.js"></script>
     <script src="js/esqueci-senha.js"></script>
+    <script src="js/pwa.js"></script>
 </body>
 </html>

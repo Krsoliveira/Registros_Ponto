@@ -21,7 +21,7 @@ public class CacheDosEstaticosConfig {
         // "*.html" é o padrão de extensão do Servlet ("/*.html" não casa com nada). O "/" fica de
         // fora:
         // seria o servlet padrão e alcançaria a API.
-        registro.addUrlPatterns("*.html", "/js/*", "/css/*");
+        registro.addUrlPatterns("*.html", "/js/*", "/css/*", "/sw.js", "/manifest.webmanifest");
         registro.setName("etagDosEstaticos");
         return registro;
     }

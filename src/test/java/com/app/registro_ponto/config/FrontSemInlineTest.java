@@ -30,6 +30,8 @@ class FrontSemInlineTest {
                     "static/js/auth.js",
                     "static/js/dashboard.js",
                     "static/js/escalas.js",
+                    "static/js/pwa.js",
+                    "static/sw.js",
                     "static/js/bloqueio-ui.js",
                     "static/js/tabelas-responsivas.js",
                     "static/js/trocar-senha.js",
