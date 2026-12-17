@@ -194,6 +194,10 @@ Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só c
 2. Merge na `develop` → staging publica → fumaça → release para a `main`.
 3. Acompanhar o deploy: Flyway aplicou? readiness verde? Erros 5xx no log?
 
+**Antes de voltar para uma versão anterior à V20** (permissão `TRATAR_MARCACAO`, ADR-0010), rode no banco:
+`UPDATE permissoes_perfil SET permitido = false WHERE recurso = 'TRATAR_MARCACAO';`. Sem isso a versão antiga
+responde 500 em `/api/permissoes/minhas` para o RH.
+
 **Rollback da aplicação:** no painel, menu "…" do deploy anterior bem-sucedido → *Rollback* (confirmar).
 Funciona sem tocar no banco quando a migração nova é **compatível com a versão anterior** (colunas novas
 opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; correção é uma migração nova
