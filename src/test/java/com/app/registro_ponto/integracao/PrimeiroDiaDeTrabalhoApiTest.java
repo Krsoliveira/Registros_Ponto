@@ -144,6 +144,15 @@ class PrimeiroDiaDeTrabalhoApiTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName("sem data a gravação falha, em vez de assumir o dia do fuso da máquina (#168)")
+    void semDataNaoGravaComODiaDaMaquina() {
+        Funcionario semData = new Funcionario("SEM-DATA-168", "Teste Sem Data", "Comercial", 40);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> funcionarios.saveAndFlush(semData))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test
     @DisplayName("o resumo só espera horas a partir do primeiro dia: sem isso as extras sumiriam")
     void resumoNaoEsperaHorasAntesDoPrimeiroDia() throws Exception {
         Estabelecimento est = criarEstabelecimento();

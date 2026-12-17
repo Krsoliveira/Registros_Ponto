@@ -14,6 +14,8 @@ import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
 import jakarta.servlet.Filter;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,6 +45,8 @@ abstract class IntegracaoBase {
     private static final Pattern TOKEN = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"");
     private static final AtomicInteger SEQUENCIA = new AtomicInteger();
     private static Long estabelecimentoPadraoId;
+
+    @Autowired private Clock relogio;
 
     @Autowired private WebApplicationContext contexto;
 
@@ -158,6 +162,7 @@ abstract class IntegracaoBase {
         Funcionario novo = new Funcionario(matricula, "Teste " + matricula, "Comercial", 40);
         novo.setCpf(cpf);
         novo.setEstabelecimento(estabelecimento);
+        novo.setPrimeiroDiaDeTrabalho(LocalDate.now(relogio));
         Funcionario f = funcionarios.save(novo);
         Usuario u = new Usuario();
         u.setLogin(matricula);
