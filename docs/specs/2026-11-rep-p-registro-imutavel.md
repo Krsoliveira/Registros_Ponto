@@ -117,7 +117,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T7g | Sessão única por usuário, Sair no servidor e token de 12 h (V13) | CA-25 | Em revisão | |
 | T7b | Incluir marcação esquecida pelo funcionário, com justificativa, sem aprovação, desligada por padrão (V11, ADR-0008) | CA-16 a CA-19 | Em revisão | |
 | T7c | Limite das 23:30: aceitar e sinalizar a marcação depois dele (#128) | CA-20 | Em revisão | |
-| T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
+| T7 | Tratamento de marcações e revisão do art. 74 (ADR-0010, spec 2026-12-tratamento-de-marcacoes) | CA-10, CA-11 | Em andamento (#165) | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
 | T9 | Backup e restauração testados | RN-10 | A fazer | |
 
