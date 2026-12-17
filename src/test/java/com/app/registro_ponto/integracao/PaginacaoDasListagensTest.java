@@ -10,12 +10,14 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.json.JsonMapper;
 
 /** #18: toda listagem tem teto de tamanho, o corpo continua um array e o total vai no cabeçalho. */
 class PaginacaoDasListagensTest extends IntegracaoBase {
 
     private static final String TOTAL = "X-Total-Count";
     private static final Pattern ID = Pattern.compile("\"id\":(\\d+)");
+    private static final JsonMapper JSON = new JsonMapper();
 
     private MockHttpServletResponse get(String token, String caminho) throws Exception {
         return consultar(token, caminho).andReturn().getResponse();
@@ -25,13 +27,16 @@ class PaginacaoDasListagensTest extends IntegracaoBase {
         return Long.parseLong(r.getHeader(TOTAL));
     }
 
+    /** Quantos elementos a lista tem: contar os "id" somaria também os de objetos aninhados. */
     private static int itens(String json) {
-        Matcher m = ID.matcher(json);
-        int n = 0;
-        while (m.find()) {
-            n++;
-        }
-        return n;
+        return JSON.readTree(json).size();
+    }
+
+    @Test
+    @DisplayName("#189: a contagem de itens ignora os ids de objetos aninhados")
+    void contaItensENaoIds() {
+        assertThat(itens("[{\"id\":1,\"cargo\":{\"id\":2}},{\"id\":3,\"cargo\":null}]"))
+                .isEqualTo(2);
     }
 
     // ── funcionários ────────────────────────────────────────────
