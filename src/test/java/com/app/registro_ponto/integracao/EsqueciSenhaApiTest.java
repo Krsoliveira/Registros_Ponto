@@ -340,6 +340,25 @@ class EsqueciSenhaApiTest extends IntegracaoBase {
                 .isEqualTo(204);
     }
 
+    @Test
+    @DisplayName("o pedido de uma conta RH só aparece e só é dispensado por administrador")
+    void pedidoDeRhNaoVaiParaOutroRh() throws Exception {
+        Usuario alvo = criarUsuario(Perfil.RH);
+        pedir(alvo);
+        long id = idDoPedido(alvo);
+        String rh = entrar(criarUsuario(Perfil.RH));
+
+        assertThat(texto(consultar(rh, "/api/recuperacao-senha/pendentes")))
+                .doesNotContain("\"login\":\"" + alvo.getLogin() + "\"");
+        assertThat(status(enviar(rh, "/api/recuperacao-senha/" + id + "/dispensar", "")))
+                .isEqualTo(404);
+        assertThat(motivoDoUnicoPedido(alvo)).isNull();
+
+        String admin = entrar(criarUsuario(Perfil.ADMIN));
+        assertThat(texto(consultar(admin, "/api/recuperacao-senha/pendentes")))
+                .contains("\"login\":\"" + alvo.getLogin() + "\"");
+    }
+
     // ── senha provisória gerada pelo servidor ───────────────────
 
     @Test

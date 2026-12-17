@@ -354,11 +354,15 @@ async function setupUI(user) {
   const marcaPonto =
     !isAuditor && (user.perfil === 'FUNCIONARIO' || user.funcionarioId != null);
 
-  // Só o administrador concede os perfis ADMIN e AUDITOR (o servidor também recusa).
+  // Só o administrador concede os perfis ADMIN, AUDITOR e RH (o servidor também recusa).
   if (!isAdmin) {
     document
       .querySelectorAll(
-        '#c-perfil option[value=ADMIN], #c-perfil option[value=AUDITOR], #e-perfil option[value=ADMIN], #e-perfil option[value=AUDITOR]'
+        ['#c-perfil', '#e-perfil']
+          .flatMap((id) =>
+            ['ADMIN', 'AUDITOR', 'RH'].map((p) => `${id} option[value=${p}]`)
+          )
+          .join(', ')
       )
       .forEach((o) => o.remove());
   }

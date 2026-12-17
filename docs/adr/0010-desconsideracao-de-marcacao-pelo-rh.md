@@ -45,7 +45,7 @@ não resolve a marcação errada, que continua somando. A marcação original é
   incluir, inclusive sem desconsiderar. (Bloquear só o mesmo minuto foi descartado: bastava incluir um minuto depois.)
 - Cada pedido do RH tem um `pedido_id`, gravado nas desconsiderações e nas inclusões: liga a marcação desconsiderada à
   que a substituiu. Entra já na V20 porque as tabelas são imutáveis e não há como preencher depois.
-- Só o ADMIN cria, promove ou redefine a senha de uma conta RH, que nasce com `TRATAR_MARCACAO` (#196).
+- Só o ADMIN cria, promove, rebaixa ou redefine a senha de uma conta RH, que nasce com `TRATAR_MARCACAO` (#196).
 - Janela de 30 dias (`JanelaDeTratamento.DIAS`, a mesma da inclusão), para o alvo e para as novas inclusões.
 - A operação não pode piorar nenhum dia afetado; o pedido de um funcionário é atendido por vez (bloqueio pessimista).
 - Trilha: `MARCACAO_DESCONSIDERADA` por alvo e `INCLUSAO_DE_MARCACAO` por inclusão (autor = quem trata), na mesma
