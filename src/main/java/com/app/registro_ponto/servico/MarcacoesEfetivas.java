@@ -1,13 +1,17 @@
 package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.Marcacao;
-import com.app.registro_ponto.modelo.RegistroPonto;
+import com.app.registro_ponto.repositorio.DesconsideracaoMarcacaoRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
 import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * regra não se espalhar. Sem nenhuma inclusão, o resultado é exatamente o das marcações originais.
  *
  * <p>Na mesma hora, a marcação original vem antes da incluída. A origem nunca se perde: cada item
- * diz, em {@link Marcacao#incluida()}, de onde veio.
+ * diz, em {@link Marcacao#incluida()}, de onde veio. O que o RH desconsiderou não conta (ADR-0010).
  */
 @Service
 public class MarcacoesEfetivas {
@@ -28,30 +32,47 @@ public class MarcacoesEfetivas {
     private final RegistroPontoRepositorio registros;
     private final TratamentoMarcacaoRepositorio tratamentos;
 
+    private final DesconsideracaoMarcacaoRepositorio desconsideracoes;
+
     public MarcacoesEfetivas(
-            RegistroPontoRepositorio registros, TratamentoMarcacaoRepositorio tratamentos) {
+            RegistroPontoRepositorio registros,
+            TratamentoMarcacaoRepositorio tratamentos,
+            DesconsideracaoMarcacaoRepositorio desconsideracoes) {
         this.registros = registros;
         this.tratamentos = tratamentos;
+        this.desconsideracoes = desconsideracoes;
     }
 
     /** As marcações de um funcionário no período, em ordem de hora, originais e incluídas. */
     @Transactional(readOnly = true)
     public List<Marcacao> doFuncionario(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim) {
-        List<RegistroPonto> originais =
-                registros.findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        funcionarioId, inicio, fim);
         return juntar(
-                originais,
-                tratamentos.findByFuncionarioIdAndHoraDeclaradaBetweenOrderByHoraDeclaradaAsc(
-                        funcionarioId, inicio, fim));
+                registros.findEfetivasDoFuncionario(funcionarioId, inicio, fim),
+                tratamentos.findEfetivasDoFuncionario(funcionarioId, inicio, fim));
     }
 
     /** As marcações de todos os funcionários no período (painel do administrador). */
     @Transactional(readOnly = true)
     public List<Marcacao> detodos(LocalDateTime desde, LocalDateTime ate) {
         return juntar(
-                registros.findAllByPeriodo(desde, ate), tratamentos.findAllByPeriodo(desde, ate));
+                registros.findEfetivasDeTodos(desde, ate),
+                tratamentos.findEfetivasDeTodos(desde, ate));
+    }
+
+    /** Os dias do período em que o RH desconsiderou alguma marcação do funcionário. */
+    @Transactional(readOnly = true)
+    public Set<LocalDate> diasTratados(
+            Long funcionarioId, LocalDateTime inicio, LocalDateTime fim) {
+        return Stream.concat(
+                        desconsideracoes
+                                .horasDeRegistrosDesconsiderados(funcionarioId, inicio, fim)
+                                .stream(),
+                        desconsideracoes
+                                .horasDeInclusoesDesconsideradas(funcionarioId, inicio, fim)
+                                .stream())
+                .map(LocalDateTime::toLocalDate)
+                .collect(Collectors.toSet());
     }
 
     /** Junta originais já carregadas com as inclusões, sem mexer nas listas de entrada. */

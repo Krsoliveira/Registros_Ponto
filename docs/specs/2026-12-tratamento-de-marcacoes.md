@@ -119,7 +119,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | # | Tarefa | CA | Status |
 |---|---|---|---|
 | 5a | ADR-0010, spec, V20, permissão e imutabilidade no banco | CA-16, CA-19, CA-20 | Feito |
-| 5b | O cálculo deixa de contar a desconsiderada; o funcionário não mexe no dia tratado | CA-11, CA-12, CA-21 | A fazer |
+| 5b | O cálculo deixa de contar a desconsiderada (painel inclusive, #194); o funcionário não mexe no dia tratado | CA-11, CA-12, CA-21 | Feito |
 | #196 | Só o ADMIN administra contas RH (antes do 5c) | CA-24 | A fazer |
 | 5c | API para desconsiderar, com autorização, trilha e chave | CA-01 a CA-08, CA-13 a CA-15 | A fazer |
 | 5d | API para substituir e para só incluir | CA-09, CA-10, CA-22, CA-23 | A fazer |
@@ -132,6 +132,9 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 
 | Critério | Teste |
 |---|---|
+| CA-11 | `DesconsideracaoNoCalculoTest` (horas e banco de horas, pendências, tipos disponíveis, pontos abertos, painel do funcionário, inclusão desconsiderada) |
+| CA-12 | `DesconsideracaoNoCalculoTest.originalIntactaECadeiaValida` |
 | CA-16 | `DesconsideracaoNoBancoTest.imutavel`, `marcacaoDeOutraPessoa`; `PapelDoBancoGuardaTest.updateNasDesconsideracoes` |
 | CA-19 | `DesconsideracaoNoBancoTest.permissaoPadrao` |
 | CA-20 | `AutorizacaoPorPerfilTest.tratarMarcacaoNaoVaiParaFuncionario`; `DesconsideracaoNoBancoTest.funcionarioNuncaNoBanco` |
+| CA-21 | `DesconsideracaoNoCalculoTest.diaTratadoRecusaInclusao`; `DeclaracaoDePeriodoApiTest.diaTratadoFicaDeFora` |
