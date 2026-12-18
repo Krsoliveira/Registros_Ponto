@@ -1,5 +1,6 @@
 package com.app.registro_ponto.controlador;
 
+import com.app.registro_ponto.config.CorpoEstrito;
 import com.app.registro_ponto.dto.TratamentoRequestDTO;
 import com.app.registro_ponto.dto.TratamentoResultadoDTO;
 import com.app.registro_ponto.modelo.Usuario;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
 
 /** Tratamento de marcações pelo RH (ADR-0010). Só cria: não há rota para alterar nem desfazer. */
 @RestController
@@ -26,7 +28,9 @@ public class TratamentoDeMarcacaoControlador {
     @PostMapping
     @PreAuthorize("@permissaoServico.temRecurso('TRATAR_MARCACAO')")
     public ResponseEntity<TratamentoResultadoDTO> tratar(
-            @AuthenticationPrincipal Usuario usuario, @RequestBody TratamentoRequestDTO pedido) {
+            @AuthenticationPrincipal Usuario usuario, @RequestBody JsonNode corpo) {
+        // Leitura rígida: o nome de campo errado não pode virar outro pedido (#205).
+        TratamentoRequestDTO pedido = CorpoEstrito.ler(corpo, TratamentoRequestDTO.class);
         return ResponseEntity.ok(tratamentos.tratar(usuario, pedido));
     }
 }

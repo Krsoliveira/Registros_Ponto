@@ -407,6 +407,35 @@ class TratamentoDeMarcacaoApiTest extends IntegracaoBase {
         assertThat(gravadas(alvo)).isZero();
     }
 
+    @Test
+    @DisplayName("#205: campo desconhecido, id como texto ou decimal e tipo trocado dão 400")
+    void corpoRigido() throws Exception {
+        String token = rh();
+        Usuario alvo = comEntradaSolta();
+        long id = idDaMarcacao(alvo, "ENTRADA");
+        String matricula = alvo.getFuncionario().getMatricula();
+        String valido = pedidoDaEntrada(alvo);
+        List<String> invalidos =
+                List.of(
+                        valido.replace("\"desconsiderar\"", "\"desconsiderat\""),
+                        valido.replace("}]", ",\"extra\":1}]"),
+                        valido.replaceFirst("\\}$", ",\"inclusoes\":[]}"),
+                        valido.replace("\"id\":" + id, "\"id\":\"" + id + "\""),
+                        valido.replace("\"id\":" + id, "\"id\":" + id + ".9"),
+                        valido.replace("\"id\":" + id, "\"id\":" + id + ".0"),
+                        valido.replace("\"" + matricula + "\"", "123"),
+                        valido.replace("\"" + MOTIVO + "\"", "12345678901"),
+                        "[]",
+                        "\"texto\"",
+                        "null");
+
+        for (String corpo : invalidos) {
+            assertThat(tratar(token, corpo)).as(corpo).isEqualTo(400);
+        }
+        assertThat(gravadas(alvo)).isZero();
+        assertThat(tratar(token, valido)).isEqualTo(200);
+    }
+
     // ── o que fica gravado ──────────────────────────────────────────────
 
     @Test
