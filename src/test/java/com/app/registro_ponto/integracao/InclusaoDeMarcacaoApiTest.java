@@ -131,6 +131,24 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName("a justificativa é contada como o banco conta e precisa dizer alguma coisa")
+    void justificativaQueOBancoRecusaria() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = comEntradaDeOntem(est);
+        String token = entrar(u);
+        String cincoEmojis = "\uD83D\uDE00".repeat(5);
+        String soEspacosNaoSeparaveis = "\u00a0".repeat(12);
+        String comNulo = "Esqueci de bater \\u0000 a saída";
+
+        for (String invalida : new String[] {cincoEmojis, soEspacosNaoSeparaveis, comNulo}) {
+            assertThat(incluir(token, pedido(invalida, "SAIDA_FINAL", dia(1, "17:00"))).getStatus())
+                    .isEqualTo(400);
+        }
+
+        assertThat(inclusoesDe(u)).isZero();
+    }
+
+    @Test
     @DisplayName("incluir a saída esquecida resolve a pendência e as horas passam a contar")
     void incluiAsaidaEsquecida() throws Exception {
         Estabelecimento est = criarEstabelecimento();
