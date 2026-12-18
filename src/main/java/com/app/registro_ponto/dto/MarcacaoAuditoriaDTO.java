@@ -18,11 +18,13 @@ public record MarcacaoAuditoriaDTO(
         Double latitude,
         Double longitude,
         String origem,
-        String hash) {
+        String hash,
+        boolean desconsiderada,
+        String motivoDaDesconsideracao) {
 
     private static final int SEGUNDOS_POR_MINUTO = 60;
 
-    public static MarcacaoAuditoriaDTO de(RegistroPonto r) {
+    public static MarcacaoAuditoriaDTO de(RegistroPonto r, String motivoDaDesconsideracao) {
         ZoneOffset deslocamento =
                 r.getFusoMinutos() == null
                         ? ZoneOffset.UTC
@@ -42,6 +44,8 @@ public record MarcacaoAuditoriaDTO(
                 r.getLatitude(),
                 r.getLongitude(),
                 r.getOrigem() == null ? null : r.getOrigem().name(),
-                r.getHash());
+                r.getHash(),
+                motivoDaDesconsideracao != null,
+                motivoDaDesconsideracao);
     }
 }

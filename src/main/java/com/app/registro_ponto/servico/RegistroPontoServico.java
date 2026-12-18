@@ -209,7 +209,10 @@ public class RegistroPontoServico {
                         f.getId(),
                         PaginacaoDaApi.pedido(
                                 pagina, tamanho, Sort.by("horaMarcacao", "id").descending()));
-        return encontradas.map(r -> paraDTO(r, false));
+        Map<Long, String> motivos =
+                marcacoesEfetivas.motivosDeRegistros(
+                        encontradas.getContent().stream().map(RegistroPonto::getId).toList());
+        return encontradas.map(r -> paraDTO(r, false).desconsiderada(motivos.get(r.getId())));
     }
 
     // ── MARCAÇÕES INCOMPLETAS ──────────────────────────────────
@@ -305,7 +308,11 @@ public class RegistroPontoServico {
                         totalHoras,
                         horasExtras,
                         saldoBancoHoras,
-                        paraDTOs(registros, ocultarLocalizacao));
+                        paraDTOsParaExibir(
+                                registros,
+                                marcacoesEfetivas.desconsideradasDoFuncionario(
+                                        f.getId(), inicio, fim),
+                                ocultarLocalizacao));
         // O total acima não conta o trecho sem par: o resumo diz quais são, em vez de omitir.
         resumo.setPendencias(pendenciasDe(registros, LocalDate.now(relogio)));
         resumo.setFeriados(
@@ -511,10 +518,35 @@ public class RegistroPontoServico {
      */
     private List<RegistroPontoDTO> paraDTOs(List<Marcacao> marcacoes, boolean ocultarLocalizacao) {
         return marcacoes.stream()
-                .map(m ->
-                        m instanceof TratamentoMarcacao t
-                                ? paraDTO(t)
-                                : paraDTO((RegistroPonto) m, ocultarLocalizacao))
+                .map(m -> paraDTO(m, ocultarLocalizacao))
+                .collect(Collectors.toList());
+    }
+
+    private RegistroPontoDTO paraDTO(Marcacao m, boolean ocultarLocalizacao) {
+        return m instanceof TratamentoMarcacao t
+                ? paraDTO(t)
+                : paraDTO((RegistroPonto) m, ocultarLocalizacao);
+    }
+
+    /**
+     * A lista que o relatório mostra: as que contam e, no meio delas, as que o RH desconsiderou,
+     * marcadas e com o motivo. Só exibição: o total, as pendências e o banco usam apenas as que
+     * contam. Da mais recente para a mais antiga; na mesma hora, a incluída vem antes da original.
+     */
+    private List<RegistroPontoDTO> paraDTOsParaExibir(
+            List<Marcacao> efetivas,
+            List<MarcacoesEfetivas.Desconsiderada> desconsideradas,
+            boolean ocultarLocalizacao) {
+        record Item(Marcacao marcacao, String motivo) {}
+        List<Item> itens = new ArrayList<>();
+        efetivas.forEach(m -> itens.add(new Item(m, null)));
+        desconsideradas.forEach(d -> itens.add(new Item(d.marcacao(), d.motivo())));
+        itens.sort(
+                Comparator.comparing((Item i) -> i.marcacao().getHoraMarcacao())
+                        .thenComparing(i -> i.marcacao().incluida())
+                        .reversed());
+        return itens.stream()
+                .map(i -> paraDTO(i.marcacao(), ocultarLocalizacao).desconsiderada(i.motivo()))
                 .collect(Collectors.toList());
     }
 

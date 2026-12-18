@@ -1,14 +1,18 @@
 package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.Marcacao;
+import com.app.registro_ponto.modelo.RegistroPonto;
+import com.app.registro_ponto.modelo.TratamentoMarcacao;
 import com.app.registro_ponto.repositorio.DesconsideracaoMarcacaoRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
 import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -59,6 +63,52 @@ public class MarcacoesEfetivas {
         return juntar(
                 registros.findEfetivasDeTodos(desde, ate),
                 tratamentos.findEfetivasDeTodos(desde, ate));
+    }
+
+    /** Uma marcação que o RH desconsiderou, com o motivo: só para exibição. */
+    public record Desconsiderada(Marcacao marcacao, String motivo) {}
+
+    /**
+     * As marcações do período que o RH desconsiderou, com o motivo, para o relatório mostrá-las
+     * riscadas. Nunca entram no cálculo: quem calcula usa {@link #doFuncionario}.
+     */
+    @Transactional(readOnly = true)
+    public List<Desconsiderada> desconsideradasDoFuncionario(
+            Long funcionarioId, LocalDateTime inicio, LocalDateTime fim) {
+        List<RegistroPonto> originais =
+                registros.findDesconsideradasDoFuncionario(funcionarioId, inicio, fim);
+        List<TratamentoMarcacao> incluidas =
+                tratamentos.findDesconsideradasDoFuncionario(funcionarioId, inicio, fim);
+        Map<Long, String> motivosDasOriginais =
+                motivosDeRegistros(originais.stream().map(RegistroPonto::getId).toList());
+        Map<Long, String> motivosDasIncluidas =
+                motivosDeInclusoes(incluidas.stream().map(TratamentoMarcacao::getId).toList());
+        List<Desconsiderada> todas = new ArrayList<>();
+        originais.forEach(
+                r -> todas.add(new Desconsiderada(r, motivosDasOriginais.get(r.getId()))));
+        incluidas.forEach(
+                t -> todas.add(new Desconsiderada(t, motivosDasIncluidas.get(t.getId()))));
+        return todas;
+    }
+
+    /** O motivo da desconsideração de cada marcação original dada, numa consulta só. */
+    @Transactional(readOnly = true)
+    public Map<Long, String> motivosDeRegistros(Collection<Long> registroIds) {
+        if (registroIds.isEmpty()) {
+            return Map.of();
+        }
+        return desconsideracoes.findByRegistroPontoIdIn(registroIds).stream()
+                .collect(Collectors.toMap(d -> d.getRegistroPontoId(), d -> d.getMotivo()));
+    }
+
+    /** O motivo da desconsideração de cada inclusão dada, numa consulta só. */
+    @Transactional(readOnly = true)
+    public Map<Long, String> motivosDeInclusoes(Collection<Long> tratamentoIds) {
+        if (tratamentoIds.isEmpty()) {
+            return Map.of();
+        }
+        return desconsideracoes.findByTratamentoIdIn(tratamentoIds).stream()
+                .collect(Collectors.toMap(d -> d.getTratamentoId(), d -> d.getMotivo()));
     }
 
     /**

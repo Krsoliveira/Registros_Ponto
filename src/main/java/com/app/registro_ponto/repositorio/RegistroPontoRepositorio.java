@@ -39,6 +39,19 @@ public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, L
     List<RegistroPonto> findEfetivasDoFuncionario(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
 
+    /** As do período que o RH desconsiderou: só para mostrar riscadas, nunca para calcular. */
+    @Query(
+            """
+                SELECT r FROM RegistroPonto r
+                WHERE r.funcionario.id = :funcionarioId
+                AND r.horaMarcacao BETWEEN :inicio AND :fim
+                AND EXISTS (
+                    SELECT 1 FROM DesconsideracaoMarcacao d WHERE d.registroPontoId = r.id)
+                ORDER BY r.horaMarcacao ASC
+            """)
+    List<RegistroPonto> findDesconsideradasDoFuncionario(
+            Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
+
     List<RegistroPonto> findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoDesc(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
 

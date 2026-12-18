@@ -36,6 +36,12 @@ public class RegistroPontoDTO {
     /** A justificativa da inclusão; nula nas marcações originais. */
     private String justificativa;
 
+    /** Verdadeiro quando o RH desconsiderou a marcação: ela segue gravada, mas não conta. */
+    private boolean desconsiderada;
+
+    /** Por que o RH desconsiderou; nulo se a marcação não foi desconsiderada. */
+    private String motivoDaDesconsideracao;
+
     /** Verdadeiro quando a marcação é depois das 23:30 (hora local): aceita, mas sinalizada. */
     private boolean aposLimiteDoDia;
 
@@ -58,6 +64,23 @@ public class RegistroPontoDTO {
         this.nomeLocal = nomeLocal;
         this.latitude = latitude;
         this.longitude = longitude;
+    }
+
+    public boolean isDesconsiderada() {
+        return desconsiderada;
+    }
+
+    public String getMotivoDaDesconsideracao() {
+        return motivoDaDesconsideracao;
+    }
+
+    /** Marca como desconsiderada, com o motivo; sem efeito se o motivo vier nulo. */
+    public RegistroPontoDTO desconsiderada(String motivo) {
+        if (motivo != null) {
+            this.desconsiderada = true;
+            this.motivoDaDesconsideracao = motivo;
+        }
+        return this;
     }
 
     public boolean isLocalizacaoRestrita() {

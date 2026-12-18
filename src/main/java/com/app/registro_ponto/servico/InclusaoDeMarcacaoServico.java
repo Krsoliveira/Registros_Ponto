@@ -256,9 +256,13 @@ public class InclusaoDeMarcacaoServico {
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
         PageRequest pedido = PaginacaoDaApi.pedido(pagina, tamanho);
-        return tratamentos
-                .findByFuncionarioIdOrderByHoraDeclaradaDescIdDesc(f.getId(), pedido)
-                .map(registroPontoServico::paraDTO);
+        Page<TratamentoMarcacao> encontradas =
+                tratamentos.findByFuncionarioIdOrderByHoraDeclaradaDescIdDesc(f.getId(), pedido);
+        Map<Long, String> motivos =
+                efetivas.motivosDeInclusoes(
+                        encontradas.getContent().stream().map(TratamentoMarcacao::getId).toList());
+        return encontradas.map(
+                t -> registroPontoServico.paraDTO(t).desconsiderada(motivos.get(t.getId())));
     }
 
     // ── Regras (todas antes de gravar) ─────────────────────────────────────

@@ -24,6 +24,17 @@ public interface TratamentoMarcacaoRepositorio extends JpaRepository<TratamentoM
             @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim);
 
+    /** As inclusões do período que o RH desconsiderou: só para mostrar riscadas. */
+    @Query(
+            "select t from TratamentoMarcacao t where t.funcionario.id = :funcionarioId"
+                    + " and t.horaDeclarada between :inicio and :fim and exists"
+                    + " (select 1 from DesconsideracaoMarcacao d where d.tratamentoId = t.id)"
+                    + " order by t.horaDeclarada asc")
+    List<TratamentoMarcacao> findDesconsideradasDoFuncionario(
+            @Param("funcionarioId") Long funcionarioId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
     /** As inclusões de todos no período que contam (painel do administrador). */
     @Query(
             "select t from TratamentoMarcacao t where t.horaDeclarada >= :desde"
