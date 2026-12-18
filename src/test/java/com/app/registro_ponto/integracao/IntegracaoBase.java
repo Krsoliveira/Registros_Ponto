@@ -186,7 +186,10 @@ abstract class IntegracaoBase {
 
     /** Um estabelecimento compartilhado pelos testes que só precisam de um funcionário completo. */
     protected synchronized Estabelecimento estabelecimentoPadrao() {
-        if (estabelecimentoPadraoId == null) {
+        // Cada contexto com propriedades próprias tem o próprio banco: o id guardado pode ser de
+        // outro.
+        if (estabelecimentoPadraoId == null
+                || !estabelecimentos.existsById(estabelecimentoPadraoId)) {
             estabelecimentoPadraoId = criarEstabelecimento().getId();
         }
         return estabelecimentos.findById(estabelecimentoPadraoId).orElseThrow();
