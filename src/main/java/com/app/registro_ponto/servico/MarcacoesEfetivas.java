@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -58,6 +59,23 @@ public class MarcacoesEfetivas {
         return juntar(
                 registros.findEfetivasDeTodos(desde, ate),
                 tratamentos.findEfetivasDeTodos(desde, ate));
+    }
+
+    /**
+     * O dia da primeira marcação que o funcionário registrou, mesmo que desconsiderada depois: ele
+     * já trabalhava ali, e é desde então que se espera trabalho (#203).
+     */
+    @Transactional(readOnly = true)
+    public Optional<LocalDate> primeiroDiaRegistrado(Long funcionarioId) {
+        return Stream.concat(
+                        registros
+                                .findFirstByFuncionarioIdOrderByHoraMarcacaoAsc(funcionarioId)
+                                .stream(),
+                        tratamentos
+                                .findFirstByFuncionarioIdOrderByHoraDeclaradaAsc(funcionarioId)
+                                .stream())
+                .map(m -> m.getHoraMarcacao().toLocalDate())
+                .min(Comparator.naturalOrder());
     }
 
     /** Os dias do período em que o RH desconsiderou alguma marcação do funcionário. */
