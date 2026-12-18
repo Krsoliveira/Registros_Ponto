@@ -2,6 +2,7 @@ package com.app.registro_ponto.repositorio;
 
 import com.app.registro_ponto.modelo.DesconsideracaoMarcacao;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +12,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface DesconsideracaoMarcacaoRepositorio
         extends JpaRepository<DesconsideracaoMarcacao, Long> {
+
+    /** As desconsiderações das marcações originais dadas, para mostrar riscadas (uma consulta). */
+    List<DesconsideracaoMarcacao> findByRegistroPontoIdIn(Collection<Long> registroPontoIds);
+
+    /** As desconsiderações das inclusões dadas, para mostrar riscadas (uma consulta). */
+    List<DesconsideracaoMarcacao> findByTratamentoIdIn(Collection<Long> tratamentoIds);
 
     boolean existsByRegistroPontoId(Long registroPontoId);
 

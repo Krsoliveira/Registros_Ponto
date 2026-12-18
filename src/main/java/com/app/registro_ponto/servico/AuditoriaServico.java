@@ -7,6 +7,7 @@ import com.app.registro_ponto.dto.PaginaDTO;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.TipoEvento;
+import com.app.registro_ponto.modelo.TratamentoMarcacao;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
@@ -17,6 +18,7 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -39,16 +41,19 @@ public class AuditoriaServico {
     private final RegistroPontoRepositorio registros;
     private final TrilhaServico trilha;
     private final TratamentoMarcacaoRepositorio tratamentos;
+    private final MarcacoesEfetivas efetivas;
 
     public AuditoriaServico(
             FuncionarioRepositorio funcionarios,
             RegistroPontoRepositorio registros,
             TrilhaServico trilha,
-            TratamentoMarcacaoRepositorio tratamentos) {
+            TratamentoMarcacaoRepositorio tratamentos,
+            MarcacoesEfetivas efetivas) {
         this.funcionarios = funcionarios;
         this.registros = registros;
         this.trilha = trilha;
         this.tratamentos = tratamentos;
+        this.efetivas = efetivas;
     }
 
     /** Lista de funcionários (CPF mascarado). Não traz localização, então não gera evento. */
@@ -112,7 +117,10 @@ public class AuditoriaServico {
                                 encontradas.getSize(),
                                 itens.size(),
                                 comLocalizacao));
-        return pagina(encontradas.map(MarcacaoAuditoriaDTO::de));
+        // O que o RH desconsiderou continua na consulta, marcado e com o motivo (ADR-0010).
+        Map<Long, String> motivos =
+                efetivas.motivosDeRegistros(itens.stream().map(RegistroPonto::getId).toList());
+        return pagina(encontradas.map(r -> MarcacaoAuditoriaDTO.de(r, motivos.get(r.getId()))));
     }
 
     /**
@@ -133,14 +141,16 @@ public class AuditoriaServico {
                         .findByMatricula(matricula.trim())
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
-        return pagina(
-                tratamentos
-                        .findByFuncionarioIdAndHoraDeclaradaBetween(
-                                funcionario.getId(),
-                                inicio.atStartOfDay(),
-                                fim.atTime(LocalTime.MAX),
-                                pedido(pagina, tamanho, Sort.by("horaDeclarada", "id").ascending()))
-                        .map(InclusaoAuditoriaDTO::de));
+        Page<TratamentoMarcacao> encontradas =
+                tratamentos.findByFuncionarioIdAndHoraDeclaradaBetween(
+                        funcionario.getId(),
+                        inicio.atStartOfDay(),
+                        fim.atTime(LocalTime.MAX),
+                        pedido(pagina, tamanho, Sort.by("horaDeclarada", "id").ascending()));
+        Map<Long, String> motivos =
+                efetivas.motivosDeInclusoes(
+                        encontradas.getContent().stream().map(TratamentoMarcacao::getId).toList());
+        return pagina(encontradas.map(t -> InclusaoAuditoriaDTO.de(t, motivos.get(t.getId()))));
     }
 
     private static PageRequest pedido(int pagina, int tamanho, Sort ordem) {

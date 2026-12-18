@@ -15,9 +15,11 @@ public record InclusaoAuditoriaDTO(
         String tipoLabel,
         String justificativa,
         String incluidaEm,
-        String incluidaPor) {
+        String incluidaPor,
+        boolean desconsiderada,
+        String motivoDaDesconsideracao) {
 
-    public static InclusaoAuditoriaDTO de(TratamentoMarcacao t) {
+    public static InclusaoAuditoriaDTO de(TratamentoMarcacao t, String motivoDaDesconsideracao) {
         ZoneOffset deslocamento = ZoneOffset.ofTotalSeconds(t.getFusoMinutos() * 60);
         return new InclusaoAuditoriaDTO(
                 t.getId(),
@@ -26,6 +28,8 @@ public record InclusaoAuditoriaDTO(
                 t.getTipoMarcacao().getLabel(),
                 t.getJustificativa(),
                 t.getInstanteRegistro().atOffset(deslocamento).toString(),
-                t.getAtorLogin());
+                t.getAtorLogin(),
+                motivoDaDesconsideracao != null,
+                motivoDaDesconsideracao);
     }
 }
