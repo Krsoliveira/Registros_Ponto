@@ -23,7 +23,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 ## Regras de negócio
 
 - **RN-01** Só quem tem `TRATAR_MARCACAO` trata marcações. ADMIN e RH a recebem por padrão; os perfis funcionário e auditor **não podem** recebê-la (o serviço recusa e o banco tem CHECK). Funcionário e auditor recebem 403.
-- **RN-02** Ninguém trata as próprias marcações.
+- **RN-02** Ninguém trata as próprias marcações, e só conta vinculada a um funcionário trata: a conta sem funcionário (como o `admin` inicial) recebe 403, para a trilha sempre identificar uma pessoa do quadro (#204).
 - **RN-03** O fluxo principal é **substituir**: desconsiderar a marcação errada e incluir a certa na mesma operação, tudo ou nada. **Desconsiderar** sozinho só é aceito quando não deixa o dia incompleto (ver RN-07).
 - **RN-04** A marcação desconsiderada **não some nem muda**: a original continua intacta e na cadeia de hash (NSR e hash intactos; a verificação da cadeia não é afetada). Aparece riscada, com o motivo, no histórico, no relatório e na auditoria, para funcionário, RH e auditor.
 - **RN-05** Cada marcação (original ou inclusão) tem no máximo uma desconsideração. Não há desfazer: a tabela é imutável, e corrigir uma desconsideração é incluir a marcação de novo.
@@ -115,7 +115,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | P7 | Até onde bloquear o funcionário, e o RH pode só incluir? | Kaique | 2026-12-17: dia inteiro; o RH pode só incluir (RN-15) |
 | P8 | O motivo é texto livre, imutável e visível ao funcionário, ao RH e ao auditor: pode receber dado de saúde ou de terceiro | Kaique, jurídico | |
 | P9 | O banco de horas começa na primeira marcação original, mesmo desconsiderada? | Kaique | Sim, decidido em 17/12/2026 e entregue na #203 |
-| P10 | Tratar exige conta com funcionário vinculado? Sem isso, a conta `admin` pode tratar as marcações de quem a usa (#204) | Kaique | |
+| P10 | Tratar exige conta com funcionário vinculado? | Kaique | Sim, decidido em 17/12/2026 e entregue na #204 |
 
 ## Tarefas
 
@@ -138,7 +138,7 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 | CA-01 | `TratamentoDeMarcacaoApiTest.semPermissao` |
 | CA-02 | `TratamentoDeMarcacaoApiTest.rhEAdminTratam` |
 | CA-03 | `TratamentoRecusadoTest.chaveDesligada` (as já gravadas continuam fora do cálculo: `DesconsideracaoNoCalculoTest`, que roda com a chave desligada) |
-| CA-04 | `TratamentoDeMarcacaoApiTest.propriasMarcacoes` |
+| CA-04 | `TratamentoDeMarcacaoApiTest.propriasMarcacoes` e `contaSemFuncionario` |
 | CA-05 | `TratamentoDeMarcacaoApiTest.umaDesconsideracaoPorMarcacao` |
 | CA-06 | `TratamentoDeMarcacaoApiTest.motivo` |
 | CA-07 | `TratamentoDeMarcacaoApiTest.janela` (a janela das inclusões entra no 5d) |

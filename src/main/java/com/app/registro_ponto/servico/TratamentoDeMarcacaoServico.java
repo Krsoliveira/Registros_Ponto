@@ -158,8 +158,16 @@ public class TratamentoDeMarcacaoServico {
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
     }
 
+    /**
+     * Quem trata é uma pessoa do quadro, diferente do alvo: conta sem funcionário vinculado (como o
+     * admin inicial) não trata, para a trilha sempre dizer quem foi (#204).
+     */
     private static void exigirDeOutraPessoa(Usuario ator, Funcionario alvo) {
-        if (ator.getFuncionario() != null && ator.getFuncionario().getId().equals(alvo.getId())) {
+        if (ator.getFuncionario() == null) {
+            throw new AccessDeniedException(
+                    "Só conta vinculada a um funcionário pode tratar marcações.");
+        }
+        if (ator.getFuncionario().getId().equals(alvo.getId())) {
             throw new AccessDeniedException("Ninguém trata as próprias marcações.");
         }
     }

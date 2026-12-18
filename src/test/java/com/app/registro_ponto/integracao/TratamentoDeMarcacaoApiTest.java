@@ -174,6 +174,24 @@ class TratamentoDeMarcacaoApiTest extends IntegracaoBase {
         }
     }
 
+    @Test
+    @DisplayName("#204: conta sem funcionário vinculado não trata marcação de ninguém")
+    void contaSemFuncionario() throws Exception {
+        Usuario alvo = comEntradaSolta();
+        for (Perfil perfil : new Perfil[] {Perfil.RH, Perfil.ADMIN}) {
+            Usuario conta = criarUsuario(perfil);
+            conta.setFuncionario(null);
+            usuarios.save(conta);
+
+            assertThat(tratar(entrar(conta), pedidoDaEntrada(alvo)))
+                    .as(perfil.name())
+                    .isEqualTo(403);
+        }
+
+        assertThat(gravadas(alvo)).isZero();
+        assertThat(eventos(alvo)).isEmpty();
+    }
+
     // ── o que é recusado ────────────────────────────────────────────────
 
     @Test
