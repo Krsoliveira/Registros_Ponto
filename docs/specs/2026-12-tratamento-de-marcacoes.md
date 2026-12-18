@@ -76,6 +76,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
   - Amplia o CHECK de tipo de `evento_arp` com `MARCACAO_DESCONSIDERADA` e o CHECK de recurso de `permissoes_perfil` com `TRATAR_MARCACAO` (ADMIN e RH por padrão; auditor nunca, como já é para `FUNCIONARIO_CRUD`).
 - `POST /api/ponto/tratamentos`, protegido por `TRATAR_MARCACAO`. Corpo: `{ matricula, desconsiderar: [{ origem: "REGISTRO" | "INCLUSAO", id }], incluir: [{ tipoMarcacao, dataHora }], motivo }`. Resposta: o resultado, com as marcações desconsideradas e as incluídas.
 - Limites e respostas do `POST` (5c): até 6 marcações por pedido, o mesmo teto da inclusão; marcação repetida no pedido, de outra pessoa, inexistente, fora da janela ou já desconsiderada dá 400; tratar as próprias dá 403. Até o 5d, `incluir` com itens dá 400, para uma substituição não virar só uma desconsideração. O histórico de um funcionário desativado também pode ser tratado.
+- Leitura rígida do corpo do `POST` (#205): campo desconhecido, número como texto (`"12"`), decimal onde se espera inteiro (`12.9`) e texto onde se espera número dão 400 com "Corpo da requisição inválido.", sem eco do valor. Teste: `TratamentoDeMarcacaoApiTest.corpoRigido`.
 - Campos novos nas listas (histórico, relatório, auditoria): `desconsiderada` (boolean) e `motivoDaDesconsideracao`.
 - Contrato só cresce: nada é removido.
 - Chave: `app.tratamento.desconsideracao-pelo-rh` (`TRATAMENTO_DESCONSIDERACAO_PELO_RH`), desligada por padrão.
