@@ -1,0 +1,32 @@
+package com.app.registro_ponto.controlador;
+
+import com.app.registro_ponto.dto.TratamentoRequestDTO;
+import com.app.registro_ponto.dto.TratamentoResultadoDTO;
+import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.servico.TratamentoDeMarcacaoServico;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Tratamento de marcações pelo RH (ADR-0010). Só cria: não há rota para alterar nem desfazer. */
+@RestController
+@RequestMapping("/api/ponto/tratamentos")
+public class TratamentoDeMarcacaoControlador {
+
+    private final TratamentoDeMarcacaoServico tratamentos;
+
+    public TratamentoDeMarcacaoControlador(TratamentoDeMarcacaoServico tratamentos) {
+        this.tratamentos = tratamentos;
+    }
+
+    @PostMapping
+    @PreAuthorize("@permissaoServico.temRecurso('TRATAR_MARCACAO')")
+    public ResponseEntity<TratamentoResultadoDTO> tratar(
+            @AuthenticationPrincipal Usuario usuario, @RequestBody TratamentoRequestDTO pedido) {
+        return ResponseEntity.ok(tratamentos.tratar(usuario, pedido));
+    }
+}

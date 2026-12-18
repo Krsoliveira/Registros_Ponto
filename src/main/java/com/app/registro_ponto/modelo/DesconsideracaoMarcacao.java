@@ -57,6 +57,24 @@ public class DesconsideracaoMarcacao {
 
     protected DesconsideracaoMarcacao() {}
 
+    public DesconsideracaoMarcacao(
+            Funcionario funcionario,
+            UUID pedidoId,
+            OrigemDaMarcacao origem,
+            Long marcacaoId,
+            String motivo,
+            Instant instanteRegistro,
+            Usuario ator) {
+        this.funcionario = funcionario;
+        this.pedidoId = pedidoId;
+        this.registroPontoId = origem == OrigemDaMarcacao.REGISTRO ? marcacaoId : null;
+        this.tratamentoId = origem == OrigemDaMarcacao.INCLUSAO ? marcacaoId : null;
+        this.motivo = motivo;
+        this.instanteRegistro = instanteRegistro;
+        this.ator = ator;
+        this.atorLogin = ator.getLogin();
+    }
+
     public Long getId() {
         return id;
     }

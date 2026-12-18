@@ -57,6 +57,18 @@ public final class AnaliseDeMarcacoes {
         return pendenciasDoDia(dia, doDia, true);
     }
 
+    /**
+     * Quantas marcações do dia estão sem par. Dia passado precisa fechar o par entrada/saída; hoje
+     * o expediente pode estar em curso e só conta o que já está incoerente. É a medida de "o dia
+     * piorou" da inclusão e do tratamento.
+     */
+    public static int quantasSemPar(LocalDate dia, LocalDate hoje, List<Marca> doDia) {
+        if (dia.isBefore(hoje)) {
+            return pendenciasDosDiasFechados(doDia, hoje).size();
+        }
+        return incoerenciasDoDiaEmCurso(dia, doDia).size();
+    }
+
     private static List<Pendencia> pendenciasDoDia(
             LocalDate dia, List<Marca> doDia, boolean aceitaEntradaAbertaNoFim) {
         List<Marca> emOrdem = new ArrayList<>(doDia);

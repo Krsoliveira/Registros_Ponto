@@ -12,6 +12,10 @@ import org.springframework.stereotype.Repository;
 public interface DesconsideracaoMarcacaoRepositorio
         extends JpaRepository<DesconsideracaoMarcacao, Long> {
 
+    boolean existsByRegistroPontoId(Long registroPontoId);
+
+    boolean existsByTratamentoId(Long tratamentoId);
+
     /** A hora de cada marcação original desconsiderada do funcionário no período. */
     @Query(
             "select r.horaMarcacao from RegistroPonto r, DesconsideracaoMarcacao d"
