@@ -293,6 +293,16 @@ class DesconsideracaoNoBancoTest extends IntegracaoBase {
                 .doesNotThrowAnyException();
     }
 
+    @Test
+    @DisplayName("o erro do banco não devolve a linha recusada, que iria para o log")
+    void erroDoBancoSemALinha() {
+        Cenario c = cenario();
+
+        assertThatThrownBy(() -> inserirDoRegistro(c, c.registroId(), "sigiloso"))
+                .hasMessageContaining("ck_desconsideracao_motivo")
+                .hasMessageNotContaining("sigiloso");
+    }
+
     // ── permissão nova ──────────────────────────────────────────────────
 
     @Test

@@ -3,6 +3,7 @@ package com.app.registro_ponto.servico;
 import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
 import com.app.registro_ponto.dominio.JanelaDeTratamento;
 import com.app.registro_ponto.dominio.Marcacao;
+import com.app.registro_ponto.dominio.TextoLivre;
 import com.app.registro_ponto.dto.DeclaracaoDePeriodoDTO;
 import com.app.registro_ponto.dto.InclusaoDeMarcacaoRequestDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
@@ -276,14 +277,18 @@ public class InclusaoDeMarcacaoServico {
 
     private static String justificativaValida(String justificativa) {
         String texto = justificativa == null ? "" : justificativa.trim();
-        if (texto.length() < JUSTIFICATIVA_MINIMA) {
+        if (TextoLivre.tamanho(texto) < JUSTIFICATIVA_MINIMA
+                || !TextoLivre.temLetraOuDigito(texto)) {
             throw new IllegalArgumentException(
                     "Explique por que a marcação ficou de fora (mínimo de %d caracteres)."
                             .formatted(JUSTIFICATIVA_MINIMA));
         }
-        if (texto.length() > JUSTIFICATIVA_MAXIMA) {
+        if (TextoLivre.tamanho(texto) > JUSTIFICATIVA_MAXIMA) {
             throw new IllegalArgumentException(
                     "A justificativa tem no máximo %d caracteres.".formatted(JUSTIFICATIVA_MAXIMA));
+        }
+        if (TextoLivre.temControle(texto)) {
+            throw new IllegalArgumentException("A justificativa tem caracteres inválidos.");
         }
         return texto;
     }
