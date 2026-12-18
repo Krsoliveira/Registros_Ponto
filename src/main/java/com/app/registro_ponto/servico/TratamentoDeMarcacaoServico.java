@@ -4,6 +4,7 @@ import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
 import com.app.registro_ponto.dominio.JanelaDeTratamento;
 import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dominio.TextoLivre;
+import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.dto.TratamentoRequestDTO;
 import com.app.registro_ponto.dto.TratamentoResultadoDTO;
 import com.app.registro_ponto.modelo.DesconsideracaoMarcacao;
@@ -25,7 +26,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,6 +61,8 @@ public class TratamentoDeMarcacaoServico {
     private final DesconsideracaoMarcacaoRepositorio desconsideracoes;
     private final MarcacoesEfetivas efetivas;
     private final TrilhaServico trilha;
+    private final InclusaoDeMarcacaoServico inclusao;
+    private final RegistroPontoServico registroPontoServico;
 
     public TratamentoDeMarcacaoServico(
             @Value("${app.tratamento.desconsideracao-pelo-rh:false}") boolean habilitada,
@@ -67,7 +72,9 @@ public class TratamentoDeMarcacaoServico {
             TratamentoMarcacaoRepositorio inclusoes,
             DesconsideracaoMarcacaoRepositorio desconsideracoes,
             MarcacoesEfetivas efetivas,
-            TrilhaServico trilha) {
+            TrilhaServico trilha,
+            InclusaoDeMarcacaoServico inclusao,
+            RegistroPontoServico registroPontoServico) {
         this.habilitada = habilitada;
         this.relogio = relogio;
         this.funcionarios = funcionarios;
@@ -76,6 +83,8 @@ public class TratamentoDeMarcacaoServico {
         this.desconsideracoes = desconsideracoes;
         this.efetivas = efetivas;
         this.trilha = trilha;
+        this.inclusao = inclusao;
+        this.registroPontoServico = registroPontoServico;
     }
 
     @Transactional
@@ -87,11 +96,16 @@ public class TratamentoDeMarcacaoServico {
         // Primeiro o que não depende do banco: um pedido inválido não chega a segurar a linha.
         String motivo = motivoValido(pedido.motivo());
         List<Chave> chaves = chavesValidas(pedido);
+        List<InclusaoDeMarcacaoServico.Nova> novas = novasValidas(pedido);
+        exigirAlgumaMarcacao(chaves, novas);
         Funcionario funcionario = bloquear(pedido.matricula());
         exigirDeOutraPessoa(ator, funcionario);
+        if (!novas.isEmpty()) {
+            registroPontoServico.exigirCadastroCompleto(funcionario);
+        }
         List<Alvo> alvos = chaves.stream().map(c -> alvo(funcionario, c)).toList();
-        exigirDiasNaoPiorados(funcionario, alvos);
-        return gravar(ator, funcionario, alvos, motivo);
+        exigirDiasNaoPiorados(funcionario, alvos, novas);
+        return gravar(ator, funcionario, alvos, novas, motivo);
     }
 
     private void exigirHabilitada() {
@@ -118,11 +132,8 @@ public class TratamentoDeMarcacaoServico {
     }
 
     private static List<Chave> chavesValidas(TratamentoRequestDTO pedido) {
-        if (pedido.incluir() != null && !pedido.incluir().isEmpty()) {
-            throw new IllegalArgumentException("A inclusão pelo tratamento ainda não existe.");
-        }
         if (pedido.desconsiderar() == null || pedido.desconsiderar().isEmpty()) {
-            throw new IllegalArgumentException("Informe ao menos uma marcação.");
+            return List.of();
         }
         if (pedido.desconsiderar().size() > ALVOS_POR_PEDIDO) {
             throw new IllegalArgumentException(
@@ -134,6 +145,21 @@ public class TratamentoDeMarcacaoServico {
             throw new IllegalArgumentException("Há marcações repetidas no pedido.");
         }
         return chaves;
+    }
+
+    /** Só incluir é válido; só desconsiderar também. Pedido vazio não faz nada. */
+    private static void exigirAlgumaMarcacao(
+            List<Chave> chaves, List<InclusaoDeMarcacaoServico.Nova> novas) {
+        if (chaves.isEmpty() && novas.isEmpty()) {
+            throw new IllegalArgumentException("Informe ao menos uma marcação.");
+        }
+    }
+
+    private List<InclusaoDeMarcacaoServico.Nova> novasValidas(TratamentoRequestDTO pedido) {
+        if (pedido.incluir() == null || pedido.incluir().isEmpty()) {
+            return List.of();
+        }
+        return inclusao.novasValidas(pedido.incluir());
     }
 
     private static Chave chave(TratamentoRequestDTO.Alvo alvo) {
@@ -198,19 +224,37 @@ public class TratamentoDeMarcacaoServico {
         return new Alvo(chave, marcacao);
     }
 
-    /** RN-07: nenhum dia afetado pode ficar com mais marcações sem par do que tinha. */
-    private void exigirDiasNaoPiorados(Funcionario funcionario, List<Alvo> alvos) {
-        Map<LocalDate, List<Alvo>> porDia =
+    /**
+     * RN-07: nenhum dia afetado, tirando os alvos e pondo as novas, pode ficar com mais marcações
+     * sem par do que tinha, nem repetir uma marcação que já existe.
+     */
+    private void exigirDiasNaoPiorados(
+            Funcionario funcionario, List<Alvo> alvos, List<InclusaoDeMarcacaoServico.Nova> novas) {
+        Map<LocalDate, List<Alvo>> alvosPorDia =
                 alvos.stream()
                         .collect(
                                 Collectors.groupingBy(
                                         a -> a.marcacao().getHoraMarcacao().toLocalDate(),
                                         TreeMap::new,
                                         Collectors.toList()));
-        porDia.forEach((dia, doDia) -> exigirDiaNaoPiorado(funcionario, dia, doDia));
+        Map<LocalDate, List<InclusaoDeMarcacaoServico.Nova>> novasPorDia =
+                novas.stream().collect(Collectors.groupingBy(n -> n.hora().toLocalDate()));
+        Set<LocalDate> dias = new TreeSet<>(alvosPorDia.keySet());
+        dias.addAll(novasPorDia.keySet());
+        for (LocalDate dia : dias) {
+            exigirDiaNaoPiorado(
+                    funcionario,
+                    dia,
+                    alvosPorDia.getOrDefault(dia, List.of()),
+                    novasPorDia.getOrDefault(dia, List.of()));
+        }
     }
 
-    private void exigirDiaNaoPiorado(Funcionario funcionario, LocalDate dia, List<Alvo> doDia) {
+    private void exigirDiaNaoPiorado(
+            Funcionario funcionario,
+            LocalDate dia,
+            List<Alvo> doDia,
+            List<InclusaoDeMarcacaoServico.Nova> novasDoDia) {
         List<AnaliseDeMarcacoes.Marca> antes =
                 efetivas
                         .doFuncionario(
@@ -221,11 +265,20 @@ public class TratamentoDeMarcacaoServico {
         List<AnaliseDeMarcacoes.Marca> depois = new ArrayList<>(antes);
         // Marcas iguais (mesma hora e tipo) são intercambiáveis para a análise: sai uma por alvo.
         doDia.forEach(a -> depois.remove(marca(a.marcacao())));
+        for (InclusaoDeMarcacaoServico.Nova nova : novasDoDia) {
+            AnaliseDeMarcacoes.Marca marca = new AnaliseDeMarcacoes.Marca(nova.hora(), nova.tipo());
+            // Contra o dia de antes: trocar uma marcação por outra igual não corrige nada.
+            if (antes.contains(marca) || depois.contains(marca)) {
+                throw new IllegalArgumentException(
+                        "Já existe uma marcação igual em %s.".formatted(dia.format(FMT_DATA)));
+            }
+            depois.add(marca);
+        }
         LocalDate referencia = referenciaDaAnalise(dia, antes);
         if (AnaliseDeMarcacoes.quantasSemPar(dia, referencia, depois)
                 > AnaliseDeMarcacoes.quantasSemPar(dia, referencia, antes)) {
             throw new IllegalArgumentException(
-                    ("Sem essas marcações o dia %s ficaria incompleto: entrada e saída precisam"
+                    ("Com essa mudança o dia %s ficaria incompleto: entrada e saída precisam"
                                     + " alternar.")
                             .formatted(dia.format(FMT_DATA)));
         }
@@ -247,7 +300,11 @@ public class TratamentoDeMarcacaoServico {
     }
 
     private TratamentoResultadoDTO gravar(
-            Usuario ator, Funcionario funcionario, List<Alvo> alvos, String motivo) {
+            Usuario ator,
+            Funcionario funcionario,
+            List<Alvo> alvos,
+            List<InclusaoDeMarcacaoServico.Nova> novas,
+            String motivo) {
         UUID pedidoId = UUID.randomUUID();
         Instant registradaEm = Instant.now(relogio);
         List<TratamentoResultadoDTO.Desconsiderada> gravadas = new ArrayList<>();
@@ -282,7 +339,11 @@ public class TratamentoDeMarcacaoServico {
                             alvo.marcacao().getTipoMarcacao().name(),
                             alvo.marcacao().getHoraMarcacao()));
         }
-        return new TratamentoResultadoDTO(pedidoId, gravadas);
+        List<RegistroPontoDTO> incluidas =
+                novas.isEmpty()
+                        ? List.of()
+                        : inclusao.gravarDoTratamento(ator, funcionario, novas, motivo, pedidoId);
+        return new TratamentoResultadoDTO(pedidoId, gravadas, incluidas);
     }
 
     private record Chave(OrigemDaMarcacao origem, Long id) {}

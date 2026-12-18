@@ -15,6 +15,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import org.hibernate.annotations.Immutable;
 
 /**
@@ -65,6 +66,10 @@ public class TratamentoMarcacao implements Marcacao {
     @Column(name = "ator_login", nullable = false)
     private String atorLogin;
 
+    /** Liga a inclusão ao pedido do RH que a fez (nulo na inclusão do próprio funcionário). */
+    @Column(name = "pedido_id")
+    private UUID pedidoId;
+
     protected TratamentoMarcacao() {}
 
     public TratamentoMarcacao(
@@ -77,6 +82,31 @@ public class TratamentoMarcacao implements Marcacao {
             String justificativa,
             Instant instanteRegistro,
             Usuario ator) {
+        this(
+                funcionario,
+                estabelecimento,
+                tipoMarcacao,
+                instanteDeclarado,
+                fusoMinutos,
+                horaDeclarada,
+                justificativa,
+                instanteRegistro,
+                ator,
+                null);
+    }
+
+    public TratamentoMarcacao(
+            Funcionario funcionario,
+            Estabelecimento estabelecimento,
+            TipoMarcacao tipoMarcacao,
+            Instant instanteDeclarado,
+            short fusoMinutos,
+            LocalDateTime horaDeclarada,
+            String justificativa,
+            Instant instanteRegistro,
+            Usuario ator,
+            UUID pedidoId) {
+        this.pedidoId = pedidoId;
         this.funcionario = funcionario;
         this.estabelecimento = estabelecimento;
         this.tipoMarcacao = tipoMarcacao;
@@ -87,6 +117,10 @@ public class TratamentoMarcacao implements Marcacao {
         this.instanteRegistro = instanteRegistro;
         this.ator = ator;
         this.atorLogin = ator.getLogin();
+    }
+
+    public UUID getPedidoId() {
+        return pedidoId;
     }
 
     public Long getId() {

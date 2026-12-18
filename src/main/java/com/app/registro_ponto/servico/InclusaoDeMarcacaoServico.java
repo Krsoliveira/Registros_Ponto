@@ -33,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -105,7 +106,17 @@ public class InclusaoDeMarcacaoServico {
         List<Nova> novas = novasValidas(pedido);
         exigirDiasNaoTratados(funcionario, novas);
         exigirSequenciaCoerente(funcionario, novas);
-        return gravar(ator, funcionario, novas, justificativa, "");
+        return gravar(ator, funcionario, novas, justificativa, "", null);
+    }
+
+    /**
+     * Grava as inclusões de um pedido de tratamento do RH, já conferidas por quem chama (coerência
+     * do dia, janela e bloqueio do funcionário). Entra na transação do tratamento e leva o mesmo
+     * {@code pedido_id} das desconsiderações.
+     */
+    List<RegistroPontoDTO> gravarDoTratamento(
+            Usuario ator, Funcionario funcionario, List<Nova> novas, String motivo, UUID pedidoId) {
+        return gravar(ator, funcionario, novas, motivo, ";pedido=" + pedidoId, pedidoId);
     }
 
     /**
@@ -166,7 +177,7 @@ public class InclusaoDeMarcacaoServico {
             preenchidos.add(rotulo);
         }
         if (!novas.isEmpty()) {
-            gravar(ator, funcionario, novas, justificativa, ";escala=" + escala.getId());
+            gravar(ator, funcionario, novas, justificativa, ";escala=" + escala.getId(), null);
         }
         return new ResultadoDeclaracaoPeriodoDTO(preenchidos, ignorados, novas.size());
     }
@@ -294,10 +305,15 @@ public class InclusaoDeMarcacaoServico {
     }
 
     private List<Nova> novasValidas(InclusaoDeMarcacaoRequestDTO pedido) {
-        if (pedido == null || pedido.marcacoes() == null || pedido.marcacoes().isEmpty()) {
+        return novasValidas(pedido == null ? null : pedido.marcacoes());
+    }
+
+    /** Lê e confere os horários sem tocar o banco: tipo, hora, passado, janela e repetidas. */
+    List<Nova> novasValidas(List<InclusaoDeMarcacaoRequestDTO.NovaMarcacao> marcacoes) {
+        if (marcacoes == null || marcacoes.isEmpty()) {
             throw new IllegalArgumentException("Informe ao menos uma marcação.");
         }
-        if (pedido.marcacoes().size() > MARCACOES_POR_PEDIDO) {
+        if (marcacoes.size() > MARCACOES_POR_PEDIDO) {
             throw new IllegalArgumentException(
                     "No máximo %d marcações por pedido.".formatted(MARCACOES_POR_PEDIDO));
         }
@@ -305,7 +321,7 @@ public class InclusaoDeMarcacaoServico {
         LocalDate hoje = LocalDate.now(relogio);
         List<Nova> novas = new ArrayList<>();
         Set<String> chaves = new HashSet<>();
-        for (InclusaoDeMarcacaoRequestDTO.NovaMarcacao item : pedido.marcacoes()) {
+        for (InclusaoDeMarcacaoRequestDTO.NovaMarcacao item : marcacoes) {
             Nova nova = nova(item, agora, hoje);
             if (!chaves.add(nova.hora() + "|" + nova.tipo())) {
                 throw new IllegalArgumentException("Há marcações repetidas no pedido.");
@@ -421,7 +437,8 @@ public class InclusaoDeMarcacaoServico {
             Funcionario funcionario,
             List<Nova> novas,
             String justificativa,
-            String origem) {
+            String origem,
+            UUID pedidoId) {
         Instant registradaEm = Instant.now(relogio);
         List<RegistroPontoDTO> gravadas = new ArrayList<>();
         for (Nova nova : novas) {
@@ -436,7 +453,8 @@ public class InclusaoDeMarcacaoServico {
                                     nova.hora(),
                                     justificativa,
                                     registradaEm,
-                                    ator));
+                                    ator,
+                                    pedidoId));
             // Sem rastro não há inclusão: a trilha é gravada na mesma transação (MANDATORY).
             trilha.registrar(
                     TipoEvento.INCLUSAO_DE_MARCACAO,
@@ -449,5 +467,5 @@ public class InclusaoDeMarcacaoServico {
         return gravadas;
     }
 
-    private record Nova(LocalDateTime hora, TipoMarcacao tipo, Instant instante, short fuso) {}
+    record Nova(LocalDateTime hora, TipoMarcacao tipo, Instant instante, short fuso) {}
 }
