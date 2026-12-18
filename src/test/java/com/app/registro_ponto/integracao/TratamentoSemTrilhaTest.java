@@ -10,6 +10,8 @@ import com.app.registro_ponto.modelo.TipoEvento;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
 import com.app.registro_ponto.servico.TrilhaServico;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -58,5 +60,49 @@ class TratamentoSemTrilhaTest extends IntegracaoBase {
                                 Long.class,
                                 alvo.getFuncionario().getId()))
                 .isZero();
+    }
+
+    @Test
+    @DisplayName("se a trilha da inclusão falha, a desconsideração já gravada também some")
+    void trilhaDaInclusaoFalhaDesfazATudo() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario alvo = criarUsuario(Perfil.FUNCIONARIO, est);
+        semearMarcacaoEm(alvo.getFuncionario(), est, "ENTRADA", 1, "07:10");
+        semearMarcacaoEm(alvo.getFuncionario(), est, "SAIDA_FINAL", 1, "17:00");
+        JdbcTemplate jdbc = new JdbcTemplate(fonte);
+        long id =
+                jdbc.queryForObject(
+                        "SELECT id FROM registros_ponto WHERE funcionario_id = ? AND tipo_marcacao"
+                                + " = 'ENTRADA'",
+                        Long.class,
+                        alvo.getFuncionario().getId());
+        doThrow(new IllegalStateException("trilha indisponível"))
+                .when(trilha)
+                .registrar(eq(TipoEvento.INCLUSAO_DE_MARCACAO), any(), any(), any());
+        String corpo =
+                ("{\"matricula\":\"%s\",\"desconsiderar\":[{\"origem\":\"REGISTRO\",\"id\":%d}],"
+                                + "\"incluir\":[{\"tipoMarcacao\":\"ENTRADA\",\"dataHora\":\"%sT08:00\"}],"
+                                + "\"motivo\":\"Marcou o horário errado\"}")
+                        .formatted(
+                                alvo.getFuncionario().getMatricula(),
+                                id,
+                                LocalDate.now(ZoneId.of("America/Sao_Paulo")).minusDays(1));
+
+        int status =
+                enviar(entrar(criarUsuario(Perfil.RH)), "/api/ponto/tratamentos", corpo)
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
+
+        assertThat(status).isEqualTo(500);
+        for (String tabela : new String[] {"desconsideracao_marcacao", "tratamento_marcacao"}) {
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT count(*) FROM " + tabela + " WHERE funcionario_id = ?",
+                                    Long.class,
+                                    alvo.getFuncionario().getId()))
+                    .as(tabela)
+                    .isZero();
+        }
     }
 }

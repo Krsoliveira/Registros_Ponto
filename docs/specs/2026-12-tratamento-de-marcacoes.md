@@ -75,7 +75,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
   - Só inserção: gatilho `bloquear_alteracao()` e `REVOKE` de UPDATE, DELETE e TRUNCATE do papel `registro_ponto_app`.
   - Amplia o CHECK de tipo de `evento_arp` com `MARCACAO_DESCONSIDERADA` e o CHECK de recurso de `permissoes_perfil` com `TRATAR_MARCACAO` (ADMIN e RH por padrão; auditor nunca, como já é para `FUNCIONARIO_CRUD`).
 - `POST /api/ponto/tratamentos`, protegido por `TRATAR_MARCACAO`. Corpo: `{ matricula, desconsiderar: [{ origem: "REGISTRO" | "INCLUSAO", id }], incluir: [{ tipoMarcacao, dataHora }], motivo }`. Resposta: o resultado, com as marcações desconsideradas e as incluídas.
-- Limites e respostas do `POST` (5c): até 6 marcações por pedido, o mesmo teto da inclusão; marcação repetida no pedido, de outra pessoa, inexistente, fora da janela ou já desconsiderada dá 400; tratar as próprias dá 403. Até o 5d, `incluir` com itens dá 400, para uma substituição não virar só uma desconsideração. O histórico de um funcionário desativado também pode ser tratado.
+- Limites e respostas do `POST` (5c): até 6 marcações por pedido, o mesmo teto da inclusão; marcação repetida no pedido, de outra pessoa, inexistente, fora da janela ou já desconsiderada dá 400; tratar as próprias dá 403. Com `incluir` (5d): até 6 inclusões por pedido, no passado e na janela de 30 dias; `desconsiderar` pode ir vazio (só incluir), e pedido sem nenhuma das duas listas dá 400. O motivo vale também como justificativa de cada inclusão. O dia é conferido já sem os alvos e com as novas (RN-07), e marcação nova igual a uma que já existe dá 400. O RH só inclui para outra pessoa (403 para si) e o funcionário precisa ter cadastro completo (estabelecimento). Trocar uma marcação por outra de mesma hora e tipo também dá 400, porque não corrige nada (premissa do 5d-2). A resposta traz `incluidas`, com as marcações gravadas, além de `desconsideradas`. O histórico de um funcionário desativado também pode ser tratado.
 - Leitura rígida do corpo do `POST` (#205): campo desconhecido, número como texto (`"12"`), decimal onde se espera inteiro (`12.9`) e texto onde se espera número dão 400 com "Corpo da requisição inválido.", sem eco do valor. Teste: `TratamentoDeMarcacaoApiTest.corpoRigido`.
 - Campos novos nas listas (histórico, relatório, auditoria): `desconsiderada` (boolean) e `motivoDaDesconsideracao`.
 - Contrato só cresce: nada é removido.
@@ -126,7 +126,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | 5b | O cálculo deixa de contar a desconsiderada (painel inclusive, #194); o funcionário não mexe no dia tratado | CA-11, CA-12, CA-21 | Feito |
 | #196 | Só o ADMIN administra contas RH (antes do 5c) | CA-24 | Feito |
 | 5c | API para desconsiderar, com autorização, trilha e chave | CA-01 a CA-08, CA-13 a CA-15 | Em revisão |
-| 5d | API para substituir e para só incluir | CA-09, CA-10, CA-22, CA-23 | A fazer |
+| 5d | API para substituir e para só incluir | CA-09, CA-10, CA-22, CA-23 | Em revisão |
 | 5e | Histórico, relatório e auditoria mostram a marcação com o motivo | CA-17, CA-18 | A fazer |
 | 5f | Tela do RH | CA-17 | A fazer |
 
@@ -142,10 +142,14 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 | CA-04 | `TratamentoDeMarcacaoApiTest.propriasMarcacoes` e `contaSemFuncionario` |
 | CA-05 | `TratamentoDeMarcacaoApiTest.umaDesconsideracaoPorMarcacao` |
 | CA-06 | `TratamentoDeMarcacaoApiTest.motivo` |
-| CA-07 | `TratamentoDeMarcacaoApiTest.janela` (a janela das inclusões entra no 5d) |
+| CA-07 | `TratamentoDeMarcacaoApiTest.janela`, `SubstituicaoDeMarcacaoApiTest.inclusaoRecusadaDerrubaTudo` (futuro e fora da janela) |
 | CA-08 | `TratamentoDeMarcacaoApiTest.diaNaoPiora`, `diaDeHojeEncerradoNaoPerdeASaida`, `doisDias` |
-| CA-13 | `TratamentoDeMarcacaoApiTest.trilha`, `diaNaoPiora`, `tudoOuNada` (a inclusão entra no 5d) |
-| CA-14 | `TratamentoSemTrilhaTest.trilhaFalhaDesfazATudo` |
+| CA-13 | `TratamentoDeMarcacaoApiTest.trilha`, `diaNaoPiora`, `tudoOuNada`; `SubstituicaoDeMarcacaoApiTest.trilhaDaInclusao` |
+| CA-14 | `TratamentoSemTrilhaTest.trilhaFalhaDesfazATudo`, `trilhaDaInclusaoFalhaDesfazATudo` |
+| CA-09 | `SubstituicaoDeMarcacaoApiTest.substituir`, `trocaQuePioraODia` |
+| CA-10 | `SubstituicaoDeMarcacaoApiTest.inclusaoRecusadaDerrubaTudo`; `TratamentoSemTrilhaTest.trilhaDaInclusaoFalhaDesfazATudo` |
+| CA-22 | `SubstituicaoDeMarcacaoApiTest.soIncluir`, `soIncluirQuePioraODia`, `naoIncluiParaSiMesmo` |
+| CA-23 | `SubstituicaoDeMarcacaoApiTest.substituir` |
 | CA-15 | `TratamentoDeMarcacaoApiTest.simultaneos`, `simultaneosEmAlvosDiferentes` |
 | CA-11 | `DesconsideracaoNoCalculoTest` (horas e banco de horas, pendências, tipos disponíveis, pontos abertos, painel do funcionário, inclusão desconsiderada) |
 | CA-12 | `DesconsideracaoNoCalculoTest.originalIntactaECadeiaValida` |
