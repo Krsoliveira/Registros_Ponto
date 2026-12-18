@@ -38,4 +38,8 @@ public interface TratamentoMarcacaoRepositorio extends JpaRepository<TratamentoM
 
     Page<TratamentoMarcacao> findByFuncionarioIdOrderByHoraDeclaradaDescIdDesc(
             Long funcionarioId, Pageable pagina);
+
+    /** A mais antiga do funcionário, desconsiderada ou não. */
+    java.util.Optional<TratamentoMarcacao> findFirstByFuncionarioIdOrderByHoraDeclaradaAsc(
+            Long funcionarioId);
 }

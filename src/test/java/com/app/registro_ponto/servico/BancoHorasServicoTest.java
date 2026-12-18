@@ -100,6 +100,8 @@ class BancoHorasServicoTest {
         saida.setHoraMarcacao(LocalDateTime.of(dia, LocalTime.of(8, 0).plusHours(8)));
         when(registros.findEfetivasDoFuncionario(eq(ID), any(), any()))
                 .thenReturn(List.of(entrada, saida));
+        when(registros.findFirstByFuncionarioIdOrderByHoraMarcacaoAsc(ID))
+                .thenReturn(Optional.of(entrada));
     }
 
     /** Só a entrada, sem saída: nenhuma hora trabalhada. */
@@ -109,6 +111,8 @@ class BancoHorasServicoTest {
         entrada.setHoraMarcacao(LocalDateTime.of(dia, LocalTime.of(8, 0)));
         when(registros.findEfetivasDoFuncionario(eq(ID), any(), any()))
                 .thenReturn(List.of(entrada));
+        when(registros.findFirstByFuncionarioIdOrderByHoraMarcacaoAsc(ID))
+                .thenReturn(Optional.of(entrada));
     }
 
     /**
@@ -278,6 +282,11 @@ class BancoHorasServicoTest {
     @DisplayName("erro inesperado ao calcular o saldo atual não vira zero silencioso")
     void saldoAtualNaoEscondeErroDeSistema() {
         funcionarioComCarga(40);
+        RegistroPonto primeira = new RegistroPonto();
+        primeira.setHoraMarcacao(
+                LocalDateTime.of(LocalDate.now().minusDays(3), LocalTime.of(8, 0)));
+        when(registros.findFirstByFuncionarioIdOrderByHoraMarcacaoAsc(ID))
+                .thenReturn(Optional.of(primeira));
         when(registros.findEfetivasDoFuncionario(eq(ID), any(), any()))
                 .thenThrow(new IllegalStateException("banco indisponível"));
 

@@ -94,6 +94,37 @@ class DesconsideracaoNoCalculoTest extends IntegracaoBase {
                 .isEqualTo(9.0);
     }
 
+    @Test
+    @DisplayName("#203: desconsiderar o primeiro dia não adia o início do banco de horas")
+    void inicioDoBancoNaoMuda() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        u.getFuncionario().setPrimeiroDiaDeTrabalho(LocalDate.now(ZONA).minusDays(30));
+        funcionarios.save(u.getFuncionario());
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", 10, "08:00");
+        long primeiraEntrada = idDaMarcacao(u, "ENTRADA");
+        semearMarcacaoEm(u.getFuncionario(), est, "SAIDA_FINAL", 10, "17:00");
+        long primeiraSaida = idDaMarcacao(u, "SAIDA_FINAL");
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", 2, "08:00");
+        semearMarcacaoEm(u.getFuncionario(), est, "SAIDA_FINAL", 2, "17:00");
+        String token = entrar(u);
+        double esperado = json(token, "/api/banco-horas").get("totalEsperado").asDouble();
+
+        desconsiderarMarcacao(u, primeiraEntrada);
+        desconsiderarMarcacao(u, primeiraSaida);
+
+        JsonNode banco = json(token, "/api/banco-horas");
+        assertThat(banco.get("totalEsperado").asDouble()).isEqualTo(esperado);
+        assertThat(banco.get("totalTrabalhado").asDouble()).isEqualTo(9.0);
+
+        desconsiderarMarcacao(u, idDaMarcacao(u, "ENTRADA"));
+        desconsiderarMarcacao(u, idDaMarcacao(u, "SAIDA_FINAL"));
+
+        JsonNode semNada = json(token, "/api/banco-horas");
+        assertThat(semNada.get("totalEsperado").asDouble()).isEqualTo(esperado);
+        assertThat(semNada.get("totalTrabalhado").asDouble()).isZero();
+    }
+
     // ── pendências ──────────────────────────────────────────────────────
 
     @Test

@@ -65,4 +65,8 @@ public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, L
             """)
     Optional<RegistroPonto> findUltimaMarcacaoDoDia(
             Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
+
+    /** A mais antiga do funcionário, desconsiderada ou não. */
+    java.util.Optional<RegistroPonto> findFirstByFuncionarioIdOrderByHoraMarcacaoAsc(
+            Long funcionarioId);
 }

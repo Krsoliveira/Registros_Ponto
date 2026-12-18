@@ -31,7 +31,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 - **RN-07** Coerência: a operação não pode piorar nenhum dia afetado (não deixar mais marcações sem par do que antes). Reaproveita `AnaliseDeMarcacoes` e a regra da inclusão (ADR-0008). Na desconsideração, o dia de hoje com a saída final já batida conta como dia fechado.
 - **RN-08** Janela de 30 dias (`JanelaDeTratamento.DIAS`, a mesma da inclusão), para o alvo da desconsideração e para as novas inclusões. Inclusão só no passado.
 - **RN-09** Atomicidade: se qualquer parte falha (inclusão recusada, trilha, validação), nada é desconsiderado nem incluído.
-- **RN-10** Efeito no cálculo: tudo o que calcula passa por `MarcacoesEfetivas`, que passa a excluir as desconsideradas: banco de horas, resumo, painel, pendências e tipos disponíveis do dia. Leituras diretas tratadas à parte: histórico (`listarRegistros`), `AuditoriaServico` a lista de inclusões (`InclusaoDeMarcacaoServico.listar`) e a consulta `countFuncionariosComPontoAberto` do painel. Para exibição, uma variante devolve também as desconsideradas, marcadas.
+- **RN-10** Efeito no cálculo: tudo o que calcula passa por `MarcacoesEfetivas`, que passa a excluir as desconsideradas: banco de horas, resumo, painel, pendências e tipos disponíveis do dia. Leituras diretas tratadas à parte: histórico (`listarRegistros`), `AuditoriaServico` a lista de inclusões (`InclusaoDeMarcacaoServico.listar`) e a consulta `countFuncionariosComPontoAberto` do painel. Para exibição, uma variante devolve também as desconsideradas, marcadas. Exceção: o **início** do banco de horas é a primeira marcação registrada (original ou incluída), mesmo desconsiderada, porque o funcionário já trabalhava ali; desconsiderar o primeiro dia não adia o esperado nem zera o banco (#203).
 - **RN-11** Trilha: `MARCACAO_DESCONSIDERADA` por alvo e `INCLUSAO_DE_MARCACAO` por inclusão (autor = quem trata), na mesma transação. Sem trilha, nada é gravado (fail-closed).
 - **RN-12** Um pedido por vez por funcionário: bloqueio pessimista do funcionário antes de conferir, como a marcação e, desde 2026-12-02, a inclusão e a declaração de período.
 - **RN-13** Imutabilidade no banco: `desconsideracao_marcacao` só aceita inserção (gatilho `bloquear_alteracao()` e `REVOKE` de UPDATE, DELETE e TRUNCATE do papel `registro_ponto_app`; entra em `PapelDoBancoGuarda.TABELAS_IMUTAVEIS`).
@@ -114,7 +114,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | P6 | Só o ADMIN pode criar, promover ou redefinir a senha de uma conta RH? | Kaique | 2026-12-17: sim (RN-17, #196) |
 | P7 | Até onde bloquear o funcionário, e o RH pode só incluir? | Kaique | 2026-12-17: dia inteiro; o RH pode só incluir (RN-15) |
 | P8 | O motivo é texto livre, imutável e visível ao funcionário, ao RH e ao auditor: pode receber dado de saúde ou de terceiro | Kaique, jurídico | |
-| P9 | O banco de horas começa na primeira marcação original, mesmo desconsiderada? Resolver antes de ligar a chave (#203) | Kaique | |
+| P9 | O banco de horas começa na primeira marcação original, mesmo desconsiderada? | Kaique | Sim, decidido em 17/12/2026 e entregue na #203 |
 | P10 | Tratar exige conta com funcionário vinculado? Sem isso, a conta `admin` pode tratar as marcações de quem a usa (#204) | Kaique | |
 
 ## Tarefas
