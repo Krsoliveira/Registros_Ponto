@@ -398,27 +398,14 @@ public class InclusaoDeMarcacaoServico {
             depois.add(marca);
         }
         LocalDate hoje = LocalDate.now(relogio);
-        int semParAntes = marcasSemPar(dia, hoje, antes);
-        int semParDepois = marcasSemPar(dia, hoje, depois);
+        int semParAntes = AnaliseDeMarcacoes.quantasSemPar(dia, hoje, antes);
+        int semParDepois = AnaliseDeMarcacoes.quantasSemPar(dia, hoje, depois);
         if (semParDepois > semParAntes) {
             throw new IllegalArgumentException(
                     ("Essas marcações deixariam o dia %s incoerente: entrada e saída precisam"
                                     + " alternar. Confira as marcações do dia e inclua, juntas, as que faltam.")
                             .formatted(dia.format(FMT_DATA)));
         }
-    }
-
-    /**
-     * Dia passado precisa fechar o par entrada/saída. Hoje o expediente pode estar em curso: só
-     * conta o que já está incoerente (saída sem entrada, duas entradas seguidas), para permitir
-     * incluir a entrada esquecida sem aceitar uma sequência impossível.
-     */
-    private static int marcasSemPar(
-            LocalDate dia, LocalDate hoje, List<AnaliseDeMarcacoes.Marca> marcas) {
-        if (dia.isBefore(hoje)) {
-            return AnaliseDeMarcacoes.pendenciasDosDiasFechados(marcas, hoje).size();
-        }
-        return AnaliseDeMarcacoes.incoerenciasDoDiaEmCurso(dia, marcas).size();
     }
 
     private static List<AnaliseDeMarcacoes.Marca> marcas(List<Marcacao> marcacoes) {

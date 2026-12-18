@@ -27,8 +27,8 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 - **RN-03** O fluxo principal é **substituir**: desconsiderar a marcação errada e incluir a certa na mesma operação, tudo ou nada. **Desconsiderar** sozinho só é aceito quando não deixa o dia incompleto (ver RN-07).
 - **RN-04** A marcação desconsiderada **não some nem muda**: a original continua intacta e na cadeia de hash (NSR e hash intactos; a verificação da cadeia não é afetada). Aparece riscada, com o motivo, no histórico, no relatório e na auditoria, para funcionário, RH e auditor.
 - **RN-05** Cada marcação (original ou inclusão) tem no máximo uma desconsideração. Não há desfazer: a tabela é imutável, e corrigir uma desconsideração é incluir a marcação de novo.
-- **RN-06** O motivo é um só por pedido, de 10 a 500 caracteres, e fica só na tabela, nunca no log nem na trilha. O instante do registro é o do servidor, nunca o do cliente.
-- **RN-07** Coerência: a operação não pode piorar nenhum dia afetado (não deixar mais marcações sem par do que antes). Reaproveita `AnaliseDeMarcacoes` e a regra da inclusão (ADR-0008).
+- **RN-06** O motivo é um só por pedido, de 10 a 500 caracteres, e fica só na tabela, nunca no log nem na trilha. Precisa ter ao menos uma letra ou um número e não aceita caracteres de controle além de quebra de linha e tabulação (a mesma regra vale para a justificativa da inclusão). O instante do registro é o do servidor, nunca o do cliente.
+- **RN-07** Coerência: a operação não pode piorar nenhum dia afetado (não deixar mais marcações sem par do que antes). Reaproveita `AnaliseDeMarcacoes` e a regra da inclusão (ADR-0008). Na desconsideração, o dia de hoje com a saída final já batida conta como dia fechado.
 - **RN-08** Janela de 30 dias (`JanelaDeTratamento.DIAS`, a mesma da inclusão), para o alvo da desconsideração e para as novas inclusões. Inclusão só no passado.
 - **RN-09** Atomicidade: se qualquer parte falha (inclusão recusada, trilha, validação), nada é desconsiderado nem incluído.
 - **RN-10** Efeito no cálculo: tudo o que calcula passa por `MarcacoesEfetivas`, que passa a excluir as desconsideradas: banco de horas, resumo, painel, pendências e tipos disponíveis do dia. Leituras diretas tratadas à parte: histórico (`listarRegistros`), `AuditoriaServico` a lista de inclusões (`InclusaoDeMarcacaoServico.listar`) e a consulta `countFuncionariosComPontoAberto` do painel. Para exibição, uma variante devolve também as desconsideradas, marcadas.
@@ -75,6 +75,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
   - Só inserção: gatilho `bloquear_alteracao()` e `REVOKE` de UPDATE, DELETE e TRUNCATE do papel `registro_ponto_app`.
   - Amplia o CHECK de tipo de `evento_arp` com `MARCACAO_DESCONSIDERADA` e o CHECK de recurso de `permissoes_perfil` com `TRATAR_MARCACAO` (ADMIN e RH por padrão; auditor nunca, como já é para `FUNCIONARIO_CRUD`).
 - `POST /api/ponto/tratamentos`, protegido por `TRATAR_MARCACAO`. Corpo: `{ matricula, desconsiderar: [{ origem: "REGISTRO" | "INCLUSAO", id }], incluir: [{ tipoMarcacao, dataHora }], motivo }`. Resposta: o resultado, com as marcações desconsideradas e as incluídas.
+- Limites e respostas do `POST` (5c): até 6 marcações por pedido, o mesmo teto da inclusão; marcação repetida no pedido, de outra pessoa, inexistente, fora da janela ou já desconsiderada dá 400; tratar as próprias dá 403. Até o 5d, `incluir` com itens dá 400, para uma substituição não virar só uma desconsideração. O histórico de um funcionário desativado também pode ser tratado.
 - Campos novos nas listas (histórico, relatório, auditoria): `desconsiderada` (boolean) e `motivoDaDesconsideracao`.
 - Contrato só cresce: nada é removido.
 - Chave: `app.tratamento.desconsideracao-pelo-rh` (`TRATAMENTO_DESCONSIDERACAO_PELO_RH`), desligada por padrão.
@@ -113,6 +114,8 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | P6 | Só o ADMIN pode criar, promover ou redefinir a senha de uma conta RH? | Kaique | 2026-12-17: sim (RN-17, #196) |
 | P7 | Até onde bloquear o funcionário, e o RH pode só incluir? | Kaique | 2026-12-17: dia inteiro; o RH pode só incluir (RN-15) |
 | P8 | O motivo é texto livre, imutável e visível ao funcionário, ao RH e ao auditor: pode receber dado de saúde ou de terceiro | Kaique, jurídico | |
+| P9 | O banco de horas começa na primeira marcação original, mesmo desconsiderada? Resolver antes de ligar a chave (#203) | Kaique | |
+| P10 | Tratar exige conta com funcionário vinculado? Sem isso, a conta `admin` pode tratar as marcações de quem a usa (#204) | Kaique | |
 
 ## Tarefas
 
@@ -120,8 +123,8 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 |---|---|---|---|
 | 5a | ADR-0010, spec, V20, permissão e imutabilidade no banco | CA-16, CA-19, CA-20 | Feito |
 | 5b | O cálculo deixa de contar a desconsiderada (painel inclusive, #194); o funcionário não mexe no dia tratado | CA-11, CA-12, CA-21 | Feito |
-| #196 | Só o ADMIN administra contas RH (antes do 5c) | CA-24 | Em revisão |
-| 5c | API para desconsiderar, com autorização, trilha e chave | CA-01 a CA-08, CA-13 a CA-15 | A fazer |
+| #196 | Só o ADMIN administra contas RH (antes do 5c) | CA-24 | Feito |
+| 5c | API para desconsiderar, com autorização, trilha e chave | CA-01 a CA-08, CA-13 a CA-15 | Em revisão |
 | 5d | API para substituir e para só incluir | CA-09, CA-10, CA-22, CA-23 | A fazer |
 | 5e | Histórico, relatório e auditoria mostram a marcação com o motivo | CA-17, CA-18 | A fazer |
 | 5f | Tela do RH | CA-17 | A fazer |
@@ -132,6 +135,17 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 
 | Critério | Teste |
 |---|---|
+| CA-01 | `TratamentoDeMarcacaoApiTest.semPermissao` |
+| CA-02 | `TratamentoDeMarcacaoApiTest.rhEAdminTratam` |
+| CA-03 | `TratamentoRecusadoTest.chaveDesligada` (as já gravadas continuam fora do cálculo: `DesconsideracaoNoCalculoTest`, que roda com a chave desligada) |
+| CA-04 | `TratamentoDeMarcacaoApiTest.propriasMarcacoes` |
+| CA-05 | `TratamentoDeMarcacaoApiTest.umaDesconsideracaoPorMarcacao` |
+| CA-06 | `TratamentoDeMarcacaoApiTest.motivo` |
+| CA-07 | `TratamentoDeMarcacaoApiTest.janela` (a janela das inclusões entra no 5d) |
+| CA-08 | `TratamentoDeMarcacaoApiTest.diaNaoPiora`, `diaDeHojeEncerradoNaoPerdeASaida`, `doisDias` |
+| CA-13 | `TratamentoDeMarcacaoApiTest.trilha`, `diaNaoPiora`, `tudoOuNada` (a inclusão entra no 5d) |
+| CA-14 | `TratamentoSemTrilhaTest.trilhaFalhaDesfazATudo` |
+| CA-15 | `TratamentoDeMarcacaoApiTest.simultaneos`, `simultaneosEmAlvosDiferentes` |
 | CA-11 | `DesconsideracaoNoCalculoTest` (horas e banco de horas, pendências, tipos disponíveis, pontos abertos, painel do funcionário, inclusão desconsiderada) |
 | CA-12 | `DesconsideracaoNoCalculoTest.originalIntactaECadeiaValida` |
 | CA-16 | `DesconsideracaoNoBancoTest.imutavel`, `marcacaoDeOutraPessoa`; `PapelDoBancoGuardaTest.updateNasDesconsideracoes` |

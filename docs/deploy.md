@@ -64,6 +64,7 @@ produção para o staging.
 | `DB_OWNER_PASSWORD` | `${{Postgres.PGPASSWORD}}` | |
 | `CORS_ORIGENS` | vazio (padrão) **ou** o domínio público do ambiente | Vazio = sem CORS (o front é servido pela própria aplicação). Se definida, **precisa incluir o domínio público**, senão o POST do front leva 403 |
 | `TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO` | `false` ou **não definir** (desligada) | **Só no staging**: `true` deixa o funcionário incluir marcação esquecida, com justificativa e sem aprovação (ADR-0008, passo de teste). Em produção fica `false` até o jurídico decidir (P9). **Nunca texto vazio**: a aplicação não sobe (`Invalid boolean value []`) |
+| `TRATAMENTO_DESCONSIDERACAO_PELO_RH` | **não definir** (desligada) | **Só no staging**: `true` deixa o RH com `TRATAR_MARCACAO` desconsiderar marcações de outra pessoa (ADR-0010, `POST /api/ponto/tratamentos`). Não há desfazer e, até a inclusão pelo RH e a exibição (#165), a marcação desconsiderada some do resumo sem como substituí-la por ali. Em produção fica desligada até o jurídico decidir (P1 da spec de tratamento). **Nunca texto vazio** |
 
 **Não definir:** `SPRING_PROFILES_ACTIVE` (o `dev` ligaria segredos efêmeros e Docker Compose),
 `APP_BANCO_EXIGIR_PAPEL_RESTRITO=false` (a aplicação deve **recusar subir** se o papel do banco puder alterar marcações).

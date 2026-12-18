@@ -63,14 +63,14 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Outra operação do mesmo funcionário segura a linha dele (marcação, inclusão, declaração). Não
-     * é falha do sistema: a pessoa tenta de novo em instantes.
+     * Outra operação sobre o mesmo funcionário segura a linha dele (marcação, inclusão, declaração,
+     * tratamento). Não é falha do sistema: tenta-se de novo em instantes.
      */
     @ExceptionHandler(PessimisticLockingFailureException.class)
     public ResponseEntity<String> handleBloqueioOcupado(PessimisticLockingFailureException e) {
         LOG.warn("Bloqueio da linha do funcionário ocupado: {}", e.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body("Outra operação sua está em andamento. Tente de novo em instantes.");
+                .body("Há outra operação em andamento neste cadastro. Tente de novo em instantes.");
     }
 
     @ExceptionHandler(AccessDeniedException.class)
