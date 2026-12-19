@@ -57,29 +57,29 @@ class CalendarioServicoTest {
                                 feriado(MATRIZ, QUARTA, Tipo.FERIADO),
                                 feriado(FILIAL, QUINTA, Tipo.FACULTATIVO)));
 
-        Map<Long, Predicate<LocalDate>> dias =
-                servico.diasDeTrabalho(
-                        Arrays.asList(MATRIZ, FILIAL, null, MATRIZ), SEGUNDA, DOMINGO);
+        Map<Long, Predicate<LocalDate>> feriado =
+                servico.feriadosDe(Arrays.asList(MATRIZ, FILIAL, null, MATRIZ), SEGUNDA, DOMINGO);
 
         verify(feriados, times(1)).ativosNoPeriodo(anyCollection(), any(), any());
-        assertThat(dias.get(MATRIZ).test(QUARTA)).isFalse();
-        assertThat(dias.get(FILIAL).test(QUARTA)).isTrue();
-        // Facultativo não tira o dia.
-        assertThat(dias.get(FILIAL).test(QUINTA)).isTrue();
+        assertThat(feriado.get(MATRIZ).test(QUARTA)).isTrue();
+        assertThat(feriado.get(FILIAL).test(QUARTA)).isFalse();
+        // Facultativo não é feriado.
+        assertThat(feriado.get(FILIAL).test(QUINTA)).isFalse();
         // 20/11 é nacional para todos, inclusive para quem não tem estabelecimento.
-        assertThat(dias.get(MATRIZ).test(SEXTA)).isFalse();
-        assertThat(dias.get(null).test(SEXTA)).isFalse();
-        assertThat(dias.get(null).test(QUARTA)).isTrue();
-        assertThat(dias.get(null).test(DOMINGO)).isFalse();
+        assertThat(feriado.get(MATRIZ).test(SEXTA)).isTrue();
+        assertThat(feriado.get(null).test(SEXTA)).isTrue();
+        assertThat(feriado.get(null).test(QUARTA)).isFalse();
+        // Fim de semana não é feriado: quem decide o dia de trabalho é a jornada.
+        assertThat(feriado.get(null).test(DOMINGO)).isFalse();
     }
 
     @Test
     @DisplayName("sem estabelecimento, só os nacionais e nenhuma consulta ao banco")
     void semEstabelecimento() {
-        Predicate<LocalDate> dias = servico.diasDeTrabalho((Long) null, SEGUNDA, DOMINGO);
+        Predicate<LocalDate> feriado = servico.feriadosDe((Long) null, SEGUNDA, DOMINGO);
 
-        assertThat(dias.test(SEGUNDA)).isTrue();
-        assertThat(dias.test(SEXTA)).isFalse();
+        assertThat(feriado.test(SEGUNDA)).isFalse();
+        assertThat(feriado.test(SEXTA)).isTrue();
         verify(feriados, never()).ativosNoPeriodo(anyLong(), any(), any());
     }
 

@@ -297,7 +297,7 @@ public class RegistroPontoServico {
                         vigencias,
                         inicio.toLocalDate(),
                         ultimoDia,
-                        jornadaServico.diasDeTrabalho(f, inicio.toLocalDate(), ultimoDia));
+                        jornadaServico.diasDe(f, inicio.toLocalDate(), ultimoDia));
         double horasExtras = Math.max(0, Math.round((totalHoras - esperado) * 100.0) / 100.0);
 
         ResumoDTO resumo =

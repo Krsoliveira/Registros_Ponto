@@ -4,13 +4,11 @@ import com.app.registro_ponto.dominio.CalendarioNacional;
 import com.app.registro_ponto.dominio.CalendarioNacional.Tipo;
 import com.app.registro_ponto.modelo.Feriado;
 import com.app.registro_ponto.repositorio.FeriadoRepositorio;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,8 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Quais dias são de trabalho para um estabelecimento (#148): segunda a sexta, menos os feriados
- * nacionais e os cadastrados para ele. Ponto facultativo não tira o dia (só aparece como aviso).
+ * Os feriados de um estabelecimento (#148): os nacionais e os cadastrados para ele. Quais dias são
+ * de trabalho quem diz é a jornada do funcionário (ADR-0013).
  */
 @Service
 public class CalendarioServico {
@@ -54,19 +52,19 @@ public class CalendarioServico {
         return datas;
     }
 
-    /** Dia de trabalho no estabelecimento (sem estabelecimento, só os nacionais contam). */
+    /** Se a data é feriado no estabelecimento (sem estabelecimento, só os nacionais contam). */
     @Transactional(readOnly = true)
-    public Predicate<LocalDate> diasDeTrabalho(
+    public Predicate<LocalDate> feriadosDe(
             Long estabelecimentoId, LocalDate inicio, LocalDate fim) {
-        return diasDeTrabalho(diasSemTrabalho(datasNoPeriodo(estabelecimentoId, inicio, fim)));
+        return ehFeriado(datasNoPeriodo(estabelecimentoId, inicio, fim));
     }
 
     /**
-     * Os dias de trabalho de vários estabelecimentos numa consulta só. A chave nula (funcionário
-     * sem estabelecimento) usa só os nacionais.
+     * Os feriados de vários estabelecimentos numa consulta só. A chave nula (funcionário sem
+     * estabelecimento) usa só os nacionais.
      */
     @Transactional(readOnly = true)
-    public Map<Long, Predicate<LocalDate>> diasDeTrabalho(
+    public Map<Long, Predicate<LocalDate>> feriadosDe(
             Collection<Long> estabelecimentoIds, LocalDate inicio, LocalDate fim) {
         List<DataDoCalendario> nacionais = nacionaisNoPeriodo(inicio, fim);
         List<Long> ids = estabelecimentoIds.stream().filter(Objects::nonNull).distinct().toList();
@@ -76,30 +74,25 @@ public class CalendarioServico {
                         : feriados.ativosNoPeriodo(ids, inicio, fim).stream()
                                 .collect(Collectors.groupingBy(Feriado::getEstabelecimentoId));
         Map<Long, Predicate<LocalDate>> resultado = new HashMap<>();
-        resultado.put(null, diasDeTrabalho(diasSemTrabalho(nacionais)));
+        resultado.put(null, ehFeriado(nacionais));
         for (Long id : ids) {
             List<DataDoCalendario> datas = new ArrayList<>(nacionais);
             porEstabelecimento.getOrDefault(id, List.of()).stream()
                     .map(CalendarioServico::paraData)
                     .forEach(datas::add);
-            resultado.put(id, diasDeTrabalho(diasSemTrabalho(datas)));
+            resultado.put(id, ehFeriado(datas));
         }
         return resultado;
     }
 
-    private static Predicate<LocalDate> diasDeTrabalho(Set<LocalDate> semTrabalho) {
-        return dia -> ehSegundaASexta(dia) && !semTrabalho.contains(dia);
-    }
-
-    private static boolean ehSegundaASexta(LocalDate dia) {
-        DayOfWeek semana = dia.getDayOfWeek();
-        return semana != DayOfWeek.SATURDAY && semana != DayOfWeek.SUNDAY;
-    }
-
-    private static Set<LocalDate> diasSemTrabalho(List<DataDoCalendario> datas) {
-        Set<LocalDate> dias = new HashSet<>();
-        datas.stream().filter(d -> d.tipo() == Tipo.FERIADO).forEach(d -> dias.add(d.data()));
-        return dias;
+    /** Ponto facultativo não é feriado: não muda o esperado, só aparece como aviso. */
+    private static Predicate<LocalDate> ehFeriado(List<DataDoCalendario> datas) {
+        Set<LocalDate> feriadosDoPeriodo =
+                datas.stream()
+                        .filter(d -> d.tipo() == Tipo.FERIADO)
+                        .map(DataDoCalendario::data)
+                        .collect(Collectors.toSet());
+        return feriadosDoPeriodo::contains;
     }
 
     private static List<DataDoCalendario> nacionaisNoPeriodo(LocalDate inicio, LocalDate fim) {

@@ -2,6 +2,7 @@ package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
+import com.app.registro_ponto.dominio.DiasDoFuncionario;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
@@ -44,31 +45,39 @@ public class JornadaServico {
         this.relogio = relogio;
     }
 
-    /**
-     * Dias de trabalho do funcionário no período: segunda a sexta, menos os feriados nacionais e os
-     * do estabelecimento dele (#148), e só a partir do primeiro dia de trabalho dele.
-     */
+    /** Primeiro dia de trabalho e feriados do funcionário no período. */
     @Transactional(readOnly = true)
-    public Predicate<LocalDate> diasDeTrabalho(Funcionario f, LocalDate inicio, LocalDate fim) {
-        return aPartirDoPrimeiroDia(
-                f, calendario.diasDeTrabalho(estabelecimentoDe(f), inicio, fim));
+    public DiasDoFuncionario diasDe(Funcionario f, LocalDate inicio, LocalDate fim) {
+        return new DiasDoFuncionario(
+                primeiroDiaDeTrabalhoDe(f),
+                calendario.feriadosDe(estabelecimentoDe(f), inicio, fim));
     }
 
-    /** Os dias de trabalho de vários funcionários, com uma consulta de feriados só. */
+    /** Os dias de vários funcionários, com uma consulta de feriados só. */
     @Transactional(readOnly = true)
-    public Map<Long, Predicate<LocalDate>> diasDeTrabalho(
+    public Map<Long, DiasDoFuncionario> diasDe(
             Collection<Funcionario> funcionarios, LocalDate inicio, LocalDate fim) {
         Map<Long, Predicate<LocalDate>> porEstabelecimento =
-                calendario.diasDeTrabalho(
+                calendario.feriadosDe(
                         funcionarios.stream().map(JornadaServico::estabelecimentoDe).toList(),
                         inicio,
                         fim);
-        Map<Long, Predicate<LocalDate>> porFuncionario = new HashMap<>();
+        Map<Long, DiasDoFuncionario> porFuncionario = new HashMap<>();
         funcionarios.forEach(f ->
                 porFuncionario.put(
                         f.getId(),
-                        aPartirDoPrimeiroDia(f, porEstabelecimento.get(estabelecimentoDe(f)))));
+                        new DiasDoFuncionario(
+                                primeiroDiaDeTrabalhoDe(f),
+                                porEstabelecimento.get(estabelecimentoDe(f)))));
         return porFuncionario;
+    }
+
+    /** Os dias do período em que há jornada esperada para o funcionário. */
+    @Transactional(readOnly = true)
+    public Predicate<LocalDate> diasDeTrabalho(Funcionario f, LocalDate inicio, LocalDate fim) {
+        List<Vigencia> vigencias = vigenciasDe(f);
+        DiasDoFuncionario dias = diasDe(f, inicio, fim);
+        return dia -> CalculoDaJornada.horasNoDia(vigencias, dia, dias) > 0;
     }
 
     /** Feriados e facultativos do período para o estabelecimento do funcionário. */
@@ -121,33 +130,19 @@ public class JornadaServico {
         return porFuncionario;
     }
 
-    /** Horas esperadas de {@code inicio} a {@code fim}, as duas datas inclusive. */
+    /**
+     * Horas esperadas de {@code inicio} a {@code fim}, as duas datas inclusive. O laço percorre os
+     * dias do período (n até alguns milhares, do primeiro ponto até hoje) vezes as vigências do
+     * funcionário (poucas).
+     */
     public double horasEsperadas(
-            List<Vigencia> vigencias,
-            LocalDate inicio,
-            LocalDate fim,
-            Predicate<LocalDate> diasDeTrabalho) {
-        return CalculoDaJornada.horasEsperadas(vigencias, inicio, fim, diasDeTrabalho);
+            List<Vigencia> vigencias, LocalDate inicio, LocalDate fim, DiasDoFuncionario dias) {
+        return CalculoDaJornada.horasEsperadas(vigencias, inicio, fim, dias);
     }
 
     @Transactional(readOnly = true)
     public double horasEsperadas(Funcionario f, LocalDate inicio, LocalDate fim) {
-        return horasEsperadas(vigenciasDe(f), inicio, fim, diasDeTrabalho(f, inicio, fim));
-    }
-
-    /**
-     * Dia anterior ao primeiro dia de trabalho não tem esperado. Fica aqui, nas duas formas de
-     * {@code diasDeTrabalho}, para que banco de horas, resumo e painel nunca divirjam. O custo é
-     * constante por dia consultado; o laço do esperado percorre os dias do período (n até alguns
-     * milhares, do primeiro ponto até hoje) vezes as vigências de carga do funcionário (poucas).
-     */
-    private static Predicate<LocalDate> aPartirDoPrimeiroDia(
-            Funcionario f, Predicate<LocalDate> diasUteis) {
-        LocalDate primeiro = primeiroDiaDeTrabalhoDe(f);
-        if (!primeiro.isAfter(CalculoDaJornada.DESDE_SEMPRE)) {
-            return diasUteis;
-        }
-        return diasUteis.and(dia -> !dia.isBefore(primeiro));
+        return horasEsperadas(vigenciasDe(f), inicio, fim, diasDe(f, inicio, fim));
     }
 
     /** Data a partir da qual o esperado conta; legado sem coluna usa desde sempre. */
@@ -269,6 +264,6 @@ public class JornadaServico {
     }
 
     private static Vigencia paraVigencia(JornadaFuncionario j) {
-        return new Vigencia(j.getVigenteDesde(), j.getCargaHorariaSemanal());
+        return new Vigencia(j.getVigenteDesde(), j.getCargaHorariaSemanal(), j.getPadrao());
     }
 }

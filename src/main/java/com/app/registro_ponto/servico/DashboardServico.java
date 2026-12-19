@@ -1,6 +1,7 @@
 package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
+import com.app.registro_ponto.dominio.DiasDoFuncionario;
 import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dto.DashboardAdminDTO;
 import com.app.registro_ponto.dto.DashboardFuncionarioDTO;
@@ -15,7 +16,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -133,7 +133,7 @@ public class DashboardServico {
                         horasSemana,
                         jornadaServico.vigenciasDe(f),
                         segunda,
-                        jornadaServico.diasDeTrabalho(f, segunda, segunda.plusDays(6)));
+                        jornadaServico.diasDe(f, segunda, segunda.plusDays(6)));
 
         double saldo = bancoHorasServico.getSaldoAtual(matricula);
 
@@ -171,10 +171,9 @@ public class DashboardServico {
             double trabalhadas,
             List<Vigencia> vigencias,
             LocalDate segunda,
-            Predicate<LocalDate> diasDeTrabalho) {
+            DiasDoFuncionario dias) {
         double esperado =
-                jornadaServico.horasEsperadas(
-                        vigencias, segunda, segunda.plusDays(6), diasDeTrabalho);
+                jornadaServico.horasEsperadas(vigencias, segunda, segunda.plusDays(6), dias);
         return Math.max(0, Math.round((trabalhadas - esperado) * 100.0) / 100.0);
     }
 
@@ -222,8 +221,8 @@ public class DashboardServico {
                 semana.stream().collect(Collectors.groupingBy(Marcacao::idDoFuncionario));
         // Uma consulta para as vigências e uma para os feriados de todos (sem N+1).
         Map<Long, List<Vigencia>> vigencias = jornadaServico.vigenciasDe(funcionarios);
-        Map<Long, Predicate<LocalDate>> diasDeTrabalho =
-                jornadaServico.diasDeTrabalho(funcionarios, segunda, segunda.plusDays(6));
+        Map<Long, DiasDoFuncionario> dias =
+                jornadaServico.diasDe(funcionarios, segunda, segunda.plusDays(6));
 
         return funcionarios.stream()
                 .map(f -> {
@@ -232,10 +231,7 @@ public class DashboardServico {
                                     porFunc.getOrDefault(f.getId(), Collections.emptyList()));
                     double extras =
                             horasAlemDaSemana(
-                                    total,
-                                    vigencias.get(f.getId()),
-                                    segunda,
-                                    diasDeTrabalho.get(f.getId()));
+                                    total, vigencias.get(f.getId()), segunda, dias.get(f.getId()));
                     DashboardAdminDTO.FuncionarioResumoDTO r =
                             new DashboardAdminDTO.FuncionarioResumoDTO();
                     r.setNome(f.getNome());
