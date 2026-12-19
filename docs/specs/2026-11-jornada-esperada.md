@@ -19,7 +19,7 @@ devido e o saldo ficava negativo.
 - **RN-3** O passado não é recalculado: cada dia usa a carga que valia nele.
 - **RN-4** Duas alterações para a mesma data: vale a última. Salvar sem mudar a carga não cria
   vigência.
-- **RN-5** Carga entre 1 e 60 horas, no cadastro e na alteração (o banco também impõe).
+- **RN-5** Carga entre 1 e 60 horas, com até 2 casas decimais (ADR-0011), no cadastro e na alteração (o banco também impõe a faixa).
 - **RN-6** Cada vigência guarda quando e por quem foi registrada.
 - **RN-7** Na migração, cada funcionário recebe a carga atual vigente desde 1900-01-01: nenhum saldo
   muda no dia da implantação.

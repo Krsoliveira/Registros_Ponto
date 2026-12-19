@@ -5,6 +5,7 @@ import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,8 +27,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class JornadaServico {
 
-    public static final int CARGA_MINIMA = 1;
-    public static final int CARGA_MAXIMA = 60;
+    public static final BigDecimal CARGA_MINIMA = BigDecimal.ONE;
+    public static final BigDecimal CARGA_MAXIMA = BigDecimal.valueOf(60);
+
+    /** Casas decimais aceitas na carga semanal (42,5 = 42h30; 37,75 = 37h45). */
+    public static final int CASAS_DECIMAIS_DA_CARGA = 2;
 
     private final JornadaFuncionarioRepositorio jornadas;
     private final CalendarioServico calendario;
@@ -168,7 +172,7 @@ public class JornadaServico {
     }
 
     /** A carga que vale hoje (a do cadastro pode estar desatualizada se houver vigência futura). */
-    public int cargaDeHoje(List<Vigencia> vigencias) {
+    public BigDecimal cargaDeHoje(List<Vigencia> vigencias) {
         return CalculoDaJornada.cargaEm(vigencias, LocalDate.now(relogio));
     }
 
@@ -181,10 +185,11 @@ public class JornadaServico {
     }
 
     /**
-     * Confere a nova carga antes de qualquer alteração no cadastro: entre 1 e 60 horas e vigente a
-     * partir de hoje ou de uma data futura (vazio = hoje). Devolve a data em que passa a valer.
+     * Confere a nova carga antes de qualquer alteração no cadastro: entre 1 e 60 horas, com até
+     * duas casas decimais, e vigente a partir de hoje ou de uma data futura (vazio = hoje). Devolve
+     * a data em que passa a valer.
      */
-    public LocalDate validarNovaCarga(int carga, LocalDate desde) {
+    public LocalDate validarNovaCarga(BigDecimal carga, LocalDate desde) {
         validarCarga(carga);
         LocalDate hoje = LocalDate.now(relogio);
         LocalDate efetiva = desde == null ? hoje : desde;
@@ -195,8 +200,10 @@ public class JornadaServico {
         return efetiva;
     }
 
-    public static void validarCarga(int carga) {
-        if (carga < CARGA_MINIMA || carga > CARGA_MAXIMA) {
+    public static void validarCarga(BigDecimal carga) {
+        if (carga == null
+                || carga.compareTo(CARGA_MINIMA) < 0
+                || carga.compareTo(CARGA_MAXIMA) > 0) {
             throw new IllegalArgumentException(
                     "Carga horária deve ser entre "
                             + CARGA_MINIMA
@@ -204,11 +211,17 @@ public class JornadaServico {
                             + CARGA_MAXIMA
                             + " horas.");
         }
+        if (carga.stripTrailingZeros().scale() > CASAS_DECIMAIS_DA_CARGA) {
+            throw new IllegalArgumentException(
+                    "Carga horária aceita no máximo "
+                            + CASAS_DECIMAIS_DA_CARGA
+                            + " casas decimais (ex.: 42,5).");
+        }
     }
 
     /** A carga do cadastro de um funcionário novo, vigente desde sempre. */
     @Transactional
-    public void registrarInicial(Funcionario f, int carga, String quem) {
+    public void registrarInicial(Funcionario f, BigDecimal carga, String quem) {
         validarCarga(carga);
         jornadas.save(
                 new JornadaFuncionario(
@@ -226,10 +239,10 @@ public class JornadaServico {
      * mexer na carga não enche o histórico).
      */
     @Transactional
-    public void registrarNovaCarga(Funcionario f, int carga, LocalDate desde, String quem) {
+    public void registrarNovaCarga(Funcionario f, BigDecimal carga, LocalDate desde, String quem) {
         LocalDate efetiva = validarNovaCarga(carga, desde);
         List<Vigencia> vigencias = vigenciasDe(f);
-        boolean jaVale = CalculoDaJornada.cargaEm(vigencias, efetiva) == carga;
+        boolean jaVale = CalculoDaJornada.cargaEm(vigencias, efetiva).compareTo(carga) == 0;
         boolean temVigenciaNaData = vigencias.stream().anyMatch(v -> v.desde().equals(efetiva));
         if (jaVale && !temVigenciaNaData) {
             return;

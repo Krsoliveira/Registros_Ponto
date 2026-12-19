@@ -1,12 +1,13 @@
 package com.app.registro_ponto.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class FuncionarioDTO {
     private String matricula;
     private String nome;
     private String turno;
-    private Integer cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
     private Long cargoId;
     private String senha;
 
@@ -45,11 +46,11 @@ public class FuncionarioDTO {
         this.turno = turno;
     }
 
-    public Integer getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
+    public void setCargaHorariaSemanal(BigDecimal cargaHorariaSemanal) {
         this.cargaHorariaSemanal = cargaHorariaSemanal;
     }
 
