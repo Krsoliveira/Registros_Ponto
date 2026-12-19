@@ -64,6 +64,13 @@
           ><span>Marcações incompletas</span>
         </a>
         <a
+          href="#"
+          class="nav-item tratamento-only oculto"
+          data-view="tratamento"
+        >
+          <i class="bi bi-pencil-square"></i> <span>Tratar marcações</span>
+        </a>
+        <a
           class="nav-item crud-funcionarios oculto"
           data-view="escalas"
         >
@@ -1492,6 +1499,94 @@
       </section>
 
       <!-- ── RELATÓRIO ────────────────────────────────────────── -->
+      <section id="view-tratamento" class="view oculto">
+        <div class="panel">
+          <div class="panel-header">
+            <h3><i class="bi bi-pencil-square"></i> Tratar marcações</h3>
+          </div>
+          <div class="panel-body">
+            <p class="inclusao-explica">
+              A marcação original nunca é apagada: ela deixa de contar e continua
+              visível, riscada, com o motivo. Só entram os últimos
+              <span id="tratamentoDias">30</span> dias.
+            </p>
+            <form id="formTratamento" novalidate>
+              <div class="field-group">
+                <label for="tratamentoFuncionario">Funcionário</label>
+                <select id="tratamentoFuncionario" class="styled-select"></select>
+              </div>
+              <table class="data-table" id="tableTratamento">
+                <thead>
+                  <tr>
+                    <th>Desconsiderar</th>
+                    <th>Data e hora</th>
+                    <th>Tipo</th>
+                    <th>Situação</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <fieldset class="tratamento-incluir">
+                <legend>Marcações certas a incluir (opcional)</legend>
+                <div id="tratamentoLinhas"></div>
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  id="btnMaisLinhaDeTratamento"
+                  data-acao="adicionarLinhaDeTratamento"
+                >
+                  <i class="bi bi-plus-circle"></i> Acrescentar marcação
+                </button>
+              </fieldset>
+              <div class="field-group inclusao-form">
+                <label for="tratamentoMotivo"
+                  >Motivo <small>(obrigatório, 10 a 500 caracteres)</small></label
+                >
+                <p id="tratamentoAviso" class="tratamento-aviso">
+                  <i class="bi bi-exclamation-triangle"></i> Não escreva dado de
+                  saúde nem de terceiros. O motivo não pode ser apagado, e o
+                  funcionário, o RH e o auditor o veem.
+                </p>
+                <textarea
+                  id="tratamentoMotivo"
+                  rows="3"
+                  maxlength="500"
+                  aria-describedby="tratamentoAviso"
+                ></textarea>
+                <small id="tratamentoContador" class="inclusao-contador"
+                  >0/500</small
+                >
+              </div>
+              <button type="submit" class="btn-confirmar">
+                <i class="bi bi-eye"></i> Conferir
+              </button>
+              <div id="tratamentoMsg" class="ponto-msg oculto" role="status"></div>
+              <div
+                id="tratamentoPrevia"
+                class="tratamento-previa oculto"
+                role="region"
+                aria-label="Prévia do tratamento"
+              >
+                <div id="tratamentoResumo"></div>
+                <div class="ponto-actions">
+                  <button
+                    type="button"
+                    class="btn-confirmar"
+                    id="btnConfirmarTratamento"
+                    data-acao="confirmarTratamento"
+                  >
+                    <i class="bi bi-check-circle"></i> Confirmar e gravar
+                  </button>
+                  <button type="button" class="btn-cancelar" data-acao="esconderPrevia">
+                    Voltar
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
       <section id="view-relatorio" class="view oculto">
         <div class="panel">
           <div class="panel-header">
@@ -1594,6 +1689,7 @@
     <script src="js/tabelas-responsivas.js"></script>
     <script src="js/dashboard.js"></script>
     <script src="js/escalas.js"></script>
+    <script src="js/tratamento.js"></script>
     <script src="js/pwa.js"></script>
   </body>
 </html>

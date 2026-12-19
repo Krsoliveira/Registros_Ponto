@@ -43,6 +43,9 @@ const ACOES = {
   alternarFormularioDeInclusao: () => alternarFormularioDeInclusao(),
   alternarFormularioDePeriodo: () => alternarFormularioDePeriodo(),
   adicionarLinhaDeInclusao: () => adicionarLinhaDeInclusao(),
+  adicionarLinhaDeTratamento: () => adicionarLinhaDeTratamento(),
+  confirmarTratamento: () => confirmarTratamento(),
+  esconderPrevia: () => esconderPrevia(),
   carregarBancoHoras: () => carregarBancoHoras(),
   carregarFuncionarios: () => carregarFuncionarios(),
   carregarEstabelecimentos: () => carregarEstabelecimentos(),
@@ -392,6 +395,8 @@ async function setupUI(user) {
     recursosUsuario = isAdmin ? ['FUNCIONARIO_CRUD'] : [];
   }
 
+  await mostrarMenuDeTratamento();
+
   const podeCrud = recursosUsuario.includes('FUNCIONARIO_CRUD');
   document.querySelectorAll('.crud-funcionarios').forEach((el) => {
     if (el.classList.contains('nav-item')) {
@@ -441,6 +446,7 @@ function showView(viewName, linkEl) {
     funcionarios: 'Funcionários',
     cargos: 'Cargos',
     incompletas: 'Marcações incompletas',
+    tratamento: 'Tratar marcações',
     estabelecimentos: 'Estabelecimentos',
     feriados: 'Feriados',
     escalas: 'Escalas',
@@ -473,6 +479,9 @@ function showView(viewName, linkEl) {
   } else if (viewName === 'incompletas') {
     document.getElementById('view-incompletas').style.display = 'block';
     carregarIncompletas();
+  } else if (viewName === 'tratamento') {
+    document.getElementById('view-tratamento').style.display = 'block';
+    abrirTratamento();
   } else if (viewName === 'cargos') {
     document.getElementById('view-cargos').style.display = 'block';
     preencherGruposNoFormCargo();

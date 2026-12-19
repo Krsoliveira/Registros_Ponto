@@ -132,7 +132,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | 5e-1 | API: histórico, resumo, inclusões e auditoria devolvem `desconsiderada` e `motivoDaDesconsideracao` | CA-17, CA-18 | Em revisão |
 | 5e-2 | Tela: a marcação desconsiderada aparece riscada, com o selo e o motivo em texto (histórico recente do painel, relatório, minhas inclusões e auditoria) | CA-17 | Em revisão |
 | 5f-1 | API: o RH lê as marcações de outra pessoa para escolher o que tratar | CA-25 | Em revisão |
-| 5f-2 | Tela do RH | CA-17 | A fazer |
+| 5f-2 | Tela do RH: desconsiderar, substituir ou só incluir, com prévia, confirmação e o aviso sobre o motivo (P8) | CA-17 | Em revisão |
 
 ## Rastreabilidade
 
@@ -149,7 +149,7 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 | CA-07 | `TratamentoDeMarcacaoApiTest.janela`, `SubstituicaoDeMarcacaoApiTest.inclusaoRecusadaDerrubaTudo` (futuro e fora da janela) |
 | CA-08 | `TratamentoDeMarcacaoApiTest.diaNaoPiora`, `diaDeHojeEncerradoNaoPerdeASaida`, `doisDias` |
 | CA-13 | `TratamentoDeMarcacaoApiTest.trilha`, `diaNaoPiora`, `tudoOuNada`; `SubstituicaoDeMarcacaoApiTest.trilhaDaInclusao` |
-| CA-17 | `DesconsideradasNasListasTest` (histórico, painel, resumo, inclusões, auditoria); a tela foi conferida no Chromium (1280 e 390 px) com o funcionário e o auditor |
+| CA-17 | `DesconsideradasNasListasTest` (histórico, painel, resumo, inclusões, auditoria); a tela foi conferida no Chromium (1280 e 390 px) com o funcionário e o auditor; a tela do RH, com os três fluxos, a recusa de dia incompleto e o menu oculto para funcionário e auditor |
 | CA-18 | `DesconsideradasNasListasTest.semTratamento` (padrão `false` e motivo nulo) |
 | CA-25 | `MarcacoesParaTratarApiTest`; `MarcacoesParaTratarChaveDesligadaApiTest` |
 | CA-14 | `TratamentoSemTrilhaTest.trilhaFalhaDesfazATudo`, `trilhaDaInclusaoFalhaDesfazATudo` |
