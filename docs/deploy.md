@@ -199,6 +199,26 @@ Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só c
 `UPDATE permissoes_perfil SET permitido = false WHERE recurso = 'TRATAR_MARCACAO';`. Sem isso a versão antiga
 responde 500 em `/api/permissoes/minhas` para o RH.
 
+**Antes de voltar para uma versão anterior à V21** (carga semanal decimal, ADR-0011): a versão antiga não sobe
+contra as colunas `NUMERIC` (`ddl-auto=validate`), mesmo sem nenhuma carga decimal. Faça `pg_dump -Fc` antes de
+publicar a V21; no staging, que publica sozinho, isso é **antes do merge** na `develop`. Para voltar, com a
+aplicação parada:
+
+1. Confira se existe carga decimal:
+   `SELECT count(*) FROM funcionarios WHERE carga_horaria_semanal <> trunc(carga_horaria_semanal);` e o mesmo
+   em `jornada_funcionario`.
+2. **Zero nas duas:** com o usuário dono do banco, numa transação:
+   ```sql
+   BEGIN;
+   ALTER TABLE funcionarios ALTER COLUMN carga_horaria_semanal TYPE INTEGER;
+   ALTER TABLE jornada_funcionario ALTER COLUMN carga_horaria_semanal TYPE INTEGER;
+   DELETE FROM flyway_schema_history WHERE version = '21';
+   COMMIT;
+   ```
+   Depois publique a versão anterior.
+3. **Há carga decimal:** não converta (o banco arredondaria a carga). Prefira corrigir para a frente; voltar
+   exige restaurar o dump, perdendo o que foi gravado depois dele.
+
 **Rollback da aplicação:** no painel, menu "…" do deploy anterior bem-sucedido → *Rollback* (confirmar).
 Funciona sem tocar no banco quando a migração nova é **compatível com a versão anterior** (colunas novas
 opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; correção é uma migração nova

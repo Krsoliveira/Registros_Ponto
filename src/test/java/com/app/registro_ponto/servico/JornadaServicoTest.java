@@ -16,6 +16,7 @@ import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.FeriadoRepositorio;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -52,7 +53,8 @@ class JornadaServicoTest {
         funcionario = new Funcionario("M1", "Pessoa Teste", "Comercial", 40);
         funcionario.setId(ID);
         vigenciasGravadas(
-                new JornadaFuncionario(ID, 40, CalculoDaJornada.DESDE_SEMPRE, AGORA, "x"));
+                new JornadaFuncionario(
+                        ID, BigDecimal.valueOf(40), CalculoDaJornada.DESDE_SEMPRE, AGORA, "x"));
     }
 
     private void vigenciasGravadas(JornadaFuncionario... gravadas) {
@@ -70,7 +72,8 @@ class JornadaServicoTest {
     @DisplayName("nova carga com data no passado é recusada e nada é gravado")
     void dataPassadaRecusada() {
         assertThatThrownBy(() ->
-                        servico.registrarNovaCarga(funcionario, 30, HOJE.minusDays(1), "admin"))
+                        servico.registrarNovaCarga(
+                                funcionario, BigDecimal.valueOf(30), HOJE.minusDays(1), "admin"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("passado não muda");
         verify(jornadas, never()).save(any());
@@ -79,29 +82,29 @@ class JornadaServicoTest {
     @Test
     @DisplayName("carga fora de 1 a 60 horas é recusada")
     void cargaForaDoIntervalo() {
-        assertThatThrownBy(() -> servico.validarNovaCarga(0, HOJE))
+        assertThatThrownBy(() -> servico.validarNovaCarga(BigDecimal.valueOf(0), HOJE))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> servico.validarNovaCarga(61, HOJE))
+        assertThatThrownBy(() -> servico.validarNovaCarga(BigDecimal.valueOf(61), HOJE))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(servico.validarNovaCarga(1, HOJE)).isEqualTo(HOJE);
-        assertThat(servico.validarNovaCarga(60, HOJE)).isEqualTo(HOJE);
+        assertThat(servico.validarNovaCarga(BigDecimal.valueOf(1), HOJE)).isEqualTo(HOJE);
+        assertThat(servico.validarNovaCarga(BigDecimal.valueOf(60), HOJE)).isEqualTo(HOJE);
     }
 
     @Test
     @DisplayName("sem data, a nova carga vale a partir de hoje e guarda quem alterou")
     void semDataValeHoje() {
-        servico.registrarNovaCarga(funcionario, 30, null, "admin");
+        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(30), null, "admin");
 
         JornadaFuncionario nova = gravada();
         assertThat(nova.getVigenteDesde()).isEqualTo(HOJE);
-        assertThat(nova.getCargaHorariaSemanal()).isEqualTo(30);
+        assertThat(nova.getCargaHorariaSemanal()).isEqualByComparingTo("30");
     }
 
     @Test
     @DisplayName("data futura é aceita e a carga de hoje não muda")
     void dataFutura() {
         LocalDate proximaSegunda = LocalDate.of(2026, 11, 23);
-        servico.registrarNovaCarga(funcionario, 30, proximaSegunda, "admin");
+        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(30), proximaSegunda, "admin");
 
         assertThat(gravada().getVigenteDesde()).isEqualTo(proximaSegunda);
     }
@@ -109,7 +112,7 @@ class JornadaServicoTest {
     @Test
     @DisplayName("a mesma carga que já vale não cria vigência nova")
     void mesmaCargaNaoGrava() {
-        servico.registrarNovaCarga(funcionario, 40, HOJE, "admin");
+        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(40), HOJE, "admin");
 
         verify(jornadas, never()).save(any());
     }
@@ -118,17 +121,19 @@ class JornadaServicoTest {
     @DisplayName("duas mudanças para a mesma data: vale a última, sem duplicar a vigência")
     void mesmaDataCorrige() {
         LocalDate amanha = HOJE.plusDays(1);
-        JornadaFuncionario agendada = new JornadaFuncionario(ID, 30, amanha, AGORA, "admin");
+        JornadaFuncionario agendada =
+                new JornadaFuncionario(ID, BigDecimal.valueOf(30), amanha, AGORA, "admin");
         vigenciasGravadas(
-                new JornadaFuncionario(ID, 40, CalculoDaJornada.DESDE_SEMPRE, AGORA, "x"),
+                new JornadaFuncionario(
+                        ID, BigDecimal.valueOf(40), CalculoDaJornada.DESDE_SEMPRE, AGORA, "x"),
                 agendada);
         when(jornadas.findByFuncionarioIdAndVigenteDesde(ID, amanha))
                 .thenReturn(Optional.of(agendada));
 
         // Voltar a 40 na mesma data desfaz o agendamento (40 é o que já valeria).
-        servico.registrarNovaCarga(funcionario, 40, amanha, "admin");
+        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(40), amanha, "admin");
 
-        assertThat(agendada.getCargaHorariaSemanal()).isEqualTo(40);
+        assertThat(agendada.getCargaHorariaSemanal()).isEqualByComparingTo("40");
         verify(jornadas, never()).save(any());
     }
 
@@ -137,13 +142,14 @@ class JornadaServicoTest {
     void proximaVigencia() {
         List<Vigencia> vigencias =
                 List.of(
-                        new Vigencia(CalculoDaJornada.DESDE_SEMPRE, 44),
-                        new Vigencia(HOJE, 40),
-                        new Vigencia(HOJE.plusDays(30), 20),
-                        new Vigencia(HOJE.plusDays(5), 30));
+                        new Vigencia(CalculoDaJornada.DESDE_SEMPRE, BigDecimal.valueOf(44)),
+                        new Vigencia(HOJE, BigDecimal.valueOf(40)),
+                        new Vigencia(HOJE.plusDays(30), BigDecimal.valueOf(20)),
+                        new Vigencia(HOJE.plusDays(5), BigDecimal.valueOf(30)));
 
-        assertThat(servico.cargaDeHoje(vigencias)).isEqualTo(40);
-        assertThat(servico.proximaVigencia(vigencias)).contains(new Vigencia(HOJE.plusDays(5), 30));
+        assertThat(servico.cargaDeHoje(vigencias)).isEqualByComparingTo("40");
+        assertThat(servico.proximaVigencia(vigencias))
+                .contains(new Vigencia(HOJE.plusDays(5), BigDecimal.valueOf(30)));
         assertThat(servico.proximaVigencia(vigencias.subList(0, 2))).isEmpty();
     }
 
@@ -153,7 +159,8 @@ class JornadaServicoTest {
         vigenciasGravadas();
 
         assertThat(servico.vigenciasDe(funcionario))
-                .containsExactly(new Vigencia(CalculoDaJornada.DESDE_SEMPRE, 40));
+                .containsExactly(
+                        new Vigencia(CalculoDaJornada.DESDE_SEMPRE, BigDecimal.valueOf(40)));
     }
 
     @Test
@@ -161,7 +168,7 @@ class JornadaServicoTest {
     void semVigenciaGravaAInicial() {
         vigenciasGravadas();
 
-        servico.registrarNovaCarga(funcionario, 30, HOJE.plusDays(1), "admin");
+        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(30), HOJE.plusDays(1), "admin");
 
         ArgumentCaptor<JornadaFuncionario> captor =
                 ArgumentCaptor.forClass(JornadaFuncionario.class);
@@ -169,8 +176,42 @@ class JornadaServicoTest {
         assertThat(captor.getAllValues())
                 .extracting(
                         JornadaFuncionario::getVigenteDesde,
-                        JornadaFuncionario::getCargaHorariaSemanal)
+                        j -> j.getCargaHorariaSemanal().intValueExact())
                 .containsExactly(
                         tuple(CalculoDaJornada.DESDE_SEMPRE, 40), tuple(HOJE.plusDays(1), 30));
+    }
+
+    @Test
+    @DisplayName("a carga aceita até duas casas decimais, dentro de 1 a 60 horas")
+    void cargaComDecimaisValida() {
+        JornadaServico.validarCarga(new BigDecimal("42.5"));
+        JornadaServico.validarCarga(new BigDecimal("37.75"));
+        JornadaServico.validarCarga(new BigDecimal("42.50"));
+        JornadaServico.validarCarga(new BigDecimal("1"));
+        JornadaServico.validarCarga(new BigDecimal("60"));
+
+        assertThatThrownBy(() -> JornadaServico.validarCarga(new BigDecimal("42.555")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("casas decimais");
+        assertThatThrownBy(() -> JornadaServico.validarCarga(new BigDecimal("0.5")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("entre 1 e 60");
+        assertThatThrownBy(() -> JornadaServico.validarCarga(new BigDecimal("60.01")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("entre 1 e 60");
+        assertThatThrownBy(() -> JornadaServico.validarCarga(null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("42,5 e 42,50 são a mesma carga: salvar sem mexer não cria vigência nova")
+    void mesmaCargaComEscalaDiferenteNaoGeraVigencia() {
+        vigenciasGravadas(
+                new JornadaFuncionario(
+                        ID, new BigDecimal("42.50"), CalculoDaJornada.DESDE_SEMPRE, AGORA, "x"));
+
+        servico.registrarNovaCarga(funcionario, new BigDecimal("42.5"), HOJE, "admin");
+
+        verify(jornadas, never()).save(any());
     }
 }

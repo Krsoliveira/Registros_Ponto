@@ -1,9 +1,11 @@
 package com.app.registro_ponto.dto;
 
+import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class FuncionarioResumoDTO {
@@ -13,11 +15,11 @@ public class FuncionarioResumoDTO {
     private String turno;
 
     /** A carga que vale hoje (#147). */
-    private Integer cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
 
     /** A próxima carga já agendada e a data em que passa a valer; ausentes se não houver. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    private Integer proximaCargaHorariaSemanal;
+    private BigDecimal proximaCargaHorariaSemanal;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private LocalDate proximaCargaVigenteDesde;
@@ -88,12 +90,12 @@ public class FuncionarioResumoDTO {
         this.turno = turno;
     }
 
-    public Integer getProximaCargaHorariaSemanal() {
+    public BigDecimal getProximaCargaHorariaSemanal() {
         return proximaCargaHorariaSemanal;
     }
 
-    public void setProximaCargaHorariaSemanal(Integer proximaCargaHorariaSemanal) {
-        this.proximaCargaHorariaSemanal = proximaCargaHorariaSemanal;
+    public void setProximaCargaHorariaSemanal(BigDecimal proximaCargaHorariaSemanal) {
+        this.proximaCargaHorariaSemanal = CalculoDaJornada.paraResposta(proximaCargaHorariaSemanal);
     }
 
     public LocalDate getProximaCargaVigenteDesde() {
@@ -104,12 +106,12 @@ public class FuncionarioResumoDTO {
         this.proximaCargaVigenteDesde = proximaCargaVigenteDesde;
     }
 
-    public Integer getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
-        this.cargaHorariaSemanal = cargaHorariaSemanal;
+    public void setCargaHorariaSemanal(BigDecimal cargaHorariaSemanal) {
+        this.cargaHorariaSemanal = CalculoDaJornada.paraResposta(cargaHorariaSemanal);
     }
 
     public boolean isAtivo() {

@@ -10,6 +10,7 @@ import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -149,7 +150,7 @@ class JornadaServicoPrimeiroDiaTest {
                         List.of(
                                 new JornadaFuncionario(
                                         f.getId(),
-                                        44,
+                                        BigDecimal.valueOf(44),
                                         CalculoDaJornada.DESDE_SEMPRE,
                                         Instant.EPOCH,
                                         "teste")));
@@ -158,7 +159,7 @@ class JornadaServicoPrimeiroDiaTest {
     private static Funcionario funcionarioComPrimeiroDia(LocalDate primeiro) {
         Funcionario f = new Funcionario();
         f.setId(1L);
-        f.setCargaHorariaSemanal(44);
+        f.setCargaHorariaSemanal(BigDecimal.valueOf(44));
         f.setPrimeiroDiaDeTrabalho(primeiro);
         return f;
     }

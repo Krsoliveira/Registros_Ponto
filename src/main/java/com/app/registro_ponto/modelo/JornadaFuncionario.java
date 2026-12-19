@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -21,8 +22,8 @@ public class JornadaFuncionario {
     @Column(name = "funcionario_id", nullable = false)
     private Long funcionarioId;
 
-    @Column(name = "carga_horaria_semanal", nullable = false)
-    private int cargaHorariaSemanal;
+    @Column(name = "carga_horaria_semanal", nullable = false, precision = 5, scale = 2)
+    private BigDecimal cargaHorariaSemanal;
 
     @Column(name = "vigente_desde", nullable = false)
     private LocalDate vigenteDesde;
@@ -37,7 +38,7 @@ public class JornadaFuncionario {
 
     public JornadaFuncionario(
             Long funcionarioId,
-            int cargaHorariaSemanal,
+            BigDecimal cargaHorariaSemanal,
             LocalDate vigenteDesde,
             Instant registradoEm,
             String registradoPor) {
@@ -56,7 +57,7 @@ public class JornadaFuncionario {
         return funcionarioId;
     }
 
-    public int getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
@@ -65,7 +66,7 @@ public class JornadaFuncionario {
     }
 
     /** Nova carga para a mesma data de vigência (a última alteração do dia vale). */
-    public void corrigirCarga(int carga, Instant quando, String quem) {
+    public void corrigirCarga(BigDecimal carga, Instant quando, String quem) {
         this.cargaHorariaSemanal = carga;
         this.registradoEm = quando;
         this.registradoPor = quem;

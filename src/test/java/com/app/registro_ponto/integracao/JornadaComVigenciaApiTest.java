@@ -1,10 +1,12 @@
 package com.app.registro_ponto.integracao;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.app.registro_ponto.dominio.CalendarioNacional;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -13,6 +15,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.sql.DataSource;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,7 +101,8 @@ class JornadaComVigenciaApiTest extends IntegracaoBase {
         assertThat(vigenciasNoBanco(alvo))
                 .last()
                 .satisfies(v -> {
-                    assertThat(v.get("carga_horaria_semanal")).isEqualTo(20);
+                    assertThat((BigDecimal) v.get("carga_horaria_semanal"))
+                            .isEqualByComparingTo("20");
                     assertThat(v.get("registrado_por")).isEqualTo(admin.getLogin());
                 });
     }
@@ -140,8 +144,8 @@ class JornadaComVigenciaApiTest extends IntegracaoBase {
         assertThat(status(resposta)).isEqualTo(400);
         assertThat(vigenciasNoBanco(alvo)).isEmpty();
         assertThat(funcionarios.findById(alvo.getFuncionario().getId()).orElseThrow())
-                .extracting("cargaHorariaSemanal")
-                .isEqualTo(CARGA_DO_TESTE);
+                .extracting("cargaHorariaSemanal", as(InstanceOfAssertFactories.BIG_DECIMAL))
+                .isEqualByComparingTo(BigDecimal.valueOf(CARGA_DO_TESTE));
     }
 
     @Test
@@ -191,7 +195,8 @@ class JornadaComVigenciaApiTest extends IntegracaoBase {
                                         + " FROM jornada_funcionario WHERE funcionario_id = ?",
                                 id);
         assertThat(vigencias).hasSize(1);
-        assertThat(vigencias.get(0).get("carga_horaria_semanal")).isEqualTo(30);
+        assertThat((BigDecimal) vigencias.get(0).get("carga_horaria_semanal"))
+                .isEqualByComparingTo("30");
         assertThat(vigencias.get(0).get("vigente_desde").toString()).isEqualTo("1900-01-01");
     }
 }

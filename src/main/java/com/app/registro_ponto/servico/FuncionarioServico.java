@@ -17,6 +17,7 @@ import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -39,7 +40,7 @@ public class FuncionarioServico {
 
     private static final Logger LOG = LoggerFactory.getLogger(FuncionarioServico.class);
     private static final int TAMANHO_MAXIMO_DO_LOTE = 200;
-    private static final int CARGA_PADRAO = 44;
+    private static final BigDecimal CARGA_PADRAO = BigDecimal.valueOf(44);
 
     /** Alteração sem usuário autenticado (carga inicial do sistema, por exemplo). */
     private static final String SEM_AUTOR = "sistema";
@@ -89,7 +90,7 @@ public class FuncionarioServico {
         boolean senhaGerada = dto.getSenha() == null || dto.getSenha().isBlank();
         String senhaBruta = senhaGerada ? geradorDeSenha.gerar() : dto.getSenha();
         PoliticaDeSenha.validar(senhaBruta, dto.getMatricula(), dto.getMatricula());
-        int carga =
+        BigDecimal carga =
                 dto.getCargaHorariaSemanal() != null ? dto.getCargaHorariaSemanal() : CARGA_PADRAO;
         JornadaServico.validarCarga(carga);
         if (funcionarioRepositorio.existsByMatricula(dto.getMatricula())) {

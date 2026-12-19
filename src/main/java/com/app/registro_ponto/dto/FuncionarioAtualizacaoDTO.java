@@ -1,11 +1,12 @@
 package com.app.registro_ponto.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class FuncionarioAtualizacaoDTO {
     private String nome;
     private String turno;
-    private Integer cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
 
     /**
      * A partir de quando vale a nova carga (hoje ou data futura; vazio = hoje). O passado não é
@@ -50,11 +51,11 @@ public class FuncionarioAtualizacaoDTO {
         this.turno = turno;
     }
 
-    public Integer getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
+    public void setCargaHorariaSemanal(BigDecimal cargaHorariaSemanal) {
         this.cargaHorariaSemanal = cargaHorariaSemanal;
     }
 
