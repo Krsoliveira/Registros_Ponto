@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DashboardServico {
 
+    private static final int TAMANHO_DO_HISTORICO_RECENTE = 10;
+
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final RegistroPontoRepositorio registroPontoRepositorio;
     private final MarcacoesEfetivas marcacoesEfetivas;
@@ -136,11 +138,11 @@ public class DashboardServico {
         double saldo = bancoHorasServico.getSaldoAtual(matricula);
 
         List<RegistroPontoDTO> historico =
-                registroPontoServico.toDTOEfetivas(
-                        dias7.stream()
-                                .sorted(Comparator.comparing(Marcacao::getHoraMarcacao).reversed())
-                                .limit(10)
-                                .collect(Collectors.toList()));
+                registroPontoServico.recentesParaExibir(
+                        dias7,
+                        marcacoesEfetivas.desconsideradasDoFuncionario(
+                                f.getId(), inicio7Dias, agora),
+                        TAMANHO_DO_HISTORICO_RECENTE);
 
         DashboardFuncionarioDTO dto = new DashboardFuncionarioDTO();
         dto.setNomeFuncionario(f.getNome());

@@ -507,13 +507,6 @@ public class RegistroPontoServico {
     }
 
     /**
-     * Marcações originais e incluídas já ordenadas, como DTOs (as incluídas sempre identificadas).
-     */
-    public List<RegistroPontoDTO> toDTOEfetivas(List<Marcacao> marcacoes) {
-        return paraDTOs(marcacoes, false);
-    }
-
-    /**
      * A lista do período, com as marcações originais e as incluídas (estas sempre identificadas).
      */
     private List<RegistroPontoDTO> paraDTOs(List<Marcacao> marcacoes, boolean ocultarLocalizacao) {
@@ -537,6 +530,22 @@ public class RegistroPontoServico {
             List<Marcacao> efetivas,
             List<MarcacoesEfetivas.Desconsiderada> desconsideradas,
             boolean ocultarLocalizacao) {
+        return paraDTOsParaExibir(efetivas, desconsideradas, ocultarLocalizacao, Integer.MAX_VALUE);
+    }
+
+    /** As {@code limite} mais recentes do que o funcionário vê no histórico do painel. */
+    public List<RegistroPontoDTO> recentesParaExibir(
+            List<Marcacao> efetivas,
+            List<MarcacoesEfetivas.Desconsiderada> desconsideradas,
+            int limite) {
+        return paraDTOsParaExibir(efetivas, desconsideradas, false, limite);
+    }
+
+    private List<RegistroPontoDTO> paraDTOsParaExibir(
+            List<Marcacao> efetivas,
+            List<MarcacoesEfetivas.Desconsiderada> desconsideradas,
+            boolean ocultarLocalizacao,
+            int limite) {
         record Item(Marcacao marcacao, String motivo) {}
         List<Item> itens = new ArrayList<>();
         efetivas.forEach(m -> itens.add(new Item(m, null)));
@@ -546,6 +555,7 @@ public class RegistroPontoServico {
                         .thenComparing(i -> i.marcacao().incluida())
                         .reversed());
         return itens.stream()
+                .limit(limite)
                 .map(i -> paraDTO(i.marcacao(), ocultarLocalizacao).desconsiderada(i.motivo()))
                 .collect(Collectors.toList());
     }

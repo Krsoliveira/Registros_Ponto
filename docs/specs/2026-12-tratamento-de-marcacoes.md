@@ -77,7 +77,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 - `POST /api/ponto/tratamentos`, protegido por `TRATAR_MARCACAO`. Corpo: `{ matricula, desconsiderar: [{ origem: "REGISTRO" | "INCLUSAO", id }], incluir: [{ tipoMarcacao, dataHora }], motivo }`. Resposta: o resultado, com as marcações desconsideradas e as incluídas.
 - Limites e respostas do `POST` (5c): até 6 marcações por pedido, o mesmo teto da inclusão; marcação repetida no pedido, de outra pessoa, inexistente, fora da janela ou já desconsiderada dá 400; tratar as próprias dá 403. Com `incluir` (5d): até 6 inclusões por pedido, no passado e na janela de 30 dias; `desconsiderar` pode ir vazio (só incluir), e pedido sem nenhuma das duas listas dá 400. O motivo vale também como justificativa de cada inclusão. O dia é conferido já sem os alvos e com as novas (RN-07), e marcação nova igual a uma que já existe dá 400. O RH só inclui para outra pessoa (403 para si) e o funcionário precisa ter cadastro completo (estabelecimento). Trocar uma marcação por outra de mesma hora e tipo também dá 400, porque não corrige nada (premissa do 5d-2). A resposta traz `incluidas`, com as marcações gravadas, além de `desconsideradas`. O histórico de um funcionário desativado também pode ser tratado.
 - Leitura rígida do corpo do `POST` (#205): campo desconhecido, número como texto (`"12"`), decimal onde se espera inteiro (`12.9`) e texto onde se espera número dão 400 com "Corpo da requisição inválido.", sem eco do valor. Teste: `TratamentoDeMarcacaoApiTest.corpoRigido`.
-- Campos novos nas listas (histórico `/api/ponto/registros`, resumo `/api/ponto/resumo`, inclusões `/api/ponto/inclusoes`, auditoria `/api/auditoria/marcacoes` e `/inclusoes`): `desconsiderada` (boolean, `false` por padrão) e `motivoDaDesconsideracao` (texto ou nulo). A marcação desconsiderada continua na lista, marcada. No resumo ela entra só para exibição: total de horas, horas extras, pendências e banco continuam calculados sem ela. Não se expõe quem desconsiderou nem quando. O motivo nunca vai para log nem para a trilha.
+- Campos novos nas listas (histórico `/api/ponto/registros`, histórico recente do painel `/api/dashboard/funcionario`, resumo `/api/ponto/resumo`, inclusões `/api/ponto/inclusoes`, auditoria `/api/auditoria/marcacoes` e `/inclusoes`): `desconsiderada` (boolean, `false` por padrão) e `motivoDaDesconsideracao` (texto ou nulo). A marcação desconsiderada continua na lista, marcada. No resumo ela entra só para exibição: total de horas, horas extras, pendências e banco continuam calculados sem ela. Não se expõe quem desconsiderou nem quando. O motivo nunca vai para log nem para a trilha.
 - Contrato só cresce: nada é removido.
 - Chave: `app.tratamento.desconsideracao-pelo-rh` (`TRATAMENTO_DESCONSIDERACAO_PELO_RH`), desligada por padrão.
 
@@ -128,7 +128,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | 5c | API para desconsiderar, com autorização, trilha e chave | CA-01 a CA-08, CA-13 a CA-15 | Em revisão |
 | 5d | API para substituir e para só incluir | CA-09, CA-10, CA-22, CA-23 | Em revisão |
 | 5e-1 | API: histórico, resumo, inclusões e auditoria devolvem `desconsiderada` e `motivoDaDesconsideracao` | CA-17, CA-18 | Em revisão |
-| 5e-2 | Tela: a marcação desconsiderada aparece riscada, com o selo e o motivo em texto | CA-17 | A fazer |
+| 5e-2 | Tela: a marcação desconsiderada aparece riscada, com o selo e o motivo em texto (histórico recente do painel, relatório, minhas inclusões e auditoria) | CA-17 | Em revisão |
 | 5f | Tela do RH | CA-17 | A fazer |
 
 ## Rastreabilidade
@@ -146,7 +146,7 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 | CA-07 | `TratamentoDeMarcacaoApiTest.janela`, `SubstituicaoDeMarcacaoApiTest.inclusaoRecusadaDerrubaTudo` (futuro e fora da janela) |
 | CA-08 | `TratamentoDeMarcacaoApiTest.diaNaoPiora`, `diaDeHojeEncerradoNaoPerdeASaida`, `doisDias` |
 | CA-13 | `TratamentoDeMarcacaoApiTest.trilha`, `diaNaoPiora`, `tudoOuNada`; `SubstituicaoDeMarcacaoApiTest.trilhaDaInclusao` |
-| CA-17 | `DesconsideradasNasListasTest` (histórico, resumo, inclusões, auditoria; a tela entra no 5e-2) |
+| CA-17 | `DesconsideradasNasListasTest` (histórico, painel, resumo, inclusões, auditoria); a tela foi conferida no Chromium (1280 e 390 px) com o funcionário e o auditor |
 | CA-18 | `DesconsideradasNasListasTest.semTratamento` (padrão `false` e motivo nulo) |
 | CA-14 | `TratamentoSemTrilhaTest.trilhaFalhaDesfazATudo`, `trilhaDaInclusaoFalhaDesfazATudo` |
 | CA-09 | `SubstituicaoDeMarcacaoApiTest.substituir`, `trocaQuePioraODia` |
