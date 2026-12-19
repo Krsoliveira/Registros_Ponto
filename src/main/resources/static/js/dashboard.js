@@ -1776,11 +1776,22 @@ async function carregarFuncionarios(pagina = 0) {
   } catch (e) {}
 }
 
+/** Carga semanal com vírgula, como se fala: 44 -> "44", 42.5 -> "42,5". */
+function cargaParaTexto(carga) {
+  return String(carga).replace('.', ',');
+}
+
+// Campo de texto e não type="number": num navegador em inglês o campo numérico descarta a vírgula
+// ("4,5" viraria 45). O formato é barrado pelo pattern do campo; a faixa, pelo servidor.
+function lerCarga(texto) {
+  return parseFloat(texto.trim().replace(',', '.'));
+}
+
 /** A carga já agendada para uma data futura, se houver (" · 30h a partir de 01/12/2026"). */
 function proximaCargaTexto(f) {
   if (!f.proximaCargaHorariaSemanal || !f.proximaCargaVigenteDesde) return '';
   const [ano, mes, dia] = f.proximaCargaVigenteDesde.split('-');
-  return ` · ${f.proximaCargaHorariaSemanal}h a partir de ${dia}/${mes}/${ano}`;
+  return ` · ${cargaParaTexto(f.proximaCargaHorariaSemanal)}h a partir de ${dia}/${mes}/${ano}`;
 }
 
 /** Hoje no relógio do navegador, no formato do campo de data (aaaa-mm-dd). */
@@ -1800,7 +1811,7 @@ function linhaDeFuncionario(f) {
                 <td>${escapeHtml(f.matricula)}</td>
                 <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
                 <td>${f.cargo ? escapeHtml(f.cargo.grupoNome) : '—'}</td>
-                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${f.cargaHorariaSemanal}h/sem${proximaCargaTexto(f)}</small></td>
+                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${cargaParaTexto(f.cargaHorariaSemanal)}h/sem${proximaCargaTexto(f)}</small></td>
                 <td>${celulaEstab}</td>
                 <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>
                 <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}" aria-label="Editar CPF, estabelecimento, carga e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento, carga e perfil"><i class="bi bi-pencil"></i></button></td>
@@ -1970,7 +1981,7 @@ function editarFuncionario(id) {
     ? `CPF atual: ${f.cpfMascarado}.${ehAdmin ? ' Só preencha para trocar.' : ' Só um administrador altera.'}`
     : '';
   document.getElementById('edicaoNome').textContent = f.nome;
-  document.getElementById('e-carga').value = f.cargaHorariaSemanal;
+  document.getElementById('e-carga').value = cargaParaTexto(f.cargaHorariaSemanal);
   const epd = document.getElementById('e-primeiro-dia');
   epd.max = hojeIso();
   epd.value = f.primeiroDiaDeTrabalho || hojeIso();
@@ -2054,7 +2065,7 @@ async function salvarEdicaoDeFuncionario(e) {
   const perfil = document.getElementById('e-perfil').value;
   if (perfil && perfil !== funcionarioEmEdicao.perfil) corpo.perfil = perfil;
   // A carga só vai se mudou ou se foi escolhida outra data: o servidor recusa data no passado.
-  const carga = parseInt(document.getElementById('e-carga').value, 10);
+  const carga = lerCarga(document.getElementById('e-carga').value);
   const cargaDesde = document.getElementById('e-carga-desde').value || hojeIso();
   if (
     !Number.isNaN(carga) &&
@@ -2289,7 +2300,7 @@ document.addEventListener('DOMContentLoaded', () => {
           null,
         turno: document.getElementById('c-turno').value.trim(),
         cargaHorariaSemanal:
-          parseInt(document.getElementById('c-carga').value) || 44,
+          lerCarga(document.getElementById('c-carga').value) || 44,
         senha: document.getElementById('c-senha').value || null,
         perfil: document.getElementById('c-perfil').value || 'FUNCIONARIO',
       };
@@ -2503,7 +2514,7 @@ async function buscarRelatorio() {
 
     document.getElementById('r-nome').textContent = data.nomeFuncionario;
     document.getElementById('r-info').textContent =
-      `Turno: ${data.turno} | Carga: ${data.cargaHorariaSemanal}h/sem`;
+      `Turno: ${data.turno} | Carga: ${cargaParaTexto(data.cargaHorariaSemanal)}h/sem`;
     document.getElementById('r-total').textContent =
       data.totalHoras.toFixed(1) + 'h';
     document.getElementById('r-extras').textContent =
