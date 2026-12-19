@@ -4,14 +4,17 @@ import com.app.registro_ponto.dominio.AnaliseDeMarcacoes;
 import com.app.registro_ponto.dominio.JanelaDeTratamento;
 import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dominio.TextoLivre;
+import com.app.registro_ponto.dto.MarcacaoParaTratarDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.dto.TratamentoRequestDTO;
 import com.app.registro_ponto.dto.TratamentoResultadoDTO;
 import com.app.registro_ponto.modelo.DesconsideracaoMarcacao;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.OrigemDaMarcacao;
+import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.modelo.TipoEvento;
+import com.app.registro_ponto.modelo.TratamentoMarcacao;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.DesconsideracaoMarcacaoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
@@ -20,6 +23,7 @@ import com.app.registro_ponto.repositorio.TratamentoMarcacaoRepositorio;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -34,6 +38,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -50,6 +55,9 @@ public class TratamentoDeMarcacaoServico {
     static final int MOTIVO_MINIMO = 10;
     static final int MOTIVO_MAXIMO = 500;
     static final int ALVOS_POR_PEDIDO = 6;
+
+    /** Teto da lista do RH: hoje e os 30 dias anteriores, com folga sobre o uso real (#219). */
+    static final int MARCACOES_POR_CONSULTA = 300;
 
     private static final DateTimeFormatter FMT_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -85,6 +93,62 @@ public class TratamentoDeMarcacaoServico {
         this.trilha = trilha;
         this.inclusao = inclusao;
         this.registroPontoServico = registroPontoServico;
+    }
+
+    public boolean habilitada() {
+        return habilitada;
+    }
+
+    /**
+     * As marcações dos últimos {@value JanelaDeTratamento#DIAS} dias de outro funcionário, as que
+     * contam e as já desconsideradas, para o RH escolher o que tratar. Só leitura: não segura a
+     * linha do funcionário. Recusa o que o próprio tratamento recusaria (chave desligada, a própria
+     * matrícula, conta sem funcionário), para a leitura nunca ir além da escrita.
+     *
+     * <p>As que contam e as desconsideradas vêm de consultas separadas: a leitura repetível impede
+     * que um tratamento gravado entre elas faça a mesma marcação aparecer duas vezes.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<MarcacaoParaTratarDTO> marcacoesParaTratar(Usuario ator, String matricula) {
+        exigirHabilitada();
+        Funcionario funcionario =
+                funcionarios
+                        .findByMatricula(matriculaInformada(matricula))
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
+        exigirDeOutraPessoa(ator, funcionario);
+        LocalDateTime inicio =
+                LocalDate.now(relogio).minusDays(JanelaDeTratamento.DIAS).atStartOfDay();
+        LocalDateTime fim = LocalDateTime.now(relogio);
+        List<MarcacaoParaTratarDTO> itens = new ArrayList<>();
+        efetivas.doFuncionario(funcionario.getId(), inicio, fim)
+                .forEach(m -> itens.add(paraTratar(m, false, null)));
+        efetivas.desconsideradasDoFuncionario(funcionario.getId(), inicio, fim)
+                .forEach(d -> itens.add(paraTratar(d.marcacao(), true, d.motivo())));
+        return itens.stream()
+                .sorted(
+                        java.util.Comparator.comparing(MarcacaoParaTratarDTO::horaMarcacao)
+                                .reversed())
+                .limit(MARCACOES_POR_CONSULTA)
+                .toList();
+    }
+
+    private static MarcacaoParaTratarDTO paraTratar(
+            Marcacao marcacao, boolean desconsiderada, String motivo) {
+        boolean incluida = marcacao.incluida();
+        Long id =
+                incluida
+                        ? ((TratamentoMarcacao) marcacao).getId()
+                        : ((RegistroPonto) marcacao).getId();
+        TipoMarcacao tipo = marcacao.getTipoMarcacao();
+        return new MarcacaoParaTratarDTO(
+                id,
+                (incluida ? OrigemDaMarcacao.INCLUSAO : OrigemDaMarcacao.REGISTRO).name(),
+                tipo.name(),
+                tipo.getLabel(),
+                marcacao.getHoraMarcacao().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
+                desconsiderada,
+                motivo);
     }
 
     @Transactional
@@ -175,13 +239,17 @@ public class TratamentoDeMarcacaoServico {
 
     /** Bloqueia a linha: marcação, inclusão e tratamento do mesmo funcionário se enfileiram. */
     private Funcionario bloquear(String matricula) {
+        return funcionarios
+                .findByMatriculaParaMarcar(matriculaInformada(matricula))
+                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+    }
+
+    private static String matriculaInformada(String matricula) {
         String informada = matricula == null ? "" : matricula.trim();
         if (TextoLivre.temControle(informada)) {
             throw new IllegalArgumentException("Funcionário não encontrado.");
         }
-        return funcionarios
-                .findByMatriculaParaMarcar(informada)
-                .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        return informada;
     }
 
     /**
