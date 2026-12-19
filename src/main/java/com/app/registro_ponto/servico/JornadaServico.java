@@ -3,6 +3,7 @@ package com.app.registro_ponto.servico;
 import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import com.app.registro_ponto.dominio.DiasDoFuncionario;
+import com.app.registro_ponto.dominio.PadraoDeJornada;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
@@ -15,6 +16,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -171,6 +173,13 @@ public class JornadaServico {
         return CalculoDaJornada.cargaEm(vigencias, LocalDate.now(relogio));
     }
 
+    /** O padrão que vale hoje, ou {@code null}. */
+    public PadraoDeJornada padraoDeHoje(List<Vigencia> vigencias) {
+        return CalculoDaJornada.vigenciaEm(vigencias, LocalDate.now(relogio))
+                .map(Vigencia::padrao)
+                .orElse(null);
+    }
+
     /** A primeira carga que começa depois de hoje, se houver uma agendada. */
     public Optional<Vigencia> proximaVigencia(List<Vigencia> vigencias) {
         LocalDate hoje = LocalDate.now(relogio);
@@ -214,30 +223,93 @@ public class JornadaServico {
         }
     }
 
-    /** A carga do cadastro de um funcionário novo, vigente desde sempre. */
+    /** O que um pedido de alteração muda na jornada, já conferido. */
+    public record NovaJornada(BigDecimal carga, PadraoDeJornada padrao, LocalDate desde) {}
+
+    /**
+     * A carga semanal de quem tem padrão é a média do ciclo. Uma carga informada junto precisa
+     * bater com ela.
+     */
+    public static BigDecimal cargaDoPadrao(BigDecimal informada, PadraoDeJornada padrao) {
+        BigDecimal media = padrao.cargaSemanalMedia();
+        validarCarga(media);
+        if (informada != null && informada.compareTo(media) != 0) {
+            throw new IllegalArgumentException(
+                    "A carga informada não bate com a do padrão, que é de %s horas por semana."
+                            .formatted(CalculoDaJornada.paraResposta(media).toPlainString()));
+        }
+        return media;
+    }
+
+    /**
+     * Confere o pedido antes de qualquer alteração no cadastro. Vazio se a jornada não muda. Trocar
+     * só a carga de quem tem padrão é recusado, para ele não sumir sem ninguém perceber.
+     */
+    @Transactional(readOnly = true)
+    public Optional<NovaJornada> validarNovaJornada(
+            Funcionario f,
+            BigDecimal carga,
+            PadraoDeJornada padrao,
+            boolean removerPadrao,
+            LocalDate desde) {
+        if (removerPadrao && padrao != null) {
+            throw new IllegalArgumentException(
+                    "Envie o padrão de jornada ou peça para removê-lo, não os dois.");
+        }
+        if (removerPadrao && carga == null) {
+            throw new IllegalArgumentException("Para remover o padrão, informe a carga semanal.");
+        }
+        if (padrao != null) {
+            BigDecimal media = cargaDoPadrao(carga, padrao);
+            return Optional.of(new NovaJornada(media, padrao, validarNovaCarga(media, desde)));
+        }
+        if (carga == null) {
+            return Optional.empty();
+        }
+        LocalDate efetiva = validarNovaCarga(carga, desde);
+        Optional<Vigencia> atual = CalculoDaJornada.vigenciaEm(vigenciasDe(f), efetiva);
+        if (!removerPadrao && atual.map(Vigencia::padrao).isPresent()) {
+            if (atual.get().cargaSemanal().compareTo(carga) == 0) {
+                return Optional.empty();
+            }
+            throw new IllegalArgumentException(
+                    "Este funcionário tem padrão de jornada. Para definir só a carga, remova o padrão.");
+        }
+        return Optional.of(new NovaJornada(carga, null, efetiva));
+    }
+
+    /** A jornada do cadastro de um funcionário novo, vigente desde sempre. */
     @Transactional
-    public void registrarInicial(Funcionario f, BigDecimal carga, String quem) {
+    public void registrarInicial(
+            Funcionario f, BigDecimal carga, PadraoDeJornada padrao, String quem) {
         validarCarga(carga);
-        jornadas.save(
+        JornadaFuncionario inicial =
                 new JornadaFuncionario(
                         f.getId(),
                         carga,
                         CalculoDaJornada.DESDE_SEMPRE,
                         Instant.now(relogio),
-                        quem));
+                        quem);
+        inicial.definirPadrao(padrao);
+        jornadas.save(inicial);
     }
 
     /**
-     * Nova carga a partir de {@code desde}, que precisa ser hoje ou depois: mudar a carga vale
-     * daqui para frente e o passado não é recalculado. Duas mudanças para a mesma data: vale a
-     * última. A mesma carga que já vale na data não gera vigência nova (salvar o formulário sem
-     * mexer na carga não enche o histórico).
+     * Nova jornada a partir de {@code desde}, que precisa ser hoje ou depois: vale daqui para
+     * frente e o passado não é recalculado. Duas mudanças para a mesma data: vale a última. A mesma
+     * jornada que já vale na data não gera vigência nova (salvar o formulário sem mexer nela não
+     * enche o histórico).
      */
     @Transactional
-    public void registrarNovaCarga(Funcionario f, BigDecimal carga, LocalDate desde, String quem) {
-        LocalDate efetiva = validarNovaCarga(carga, desde);
+    public void registrarNovaJornada(Funcionario f, NovaJornada nova, String quem) {
+        LocalDate efetiva = validarNovaCarga(nova.carga(), nova.desde());
         List<Vigencia> vigencias = vigenciasDe(f);
-        boolean jaVale = CalculoDaJornada.cargaEm(vigencias, efetiva).compareTo(carga) == 0;
+        boolean jaVale =
+                CalculoDaJornada.vigenciaEm(vigencias, efetiva)
+                        .filter(v ->
+                                v.cargaSemanal().compareTo(nova.carga()) == 0
+                                        && Objects.equals(v.padrao(), nova.padrao()))
+                        .isPresent();
         boolean temVigenciaNaData = vigencias.stream().anyMatch(v -> v.desde().equals(efetiva));
         if (jaVale && !temVigenciaNaData) {
             return;
@@ -256,11 +328,20 @@ public class JornadaServico {
         }
         jornadas.findByFuncionarioIdAndVigenteDesde(f.getId(), efetiva)
                 .ifPresentOrElse(
-                        j -> j.corrigirCarga(carga, agora, quem),
-                        () ->
-                                jornadas.save(
-                                        new JornadaFuncionario(
-                                                f.getId(), carga, efetiva, agora, quem)));
+                        vigencia -> aplicar(vigencia, nova, agora, quem),
+                        () -> {
+                            JornadaFuncionario criada =
+                                    new JornadaFuncionario(
+                                            f.getId(), nova.carga(), efetiva, agora, quem);
+                            criada.definirPadrao(nova.padrao());
+                            jornadas.save(criada);
+                        });
+    }
+
+    private static void aplicar(
+            JornadaFuncionario vigencia, NovaJornada nova, Instant agora, String quem) {
+        vigencia.corrigirCarga(nova.carga(), agora, quem);
+        vigencia.definirPadrao(nova.padrao());
     }
 
     private static Vigencia paraVigencia(JornadaFuncionario j) {

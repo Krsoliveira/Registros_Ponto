@@ -24,6 +24,14 @@ public class FuncionarioResumoDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private LocalDate proximaCargaVigenteDesde;
 
+    /** O padrão em ciclo que vale hoje; ausente se a jornada é só a carga semanal. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private PadraoDeJornadaDTO padraoDeJornada;
+
+    /** O padrão da próxima vigência; ausente se ela não tiver padrão. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private PadraoDeJornadaDTO proximoPadraoDeJornada;
+
     private LocalDate primeiroDiaDeTrabalho;
 
     private boolean ativo;
@@ -176,5 +184,21 @@ public class FuncionarioResumoDTO {
 
     public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
         this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
+    }
+
+    public PadraoDeJornadaDTO getPadraoDeJornada() {
+        return padraoDeJornada;
+    }
+
+    public void setPadraoDeJornada(PadraoDeJornadaDTO padraoDeJornada) {
+        this.padraoDeJornada = padraoDeJornada;
+    }
+
+    public PadraoDeJornadaDTO getProximoPadraoDeJornada() {
+        return proximoPadraoDeJornada;
+    }
+
+    public void setProximoPadraoDeJornada(PadraoDeJornadaDTO proximoPadraoDeJornada) {
+        this.proximoPadraoDeJornada = proximoPadraoDeJornada;
     }
 }

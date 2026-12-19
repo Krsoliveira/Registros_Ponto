@@ -75,7 +75,8 @@ public final class CalculoDaJornada {
         return semana == DayOfWeek.SATURDAY || semana == DayOfWeek.SUNDAY;
     }
 
-    private static Optional<Vigencia> vigenciaEm(List<Vigencia> vigencias, LocalDate dia) {
+    /** A vigência que vale no dia: a mais recente que já começou. */
+    public static Optional<Vigencia> vigenciaEm(List<Vigencia> vigencias, LocalDate dia) {
         return vigencias.stream()
                 .filter(v -> !v.desde().isAfter(dia))
                 .max(Comparator.comparing(Vigencia::desde));

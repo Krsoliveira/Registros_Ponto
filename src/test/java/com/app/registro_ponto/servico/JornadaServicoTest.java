@@ -16,6 +16,7 @@ import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.FeriadoRepositorio;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
+import com.app.registro_ponto.servico.JornadaServico.NovaJornada;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -72,8 +73,10 @@ class JornadaServicoTest {
     @DisplayName("nova carga com data no passado é recusada e nada é gravado")
     void dataPassadaRecusada() {
         assertThatThrownBy(() ->
-                        servico.registrarNovaCarga(
-                                funcionario, BigDecimal.valueOf(30), HOJE.minusDays(1), "admin"))
+                        servico.registrarNovaJornada(
+                                funcionario,
+                                new NovaJornada(BigDecimal.valueOf(30), null, HOJE.minusDays(1)),
+                                "admin"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("passado não muda");
         verify(jornadas, never()).save(any());
@@ -93,7 +96,8 @@ class JornadaServicoTest {
     @Test
     @DisplayName("sem data, a nova carga vale a partir de hoje e guarda quem alterou")
     void semDataValeHoje() {
-        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(30), null, "admin");
+        servico.registrarNovaJornada(
+                funcionario, new NovaJornada(BigDecimal.valueOf(30), null, null), "admin");
 
         JornadaFuncionario nova = gravada();
         assertThat(nova.getVigenteDesde()).isEqualTo(HOJE);
@@ -104,7 +108,10 @@ class JornadaServicoTest {
     @DisplayName("data futura é aceita e a carga de hoje não muda")
     void dataFutura() {
         LocalDate proximaSegunda = LocalDate.of(2026, 11, 23);
-        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(30), proximaSegunda, "admin");
+        servico.registrarNovaJornada(
+                funcionario,
+                new NovaJornada(BigDecimal.valueOf(30), null, proximaSegunda),
+                "admin");
 
         assertThat(gravada().getVigenteDesde()).isEqualTo(proximaSegunda);
     }
@@ -112,7 +119,8 @@ class JornadaServicoTest {
     @Test
     @DisplayName("a mesma carga que já vale não cria vigência nova")
     void mesmaCargaNaoGrava() {
-        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(40), HOJE, "admin");
+        servico.registrarNovaJornada(
+                funcionario, new NovaJornada(BigDecimal.valueOf(40), null, HOJE), "admin");
 
         verify(jornadas, never()).save(any());
     }
@@ -131,7 +139,8 @@ class JornadaServicoTest {
                 .thenReturn(Optional.of(agendada));
 
         // Voltar a 40 na mesma data desfaz o agendamento (40 é o que já valeria).
-        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(40), amanha, "admin");
+        servico.registrarNovaJornada(
+                funcionario, new NovaJornada(BigDecimal.valueOf(40), null, amanha), "admin");
 
         assertThat(agendada.getCargaHorariaSemanal()).isEqualByComparingTo("40");
         verify(jornadas, never()).save(any());
@@ -168,7 +177,10 @@ class JornadaServicoTest {
     void semVigenciaGravaAInicial() {
         vigenciasGravadas();
 
-        servico.registrarNovaCarga(funcionario, BigDecimal.valueOf(30), HOJE.plusDays(1), "admin");
+        servico.registrarNovaJornada(
+                funcionario,
+                new NovaJornada(BigDecimal.valueOf(30), null, HOJE.plusDays(1)),
+                "admin");
 
         ArgumentCaptor<JornadaFuncionario> captor =
                 ArgumentCaptor.forClass(JornadaFuncionario.class);
@@ -210,7 +222,8 @@ class JornadaServicoTest {
                 new JornadaFuncionario(
                         ID, new BigDecimal("42.50"), CalculoDaJornada.DESDE_SEMPRE, AGORA, "x"));
 
-        servico.registrarNovaCarga(funcionario, new BigDecimal("42.5"), HOJE, "admin");
+        servico.registrarNovaJornada(
+                funcionario, new NovaJornada(new BigDecimal("42.5"), null, HOJE), "admin");
 
         verify(jornadas, never()).save(any());
     }
