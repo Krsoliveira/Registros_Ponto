@@ -293,8 +293,8 @@ async function auditoriaConsultar(pagina) {
             (m) => `
             <tr>
                 <td>${m.nsr == null ? '--' : escapeHtml(String(m.nsr))}</td>
-                <td>${escapeHtml(formatarInstanteComFuso(m.instanteMarcacao))}</td>
-                <td>${escapeHtml(m.tipoLabel)}</td>
+                <td>${riscada(m, escapeHtml(formatarInstanteComFuso(m.instanteMarcacao)))}</td>
+                <td>${riscada(m, escapeHtml(m.tipoLabel))}${seloDeDesconsiderada(m)}</td>
                 <td class="texto-suave fs-80">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}</td>
                 <td><code title="${escapeHtml(m.hash || '')}">${escapeHtml((m.hash || '').slice(0, 12))}${m.hash ? '…' : ''}</code></td>
             </tr>`
@@ -1024,9 +1024,21 @@ async function carregarMinhasInclusoes() {
       ...lista.map((r) => {
         const linha = document.createElement('tr');
         [`${r.data} ${r.hora}`, r.tipoLabel, r.justificativa || ''].forEach(
-          (texto) => {
+          (texto, posicao) => {
             const celula = document.createElement('td');
-            celula.textContent = texto;
+            if (r.desconsiderada && posicao < 2) {
+              const riscado = document.createElement('del');
+              riscado.textContent = texto;
+              celula.appendChild(riscado);
+            } else {
+              celula.textContent = texto;
+            }
+            if (r.desconsiderada && posicao === 2) {
+              celula.append(
+                document.createElement('br'),
+                `Desconsiderada pelo RH. Motivo: ${r.motivoDaDesconsideracao}`
+              );
+            }
             linha.appendChild(celula);
           }
         );
@@ -1043,7 +1055,19 @@ function seloDeInclusao(r) {
   const foraDoLimite = r.aposLimiteDoDia
     ? ' <span class="badge badge-warn" title="Marcação depois das 23:30: aceita, mas sinalizada">Após 23:30</span>'
     : '';
-  return foraDoLimite + seloDeIncluida(r);
+  return foraDoLimite + seloDeIncluida(r) + seloDeDesconsiderada(r);
+}
+
+// A marcação desconsiderada pelo RH continua registrada, mas não conta: aparece riscada, com selo e
+// motivo em texto, para o sentido não depender só do risco ou da cor.
+function seloDeDesconsiderada(r) {
+  return r.desconsiderada
+    ? ` <span class="badge badge-desconsiderada" title="O RH desconsiderou esta marcação: ela continua registrada, mas não conta nas horas">Desconsiderada</span><br><small>Motivo: ${escapeHtml(r.motivoDaDesconsideracao)}</small>`
+    : '';
+}
+
+function riscada(r, html) {
+  return r.desconsiderada ? `<del>${html}</del>` : html;
 }
 
 function seloDeIncluida(r) {
@@ -1167,8 +1191,8 @@ function renderHistorico(lista) {
     .map(
       (r) => `
         <tr>
-            <td><strong>${escapeHtml(r.data)}</strong> ${escapeHtml(r.hora)}</td>
-            <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
+            <td>${riscada(r, `<strong>${escapeHtml(r.data)}</strong> ${escapeHtml(r.hora)}`)}</td>
+            <td>${riscada(r, `<span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>`)}${seloDeInclusao(r)}</td>
             <td class="texto-suave fs-80">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
@@ -2498,9 +2522,9 @@ async function buscarRelatorio() {
       .map(
         (r) => `
             <tr>
-                <td>${escapeHtml(r.data)}</td>
-                <td>${escapeHtml(r.hora)}</td>
-                <td><span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>${seloDeInclusao(r)}</td>
+                <td>${riscada(r, escapeHtml(r.data))}</td>
+                <td>${riscada(r, escapeHtml(r.hora))}</td>
+                <td>${riscada(r, `<span class="badge ${tipoColors[r.tipoMarcacao] || ''}">${escapeHtml(r.tipoLabel)}</span>`)}${seloDeInclusao(r)}</td>
                 <td class="texto-suave">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
             </tr>`
       )

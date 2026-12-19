@@ -186,6 +186,28 @@ class DesconsideradasNasListasTest extends IntegracaoBase {
     }
 
     @Test
+    @DisplayName("o histórico recente do painel mostra as desconsideradas, e as horas não mudam")
+    void painelDoFuncionario() throws Exception {
+        prepararDiaTratado();
+
+        JsonNode painel = ler(entrar(alvo), "/api/dashboard/funcionario");
+
+        JsonNode historico = painel.get("historicoRecente");
+        assertThat(historico).hasSize(4);
+        assertThat(porTipoEHora(historico, "ENTRADA", "07:10").get("desconsiderada").asBoolean())
+                .isTrue();
+        assertThat(
+                        porTipoEHora(historico, "ENTRADA", "08:00")
+                                .get("motivoDaDesconsideracao")
+                                .asText())
+                .isEqualTo(MOTIVO_INCLUSAO);
+        assertThat(porTipoEHora(historico, "ENTRADA", "08:30").get("desconsiderada").asBoolean())
+                .isFalse();
+        // Mais recente primeiro, e só as 08:30 e a saída contam nas horas do dia.
+        assertThat(painel.get("horasPorDia").toString()).contains("8.5");
+    }
+
+    @Test
     @DisplayName("quem não foi tratado vê as listas como antes: nada desconsiderado")
     void semTratamento() throws Exception {
         Estabelecimento est = criarEstabelecimento();
