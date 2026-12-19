@@ -17,6 +17,9 @@ public class TiposDisponiveisDTO {
     /** A inclusão de marcação esquecida está ligada neste ambiente (chave de configuração). */
     private boolean inclusaoDeMarcacaoHabilitada;
 
+    /** O tratamento de marcações pelo RH está ligado neste ambiente (a tela só aparece assim). */
+    private boolean tratamentoDeMarcacaoHabilitado;
+
     /** Quantos dias para trás a inclusão aceita. */
     private int diasDaJanelaDeInclusao;
 
@@ -39,6 +42,14 @@ public class TiposDisponiveisDTO {
 
     public void setInclusaoDeMarcacaoHabilitada(boolean inclusaoDeMarcacaoHabilitada) {
         this.inclusaoDeMarcacaoHabilitada = inclusaoDeMarcacaoHabilitada;
+    }
+
+    public boolean isTratamentoDeMarcacaoHabilitado() {
+        return tratamentoDeMarcacaoHabilitado;
+    }
+
+    public void setTratamentoDeMarcacaoHabilitado(boolean tratamentoDeMarcacaoHabilitado) {
+        this.tratamentoDeMarcacaoHabilitado = tratamentoDeMarcacaoHabilitado;
     }
 
     public int getDiasDaJanelaDeInclusao() {

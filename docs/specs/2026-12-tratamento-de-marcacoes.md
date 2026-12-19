@@ -66,6 +66,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 - **CA-22** (RN-15) Dado um dia com marcação desconsiderada, quando o RH só inclui uma marcação, sem desconsiderar, então ela é aceita se não piorar o dia.
 - **CA-23** (RN-16) Dado um substituir aceito, então a desconsideração e a inclusão têm o mesmo `pedido_id`.
 - **CA-24** (RN-17) Dado um RH ou funcionário com o cadastro, quando tenta criar, promover, rebaixar ou redefinir a senha de uma conta RH, então recebe 403 e nada muda; o pedido "Esqueci minha senha" de uma conta RH só aparece para o ADMIN.
+- **CA-25** (RN-01, RN-02, RN-08, RN-14) Dado o RH com `TRATAR_MARCACAO` e a chave ligada, quando lê as marcações de outra pessoa (`GET /api/ponto/tratamentos/marcacoes?matricula=`), então recebe só as dos últimos 30 dias, com a desconsiderada marcada e sem NSR, hash, coordenada nem local; sem a permissão, com a chave desligada, para a própria matrícula ou por conta sem funcionário, recebe 403.
 
 ## Contrato e dados
 
@@ -75,6 +76,7 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
   - Só inserção: gatilho `bloquear_alteracao()` e `REVOKE` de UPDATE, DELETE e TRUNCATE do papel `registro_ponto_app`.
   - Amplia o CHECK de tipo de `evento_arp` com `MARCACAO_DESCONSIDERADA` e o CHECK de recurso de `permissoes_perfil` com `TRATAR_MARCACAO` (ADMIN e RH por padrão; auditor nunca, como já é para `FUNCIONARIO_CRUD`).
 - `POST /api/ponto/tratamentos`, protegido por `TRATAR_MARCACAO`. Corpo: `{ matricula, desconsiderar: [{ origem: "REGISTRO" | "INCLUSAO", id }], incluir: [{ tipoMarcacao, dataHora }], motivo }`. Resposta: o resultado, com as marcações desconsideradas e as incluídas.
+- `GET /api/ponto/tratamentos/marcacoes?matricula=` (5f-1), protegido por `TRATAR_MARCACAO` e pela chave: lista `{ id, origem, tipoMarcacao, tipoLabel, horaMarcacao, desconsiderada, motivoDaDesconsideracao }` de hoje e dos 30 dias anteriores, a mais recente primeiro, no máximo 300 (#219). Em `tipos-disponiveis`, `tratamentoDeMarcacaoHabilitado` diz só se a chave está ligada: a permissão a tela confere à parte. Parâmetro obrigatório ausente passa a dar 400 em toda a API (antes, 500).
 - Limites e respostas do `POST` (5c): até 6 marcações por pedido, o mesmo teto da inclusão; marcação repetida no pedido, de outra pessoa, inexistente, fora da janela ou já desconsiderada dá 400; tratar as próprias dá 403. Com `incluir` (5d): até 6 inclusões por pedido, no passado e na janela de 30 dias; `desconsiderar` pode ir vazio (só incluir), e pedido sem nenhuma das duas listas dá 400. O motivo vale também como justificativa de cada inclusão. O dia é conferido já sem os alvos e com as novas (RN-07), e marcação nova igual a uma que já existe dá 400. O RH só inclui para outra pessoa (403 para si) e o funcionário precisa ter cadastro completo (estabelecimento). Trocar uma marcação por outra de mesma hora e tipo também dá 400, porque não corrige nada (premissa do 5d-2). A resposta traz `incluidas`, com as marcações gravadas, além de `desconsideradas`. O histórico de um funcionário desativado também pode ser tratado.
 - Leitura rígida do corpo do `POST` (#205): campo desconhecido, número como texto (`"12"`), decimal onde se espera inteiro (`12.9`) e texto onde se espera número dão 400 com "Corpo da requisição inválido.", sem eco do valor. Teste: `TratamentoDeMarcacaoApiTest.corpoRigido`.
 - Campos novos nas listas (histórico `/api/ponto/registros`, histórico recente do painel `/api/dashboard/funcionario`, resumo `/api/ponto/resumo`, inclusões `/api/ponto/inclusoes`, auditoria `/api/auditoria/marcacoes` e `/inclusoes`): `desconsiderada` (boolean, `false` por padrão) e `motivoDaDesconsideracao` (texto ou nulo). A marcação desconsiderada continua na lista, marcada. No resumo ela entra só para exibição: total de horas, horas extras, pendências e banco continuam calculados sem ela. Não se expõe quem desconsiderou nem quando. O motivo nunca vai para log nem para a trilha.
@@ -129,7 +131,8 @@ Marcação errada (por exemplo, tipo errado às 07:10) não tem correção: fica
 | 5d | API para substituir e para só incluir | CA-09, CA-10, CA-22, CA-23 | Em revisão |
 | 5e-1 | API: histórico, resumo, inclusões e auditoria devolvem `desconsiderada` e `motivoDaDesconsideracao` | CA-17, CA-18 | Em revisão |
 | 5e-2 | Tela: a marcação desconsiderada aparece riscada, com o selo e o motivo em texto (histórico recente do painel, relatório, minhas inclusões e auditoria) | CA-17 | Em revisão |
-| 5f | Tela do RH | CA-17 | A fazer |
+| 5f-1 | API: o RH lê as marcações de outra pessoa para escolher o que tratar | CA-25 | Em revisão |
+| 5f-2 | Tela do RH | CA-17 | A fazer |
 
 ## Rastreabilidade
 
@@ -148,6 +151,7 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 | CA-13 | `TratamentoDeMarcacaoApiTest.trilha`, `diaNaoPiora`, `tudoOuNada`; `SubstituicaoDeMarcacaoApiTest.trilhaDaInclusao` |
 | CA-17 | `DesconsideradasNasListasTest` (histórico, painel, resumo, inclusões, auditoria); a tela foi conferida no Chromium (1280 e 390 px) com o funcionário e o auditor |
 | CA-18 | `DesconsideradasNasListasTest.semTratamento` (padrão `false` e motivo nulo) |
+| CA-25 | `MarcacoesParaTratarApiTest`; `MarcacoesParaTratarChaveDesligadaApiTest` |
 | CA-14 | `TratamentoSemTrilhaTest.trilhaFalhaDesfazATudo`, `trilhaDaInclusaoFalhaDesfazATudo` |
 | CA-09 | `SubstituicaoDeMarcacaoApiTest.substituir`, `trocaQuePioraODia` |
 | CA-10 | `SubstituicaoDeMarcacaoApiTest.inclusaoRecusadaDerrubaTudo`; `TratamentoSemTrilhaTest.trilhaDaInclusaoFalhaDesfazATudo` |
