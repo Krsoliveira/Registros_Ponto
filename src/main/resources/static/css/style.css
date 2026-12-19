@@ -842,6 +842,45 @@ del {
   text-align: right;
   color: var(--text-muted);
 }
+/* Tratamento de marcações pelo RH. */
+.tratamento-incluir {
+  margin: 20px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+}
+.tratamento-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 7.5rem auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tratamento-aviso {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+.tratamento-alvo {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.tratamento-previa {
+  margin-top: 20px;
+  padding: 16px;
+  border: 2px solid var(--primary);
+  border-radius: 10px;
+}
+.tratamento-previa ul {
+  margin: 6px 0 12px 20px;
+}
+@media (max-width: 600px) {
+  .tratamento-linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tratamento-linha select {
+    grid-column: 1 / -1;
+  }
+}
 #minhasInclusoes {
   margin-top: 20px;
 }
