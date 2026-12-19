@@ -1,5 +1,7 @@
 package com.app.registro_ponto.dominio;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -13,7 +15,9 @@ public record PadraoDeJornada(
 
     public static final int CICLO_MINIMO = 2;
     public static final int CICLO_MAXIMO = 28;
-    private static final int MINUTOS_DE_UM_DIA = 24 * 60;
+    private static final int MINUTOS_DE_UMA_HORA = 60;
+    private static final int MINUTOS_DE_UM_DIA = 24 * MINUTOS_DE_UMA_HORA;
+    private static final int DIAS_DA_SEMANA = 7;
 
     public PadraoDeJornada {
         if (minutosPorDia == null
@@ -34,6 +38,16 @@ public record PadraoDeJornada(
             throw new IllegalArgumentException("Informe a data de referência do ciclo.");
         }
         minutosPorDia = List.copyOf(minutosPorDia);
+    }
+
+    /** Média semanal do ciclo, em horas com duas casas: é a "carga semanal" de quem o tem. */
+    public BigDecimal cargaSemanalMedia() {
+        long minutos = minutosPorDia.stream().mapToLong(Integer::longValue).sum();
+        return BigDecimal.valueOf(minutos * DIAS_DA_SEMANA)
+                .divide(
+                        BigDecimal.valueOf((long) minutosPorDia.size() * MINUTOS_DE_UMA_HORA),
+                        2,
+                        RoundingMode.HALF_UP);
     }
 
     public int minutosEm(LocalDate dia) {

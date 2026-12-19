@@ -2,10 +2,12 @@ package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import com.app.registro_ponto.dominio.Cpf;
+import com.app.registro_ponto.dominio.PadraoDeJornada;
 import com.app.registro_ponto.dominio.PoliticaDeSenha;
 import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
 import com.app.registro_ponto.dto.FuncionarioDTO;
 import com.app.registro_ponto.dto.FuncionarioResumoDTO;
+import com.app.registro_ponto.dto.PadraoDeJornadaDTO;
 import com.app.registro_ponto.dto.VinculoEmLoteDTO;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Estabelecimento;
@@ -17,6 +19,7 @@ import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import com.app.registro_ponto.servico.JornadaServico.NovaJornada;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -24,6 +27,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -90,9 +94,8 @@ public class FuncionarioServico {
         boolean senhaGerada = dto.getSenha() == null || dto.getSenha().isBlank();
         String senhaBruta = senhaGerada ? geradorDeSenha.gerar() : dto.getSenha();
         PoliticaDeSenha.validar(senhaBruta, dto.getMatricula(), dto.getMatricula());
-        BigDecimal carga =
-                dto.getCargaHorariaSemanal() != null ? dto.getCargaHorariaSemanal() : CARGA_PADRAO;
-        JornadaServico.validarCarga(carga);
+        PadraoDeJornada padrao = paraDominio(dto.getPadraoDeJornada());
+        BigDecimal carga = cargaDoCadastro(dto.getCargaHorariaSemanal(), padrao);
         if (funcionarioRepositorio.existsByMatricula(dto.getMatricula())) {
             throw new IllegalArgumentException("Matrícula já cadastrada.");
         }
@@ -126,7 +129,7 @@ public class FuncionarioServico {
             f.setCargo(null);
         }
         f = gravarFuncionario(f);
-        jornadaServico.registrarInicial(f, carga, quemAltera());
+        jornadaServico.registrarInicial(f, carga, padrao, quemAltera());
 
         Usuario u = new Usuario();
         u.setLogin(dto.getMatricula());
@@ -168,11 +171,13 @@ public class FuncionarioServico {
             exigirOutroAdministradorAtivo(u);
         }
 
-        LocalDate cargaDesde =
-                dto.getCargaHorariaSemanal() == null
-                        ? null
-                        : jornadaServico.validarNovaCarga(
-                                dto.getCargaHorariaSemanal(), dto.getCargaVigenteDesde());
+        Optional<NovaJornada> novaJornada =
+                jornadaServico.validarNovaJornada(
+                        f,
+                        dto.getCargaHorariaSemanal(),
+                        paraDominio(dto.getPadraoDeJornada()),
+                        Boolean.TRUE.equals(dto.getRemoverPadraoDeJornada()),
+                        dto.getCargaVigenteDesde());
         Cpf novoCpf = cpfParaAtualizar(f, dto.getCpf());
         Estabelecimento novoEstabelecimento =
                 dto.getEstabelecimentoId() == null
@@ -193,13 +198,8 @@ public class FuncionarioServico {
             f.setPrimeiroDiaDeTrabalho(novoPrimeiroDia);
         }
 
-        if (cargaDesde != null) {
-            jornadaServico.registrarNovaCarga(
-                    f, dto.getCargaHorariaSemanal(), cargaDesde, quemAltera());
-            // A coluna do cadastro acompanha a carga de hoje; uma carga futura só vale na data.
-            if (cargaDesde.equals(LocalDate.now(relogio))) {
-                f.setCargaHorariaSemanal(dto.getCargaHorariaSemanal());
-            }
+        if (novaJornada.isPresent()) {
+            registrarJornada(f, novaJornada.get());
         }
 
         if (Boolean.TRUE.equals(dto.getRemoverCargo())) {
@@ -418,13 +418,36 @@ public class FuncionarioServico {
         Usuario.Perfil perfil = u == null ? Usuario.Perfil.FUNCIONARIO : u.getPerfil();
         FuncionarioResumoDTO dto = FuncionarioResumoDTO.from(f, perfil.name(), perfil.getLabel());
         dto.setCargaHorariaSemanal(jornadaServico.cargaDeHoje(vigencias));
+        dto.setPadraoDeJornada(PadraoDeJornadaDTO.de(jornadaServico.padraoDeHoje(vigencias)));
         jornadaServico
                 .proximaVigencia(vigencias)
                 .ifPresent(v -> {
                     dto.setProximaCargaHorariaSemanal(v.cargaSemanal());
                     dto.setProximaCargaVigenteDesde(v.desde());
+                    dto.setProximoPadraoDeJornada(PadraoDeJornadaDTO.de(v.padrao()));
                 });
         return dto;
+    }
+
+    private void registrarJornada(Funcionario f, NovaJornada nova) {
+        jornadaServico.registrarNovaJornada(f, nova, quemAltera());
+        // A coluna do cadastro acompanha a carga de hoje; uma carga futura só vale na data.
+        if (nova.desde().equals(LocalDate.now(relogio))) {
+            f.setCargaHorariaSemanal(nova.carga());
+        }
+    }
+
+    private static PadraoDeJornada paraDominio(PadraoDeJornadaDTO dto) {
+        return dto == null ? null : dto.paraDominio();
+    }
+
+    private static BigDecimal cargaDoCadastro(BigDecimal informada, PadraoDeJornada padrao) {
+        if (padrao != null) {
+            return JornadaServico.cargaDoPadrao(informada, padrao);
+        }
+        BigDecimal carga = informada != null ? informada : CARGA_PADRAO;
+        JornadaServico.validarCarga(carga);
+        return carga;
     }
 
     /** Login de quem faz a alteração, guardado no histórico da carga. */

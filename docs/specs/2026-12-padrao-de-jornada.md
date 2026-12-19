@@ -15,7 +15,7 @@ O esperado é sempre a carga semanal dividida por 5, de segunda a sexta. Quem tr
 | Perfil | Pode |
 |---|---|
 | RH, Admin (`FUNCIONARIO_CRUD`) | Definir, alterar e remover o padrão de jornada de um funcionário |
-| Auditor | Ver o padrão; não altera |
+| Auditor | Nada novo: não acessa o cadastro de funcionários |
 | Funcionário | Ver o próprio esperado; não altera o padrão |
 
 ## Regras de negócio
@@ -91,8 +91,8 @@ Esta spec não afirma conformidade legal.
 
 | # | Tarefa (um PR, base `develop`) | Critérios | Status | PR |
 |---|---|---|---|---|
-| T1 | V22 e cálculo do esperado por padrão, sem API | CA-01 a CA-05 | Entregue | |
-| T2 | API: definir, alterar, remover e responder o padrão | CA-06 a CA-09 | A fazer | |
+| T1 | V22 e cálculo do esperado por padrão, sem API | CA-01 a CA-05 | Entregue | #228 |
+| T2 | API: definir, alterar, remover e responder o padrão | CA-06 a CA-09 | Entregue | |
 | T3 | Declaração de período segue o padrão | CA-10 | A fazer | |
 | T4 | Tela: segunda a sexta, por dia da semana, em ciclo | conferida no navegador | A fazer | |
 
@@ -104,5 +104,8 @@ Esta spec não afirma conformidade legal.
 | CA-02 | `PadraoDeJornadaTest.sabadoDeQuatroHoras`, `PadraoDeJornadaPersistenciaTest.gravaECalcula` |
 | CA-03 | `PadraoDeJornadaTest.cicloDeDoisDias` |
 | CA-04 | `PadraoDeJornadaTest.feriadoNoCiclo` |
-| CA-05 | `PadraoDeJornadaTest.padraoNoMeioDaSemana` (a recusa de data passada já é `JornadaComVigenciaApiTest`; com padrão no pedido, T2) |
-| CA-06 | domínio e banco: `PadraoDeJornadaTest.cicloInvalido`, `PadraoDeJornadaPersistenciaTest.bancoRecusa` (resposta 400 na T2) |
+| CA-05 | `PadraoDeJornadaTest.padraoNoMeioDaSemana` `PadraoDeJornadaApiTest.agendadoEPassado` |
+| CA-06 | domínio e banco: `PadraoDeJornadaTest.cicloInvalido`, `PadraoDeJornadaPersistenciaTest.bancoRecusa`, `PadraoDeJornadaApiTest.invalido` |
+| CA-07 | `PadraoDeJornadaApiTest.defineEResponde`, `cadastroComPadrao` |
+| CA-08 | `PadraoDeJornadaApiTest.removerPadrao`, `cargaJuntoDoPadrao` |
+| CA-09 | `PadraoDeJornadaApiTest.soQuemGerencia` |

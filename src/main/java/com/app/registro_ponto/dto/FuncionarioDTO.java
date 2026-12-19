@@ -8,6 +8,10 @@ public class FuncionarioDTO {
     private String nome;
     private String turno;
     private BigDecimal cargaHorariaSemanal;
+
+    /** Jornada em ciclo (opcional). Com ela, a carga semanal é a média do ciclo. */
+    private PadraoDeJornadaDTO padraoDeJornada;
+
     private Long cargoId;
     private String senha;
 
@@ -100,5 +104,13 @@ public class FuncionarioDTO {
 
     public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
         this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
+    }
+
+    public PadraoDeJornadaDTO getPadraoDeJornada() {
+        return padraoDeJornada;
+    }
+
+    public void setPadraoDeJornada(PadraoDeJornadaDTO padraoDeJornada) {
+        this.padraoDeJornada = padraoDeJornada;
     }
 }

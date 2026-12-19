@@ -14,6 +14,12 @@ public class FuncionarioAtualizacaoDTO {
      */
     private LocalDate cargaVigenteDesde;
 
+    /** Nova jornada em ciclo, vigente a partir de {@code cargaVigenteDesde}. */
+    private PadraoDeJornadaDTO padraoDeJornada;
+
+    /** true = volta à regra da carga semanal, informada no mesmo pedido. */
+    private Boolean removerPadraoDeJornada;
+
     private Long cargoId;
 
     /** CPF com ou sem máscara. Quem já tem CPF só pode trocá-lo se for ADMIN. */
@@ -129,5 +135,21 @@ public class FuncionarioAtualizacaoDTO {
 
     public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
         this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
+    }
+
+    public PadraoDeJornadaDTO getPadraoDeJornada() {
+        return padraoDeJornada;
+    }
+
+    public void setPadraoDeJornada(PadraoDeJornadaDTO padraoDeJornada) {
+        this.padraoDeJornada = padraoDeJornada;
+    }
+
+    public Boolean getRemoverPadraoDeJornada() {
+        return removerPadraoDeJornada;
+    }
+
+    public void setRemoverPadraoDeJornada(Boolean removerPadraoDeJornada) {
+        this.removerPadraoDeJornada = removerPadraoDeJornada;
     }
 }
