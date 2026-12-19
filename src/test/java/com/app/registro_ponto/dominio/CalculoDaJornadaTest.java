@@ -4,10 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import java.math.BigDecimal;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.function.Predicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +15,8 @@ class CalculoDaJornadaTest {
     private static final LocalDate SEGUNDA = LocalDate.of(2026, 11, 2);
 
     private static final LocalDate DOMINGO = SEGUNDA.plusDays(6);
-    private static final Predicate<LocalDate> SEGUNDA_A_SEXTA =
-            d -> d.getDayOfWeek() != DayOfWeek.SATURDAY && d.getDayOfWeek() != DayOfWeek.SUNDAY;
+    private static final DiasDoFuncionario SEM_FERIADO =
+            new DiasDoFuncionario(CalculoDaJornada.DESDE_SEMPRE, d -> false);
 
     private static List<Vigencia> sempre(int carga) {
         return List.of(new Vigencia(CalculoDaJornada.DESDE_SEMPRE, BigDecimal.valueOf(carga)));
@@ -27,9 +25,9 @@ class CalculoDaJornadaTest {
     @Test
     @DisplayName("sem troca de carga, a semana de segunda a domingo dá a própria carga semanal")
     void semanaCheia() {
-        assertThat(CalculoDaJornada.horasEsperadas(sempre(44), SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(sempre(44), SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(44.0);
-        assertThat(CalculoDaJornada.horasEsperadas(sempre(40), SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(sempre(40), SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(40.0);
     }
 
@@ -38,7 +36,7 @@ class CalculoDaJornadaTest {
     void fimDeSemana() {
         assertThat(
                         CalculoDaJornada.horasEsperadas(
-                                sempre(44), SEGUNDA.plusDays(5), DOMINGO, SEGUNDA_A_SEXTA))
+                                sempre(44), SEGUNDA.plusDays(5), DOMINGO, SEM_FERIADO))
                 .isZero();
     }
 
@@ -51,7 +49,7 @@ class CalculoDaJornadaTest {
                         new Vigencia(SEGUNDA.plusDays(2), BigDecimal.valueOf(20)));
 
         // segunda e terça a 8 h; quarta, quinta e sexta a 4 h
-        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(28.0);
     }
 
@@ -63,7 +61,7 @@ class CalculoDaJornadaTest {
                         new Vigencia(SEGUNDA.plusDays(2), BigDecimal.valueOf(20)),
                         new Vigencia(CalculoDaJornada.DESDE_SEMPRE, BigDecimal.valueOf(40)));
 
-        assertThat(CalculoDaJornada.horasEsperadas(foraDeOrdem, SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(foraDeOrdem, SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(28.0);
     }
 
@@ -71,9 +69,10 @@ class CalculoDaJornadaTest {
     @DisplayName("dia que não é útil pelo calendário (feriado) não tem esperado")
     void diaNaoUtilDoCalendario() {
         LocalDate feriado = SEGUNDA.plusDays(3);
-        Predicate<LocalDate> semOFeriado = SEGUNDA_A_SEXTA.and(d -> !d.equals(feriado));
+        DiasDoFuncionario comFeriado =
+                new DiasDoFuncionario(CalculoDaJornada.DESDE_SEMPRE, feriado::equals);
 
-        assertThat(CalculoDaJornada.horasEsperadas(sempre(40), SEGUNDA, DOMINGO, semOFeriado))
+        assertThat(CalculoDaJornada.horasEsperadas(sempre(40), SEGUNDA, DOMINGO, comFeriado))
                 .isEqualTo(32.0);
     }
 
@@ -83,7 +82,7 @@ class CalculoDaJornadaTest {
         List<Vigencia> desdeQuarta =
                 List.of(new Vigencia(SEGUNDA.plusDays(2), BigDecimal.valueOf(40)));
 
-        assertThat(CalculoDaJornada.horasEsperadas(desdeQuarta, SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(desdeQuarta, SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(24.0);
         assertThat(CalculoDaJornada.cargaEm(desdeQuarta, SEGUNDA)).isZero();
     }
@@ -108,7 +107,7 @@ class CalculoDaJornadaTest {
     @Test
     @DisplayName("período de um dia só, com fim igual ao início")
     void umDia() {
-        assertThat(CalculoDaJornada.horasEsperadas(sempre(44), SEGUNDA, SEGUNDA, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(sempre(44), SEGUNDA, SEGUNDA, SEM_FERIADO))
                 .isEqualTo(8.8);
     }
 
@@ -118,9 +117,9 @@ class CalculoDaJornadaTest {
         List<Vigencia> vigencias =
                 List.of(new Vigencia(CalculoDaJornada.DESDE_SEMPRE, new BigDecimal("42.5")));
 
-        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(42.5);
-        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, SEGUNDA, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, SEGUNDA, SEM_FERIADO))
                 .isEqualTo(8.5);
     }
 
@@ -130,7 +129,7 @@ class CalculoDaJornadaTest {
         List<Vigencia> vigencias =
                 List.of(new Vigencia(CalculoDaJornada.DESDE_SEMPRE, new BigDecimal("37.75")));
 
-        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(37.75);
     }
 
@@ -143,7 +142,7 @@ class CalculoDaJornadaTest {
                         new Vigencia(SEGUNDA.plusDays(2), new BigDecimal("40")));
 
         // segunda e terça: 2 x 8,5; quarta a sexta: 3 x 8
-        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEGUNDA_A_SEXTA))
+        assertThat(CalculoDaJornada.horasEsperadas(vigencias, SEGUNDA, DOMINGO, SEM_FERIADO))
                 .isEqualTo(41.0);
     }
 

@@ -12,7 +12,6 @@ import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -43,11 +42,9 @@ class JornadaServicoPrimeiroDiaTest {
                         SEGUNDA.atStartOfDay(ZoneId.of("America/Sao_Paulo")).toInstant(),
                         ZoneId.of("America/Sao_Paulo"));
         servico = new JornadaServico(jornadas, calendario, relogio);
-        Predicate<LocalDate> segASexta =
-                d -> d.getDayOfWeek() != DayOfWeek.SATURDAY && d.getDayOfWeek() != DayOfWeek.SUNDAY;
         lenient()
-                .when(calendario.diasDeTrabalho(nullable(Long.class), any(), any()))
-                .thenReturn(segASexta);
+                .when(calendario.feriadosDe(nullable(Long.class), any(), any()))
+                .thenReturn(d -> false);
     }
 
     @Test
@@ -94,13 +91,8 @@ class JornadaServicoPrimeiroDiaTest {
     void feriadoNaSemanaDeAdmissao() {
         Funcionario f = funcionarioComPrimeiroDia(SEGUNDA.plusDays(2));
         vigencia44(f);
-        Predicate<LocalDate> semASextaFeriada =
-                d ->
-                        d.getDayOfWeek() != DayOfWeek.SATURDAY
-                                && d.getDayOfWeek() != DayOfWeek.SUNDAY
-                                && !d.equals(SEGUNDA.plusDays(4));
-        when(calendario.diasDeTrabalho(nullable(Long.class), any(), any()))
-                .thenReturn(semASextaFeriada);
+        when(calendario.feriadosDe(nullable(Long.class), any(), any()))
+                .thenReturn(SEGUNDA.plusDays(4)::equals);
 
         assertThat(servico.horasEsperadas(f, SEGUNDA, DOMINGO)).isEqualTo(17.6);
     }

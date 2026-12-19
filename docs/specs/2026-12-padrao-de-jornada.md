@@ -1,6 +1,6 @@
 # Spec: Jornada por dia da semana e em ciclo
 
-- **Status**: Aprovada (19/12/2026)
+- **Status**: Em implementação (aprovada em 19/12/2026)
 - **Data**: 2026-12-19
 - **Issue**: #149
 - **ADRs**: [0013](../adr/0013-padrao-de-jornada-em-ciclo.md)
@@ -91,7 +91,18 @@ Esta spec não afirma conformidade legal.
 
 | # | Tarefa (um PR, base `develop`) | Critérios | Status | PR |
 |---|---|---|---|---|
-| T1 | V22 e cálculo do esperado por padrão, sem API | CA-01 a CA-05 | A fazer | |
+| T1 | V22 e cálculo do esperado por padrão, sem API | CA-01 a CA-05 | Entregue | |
 | T2 | API: definir, alterar, remover e responder o padrão | CA-06 a CA-09 | A fazer | |
 | T3 | Declaração de período segue o padrão | CA-10 | A fazer | |
 | T4 | Tela: segunda a sexta, por dia da semana, em ciclo | conferida no navegador | A fazer | |
+
+## Rastreabilidade
+
+| Critério | Teste |
+|---|---|
+| CA-01 | `PadraoDeJornadaTest.semPadraoNadaMuda`, `MigracaoPadraoDeJornadaTest.ninguemEConvertido` |
+| CA-02 | `PadraoDeJornadaTest.sabadoDeQuatroHoras`, `PadraoDeJornadaPersistenciaTest.gravaECalcula` |
+| CA-03 | `PadraoDeJornadaTest.cicloDeDoisDias` |
+| CA-04 | `PadraoDeJornadaTest.feriadoNoCiclo` |
+| CA-05 | `PadraoDeJornadaTest.padraoNoMeioDaSemana` (a recusa de data passada já é `JornadaComVigenciaApiTest`; com padrão no pedido, T2) |
+| CA-06 | domínio e banco: `PadraoDeJornadaTest.cicloInvalido`, `PadraoDeJornadaPersistenciaTest.bancoRecusa` (resposta 400 na T2) |

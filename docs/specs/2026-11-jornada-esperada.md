@@ -14,6 +14,7 @@ devido e o saldo ficava negativo.
 - **RN-1** O esperado de um período é a soma, dia a dia, da carga semanal vigente naquele dia
   dividida por 5, só nos dias úteis (segunda a sexta; com a #148, menos os feriados). Sem troca de
   carga e sem feriado, uma semana de segunda a domingo dá exatamente a carga semanal.
+  Quem tem padrão em ciclo segue o ciclo: [`2026-12-padrao-de-jornada.md`](2026-12-padrao-de-jornada.md).
 - **RN-2** A carga semanal tem vigência. A carga nova vale a partir de **hoje ou de uma data
   futura**; data no passado é recusada (400) e nada do cadastro muda.
 - **RN-3** O passado não é recalculado: cada dia usa a carga que valia nele.

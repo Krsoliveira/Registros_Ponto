@@ -199,6 +199,9 @@ Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só c
 `UPDATE permissoes_perfil SET permitido = false WHERE recurso = 'TRATAR_MARCACAO';`. Sem isso a versão antiga
 responde 500 em `/api/permissoes/minhas` para o RH.
 
+**V22** (padrão de jornada em ciclo, ADR-0013): só acrescenta colunas opcionais, e a versão anterior sobe contra
+ela (ensaiado em 19/12/2026). Voltar o código basta, mas quem tiver padrão volta a ser calculado por carga ÷ 5.
+
 **Antes de voltar para uma versão anterior à V21** (carga semanal decimal, ADR-0011): a versão antiga não sobe
 contra as colunas `NUMERIC` (`ddl-auto=validate`), mesmo sem nenhuma carga decimal. Faça `pg_dump -Fc` antes de
 publicar a V21; no staging, que publica sozinho, isso é **antes do merge** na `develop`. Para voltar, com a
