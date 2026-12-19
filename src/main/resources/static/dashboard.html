@@ -858,11 +858,13 @@
                   <div class="field-group">
                     <label>Carga Semanal (h)</label
                     ><input
-                      type="number"
+                      type="text"
                       id="c-carga"
                       value="44"
-                      min="1"
-                      max="60"
+                      inputmode="decimal"
+                      pattern="\d{1,2}([,.]\d{1,2})?"
+                      required
+                      title="De 1 a 60 horas, com até duas casas: 44 ou 42,5"
                     />
                   </div>
                   <div class="field-group">
@@ -1045,7 +1047,14 @@
                 <div class="field-row">
                   <div class="field-group">
                     <label for="e-carga">Carga semanal (h)</label>
-                    <input type="number" id="e-carga" min="1" max="60" step="1" />
+                    <input
+                      type="text"
+                      id="e-carga"
+                      inputmode="decimal"
+                      pattern="\d{1,2}([,.]\d{1,2})?"
+                      required
+                      title="De 1 a 60 horas, com até duas casas: 44 ou 42,5"
+                    />
                   </div>
                   <div class="field-group">
                     <label for="e-carga-desde">Vale a partir de</label>
