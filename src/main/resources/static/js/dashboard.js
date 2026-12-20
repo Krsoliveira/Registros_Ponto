@@ -1787,6 +1787,29 @@ function lerCarga(texto) {
   return parseFloat(texto.trim().replace(',', '.'));
 }
 
+let jornadaDoCadastro = null;
+let jornadaDaEdicao = null;
+
+/** O padrão em ciclo que vale numa data: o de hoje ou, da próxima vigência em diante, o dela. */
+function padraoNaData(f, data) {
+  const proxima = f.proximaCargaVigenteDesde;
+  const padrao = proxima && data >= proxima ? f.proximoPadraoDeJornada : f.padraoDeJornada;
+  return padrao || null;
+}
+
+/** Avisa antes de salvar quando o pedido vai tirar o padrão em ciclo do funcionário. */
+function avisarRemocaoDoPadrao() {
+  if (!funcionarioEmEdicao) return;
+  const data = document.getElementById('e-carga-desde').value || hojeIso();
+  const remove =
+    !jornadaDaEdicao.ler(null, data) && !!padraoNaData(funcionarioEmEdicao, data);
+  const aviso = document.getElementById('e-padrao-aviso');
+  aviso.textContent = remove
+    ? `Ao salvar, o padrão em ciclo deixa de valer a partir de ${data.split('-').reverse().join('/')}.`
+    : '';
+  exibir(aviso, remove);
+}
+
 /** A carga já agendada para uma data futura, se houver (" · 30h a partir de 01/12/2026"). */
 function proximaCargaTexto(f) {
   if (!f.proximaCargaHorariaSemanal || !f.proximaCargaVigenteDesde) return '';
@@ -1811,7 +1834,7 @@ function linhaDeFuncionario(f) {
                 <td>${escapeHtml(f.matricula)}</td>
                 <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
                 <td>${f.cargo ? escapeHtml(f.cargo.grupoNome) : '—'}</td>
-                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${cargaParaTexto(f.cargaHorariaSemanal)}h/sem${proximaCargaTexto(f)}</small></td>
+                <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${cargaParaTexto(f.cargaHorariaSemanal)}h/sem${f.padraoDeJornada ? ' (padrão em ciclo)' : ''}${proximaCargaTexto(f)}</small></td>
                 <td>${celulaEstab}</td>
                 <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>
                 <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}" aria-label="Editar CPF, estabelecimento, carga e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento, carga e perfil"><i class="bi bi-pencil"></i></button></td>
@@ -1982,6 +2005,7 @@ function editarFuncionario(id) {
     : '';
   document.getElementById('edicaoNome').textContent = f.nome;
   document.getElementById('e-carga').value = cargaParaTexto(f.cargaHorariaSemanal);
+  jornadaDaEdicao.carregar(f.padraoDeJornada);
   const epd = document.getElementById('e-primeiro-dia');
   epd.max = hojeIso();
   epd.value = f.primeiroDiaDeTrabalho || hojeIso();
@@ -1990,14 +2014,15 @@ function editarFuncionario(id) {
   desde.value = hojeIso();
   const agendada = proximaCargaTexto(f);
   document.getElementById('e-carga-dica').textContent = agendada
-    ? `Já agendada${agendada.replace(' ·', ':')}. Os dias anteriores continuam com a carga da época.`
-    : 'A nova carga vale a partir da data escolhida (hoje ou depois); os dias anteriores continuam com a carga da época.';
+    ? `Já agendada${agendada.replace(' ·', ':')}. Os dias anteriores continuam com a jornada da época.`
+    : 'A nova carga ou jornada vale a partir da data escolhida (hoje ou depois); os dias anteriores continuam com a da época.';
   // Mostra o perfil atual; se for um que o usuário não pode conceder (ex.: RH vendo um ADMIN), fica sem seleção.
   document.getElementById('e-perfil').value = f.perfil || 'FUNCIONARIO';
   const sel = document.getElementById('e-estabelecimento');
   sel.value = nomeDoEstabelecimento(f.estabelecimentoId)
     ? String(f.estabelecimentoId)
     : '';
+  avisarRemocaoDoPadrao();
   const msg = document.getElementById('edicaoMsg');
   msg.textContent = '';
   definirMensagem(msg, '');
@@ -2067,12 +2092,23 @@ async function salvarEdicaoDeFuncionario(e) {
   // A carga só vai se mudou ou se foi escolhida outra data: o servidor recusa data no passado.
   const carga = lerCarga(document.getElementById('e-carga').value);
   const cargaDesde = document.getElementById('e-carga-desde').value || hojeIso();
-  if (
+  const emVigor = padraoNaData(funcionarioEmEdicao, cargaDesde);
+  const padrao = jornadaDaEdicao.ler(emVigor, cargaDesde);
+  if (padrao) {
+    // Com padrão a carga é a média do ciclo, calculada pelo servidor.
+    if (!mesmoPadrao(padrao, emVigor) || cargaDesde !== hojeIso()) {
+      corpo.padraoDeJornada = padrao;
+      corpo.cargaVigenteDesde = cargaDesde;
+    }
+  } else if (
     !Number.isNaN(carga) &&
-    (carga !== funcionarioEmEdicao.cargaHorariaSemanal || cargaDesde !== hojeIso())
+    (emVigor ||
+      carga !== funcionarioEmEdicao.cargaHorariaSemanal ||
+      cargaDesde !== hojeIso())
   ) {
     corpo.cargaHorariaSemanal = carga;
     corpo.cargaVigenteDesde = cargaDesde;
+    if (emVigor) corpo.removerPadraoDeJornada = true;
   }
   const primeiroDia = document.getElementById('e-primeiro-dia').value;
   if (
@@ -2083,7 +2119,7 @@ async function salvarEdicaoDeFuncionario(e) {
   }
   if (!Object.keys(corpo).length) {
     msg.textContent =
-      'Altere o CPF, o estabelecimento, a carga, o primeiro dia ou o perfil.';
+      'Altere o CPF, o estabelecimento, a jornada, o primeiro dia ou o perfil.';
     msg.classList.add('error');
     return;
   }
@@ -2111,6 +2147,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const formEdicao = document.getElementById('formEdicaoFuncionario');
   if (!formEdicao) return;
   formEdicao.addEventListener('submit', salvarEdicaoDeFuncionario);
+  jornadaDaEdicao = criarCampoDePadrao(
+    document.getElementById('e-padrao'),
+    document.getElementById('e-carga')
+  );
+  jornadaDaEdicao.aoMudar(avisarRemocaoDoPadrao);
+  document
+    .getElementById('e-carga-desde')
+    .addEventListener('change', avisarRemocaoDoPadrao);
   document
     .getElementById('btnCancelarEdicao')
     .addEventListener('click', fecharEdicaoDeFuncionario);
@@ -2277,6 +2321,10 @@ document.addEventListener('DOMContentLoaded', () => {
     cpd.value = hojeIso();
     cpd.max = hojeIso();
   }
+  jornadaDoCadastro = criarCampoDePadrao(
+    document.getElementById('c-padrao'),
+    document.getElementById('c-carga')
+  );
   const cpfInput = document.getElementById('c-cpf');
   cpfInput.addEventListener('input', () => {
     cpfInput.value = formatarCpf(cpfInput.value);
@@ -2306,6 +2354,11 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const cpd = document.getElementById('c-primeiro-dia').value;
       if (cpd) body.primeiroDiaDeTrabalho = cpd;
+      const padrao = jornadaDoCadastro.ler(null, cpd || hojeIso());
+      if (padrao) {
+        body.padraoDeJornada = padrao;
+        delete body.cargaHorariaSemanal;
+      }
       if (cargoVal) body.cargoId = parseInt(cargoVal, 10);
       const res = await API.post('/funcionarios', body);
       if (res.ok) {
@@ -2313,6 +2366,7 @@ document.addEventListener('DOMContentLoaded', () => {
         msgDiv.textContent = `"${f.nome}" cadastrado com sucesso!`;
         msgDiv.classList.add('success');
         form.reset();
+        jornadaDoCadastro.carregar(null);
         document.getElementById('c-turno').value = 'Comercial';
         document.getElementById('c-carga').value = '44';
         document.getElementById('c-cargo').value = '';
