@@ -72,7 +72,7 @@ Sem migração.
 |---|---|---|---|---|
 | T1 | Spec e API das contas sem funcionário | CA-01 a CA-06 | Entregue | #236 |
 | T2 | Tela de funcionários: nome, turno, cargo, ativo, senha provisória (inclui #233) | CA-07 | Entregue | #237 |
-| T3 | Tela: contas sem funcionário | CA-07 | Entregue | |
+| T3 | Tela: contas sem funcionário | CA-07 | Entregue | #238 |
 
 ## Rastreabilidade
 
