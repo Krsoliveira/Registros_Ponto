@@ -62,6 +62,8 @@ const ACOES = {
   editarFuncionario: (el) => editarFuncionario(Number(el.dataset.id)),
   alternarAcesso: (el) => alternarAcesso(Number(el.dataset.id)),
   gerarSenhaDaLinha: (el) => gerarSenhaDaLinha(Number(el.dataset.id)),
+  alternarConta: (el) => alternarConta(Number(el.dataset.id)),
+  gerarSenhaDaConta: (el) => gerarSenhaDaConta(Number(el.dataset.id)),
   gerarSenhaDoPedido: (el) => gerarSenhaDoPedido(Number(el.dataset.funcionario)),
   dispensarPedidoDeSenha: (el) => dispensarPedidoDeSenha(Number(el.dataset.id)),
   editarEstabelecimento: (el) => editarEstabelecimento(Number(el.dataset.id)),
@@ -478,6 +480,7 @@ function showView(viewName, linkEl) {
     document.getElementById('view-funcionarios').style.display = 'block';
     preencherSelectCargosFuncionario();
     carregarFuncionarios();
+    carregarContas();
   } else if (viewName === 'incompletas') {
     document.getElementById('view-incompletas').style.display = 'block';
     carregarIncompletas();
@@ -1955,7 +1958,7 @@ async function gerarSenhaDoPedido(funcionarioId) {
   // O nome vem da lista já carregada, nunca de um atributo do HTML.
   const pedido = pedidosDeSenhaCarregados.find((p) => p.funcionarioId === funcionarioId);
   const gerou = await gerarSenhaProvisoria(
-    funcionarioId,
+    `/funcionarios/${funcionarioId}`,
     pedido ? pedido.nome : 'a pessoa',
     (texto) => mensagemDosPedidosDeSenha(texto, true)
   );

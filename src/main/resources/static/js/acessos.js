@@ -1,4 +1,4 @@
-// Acesso das pessoas na tela de funcionários (#230): desativar, reativar e gerar senha provisória.
+// Acesso das pessoas e das contas na tela de funcionários (#230): desativar, reativar e gerar senha.
 // Quem decide o que cada perfil pode é o servidor; a recusa dele aparece na tela.
 
 function mensagemDosFuncionarios(texto) {
@@ -50,14 +50,14 @@ async function alternarAcesso(id) {
 }
 
 /** Confirma, gera e mostra a senha uma única vez. Devolve se gerou. */
-async function gerarSenhaProvisoria(funcionarioId, nome, mostrarErro) {
+async function gerarSenhaProvisoria(rota, nome, mostrarErro) {
   const confirmou = window.confirm(
     `Gerar uma nova senha provisória para ${nome}? A senha atual deixa de valer. ` +
       'Só entregue depois de confirmar quem é a pessoa, fora do sistema.'
   );
   if (!confirmou) return false;
   try {
-    const res = await API.post(`/funcionarios/${funcionarioId}/senha-provisoria`);
+    const res = await API.post(`${rota}/senha-provisoria`);
     if (!res.ok) {
       mostrarErro(await recusaDeAcesso(res, 'Não foi possível gerar a senha.'));
       return false;
@@ -76,8 +76,108 @@ async function gerarSenhaDaLinha(id) {
   const f = funcionariosCarregados.find((x) => x.id === id);
   if (!f) return;
   mensagemDosFuncionarios('');
-  if (await gerarSenhaProvisoria(id, f.nome, mensagemDosFuncionarios)) {
+  if (await gerarSenhaProvisoria(`/funcionarios/${id}`, f.nome, mensagemDosFuncionarios)) {
     // Gerar a senha encerra o pedido "esqueci minha senha" dessa pessoa, se houver.
+    carregarPedidosDeSenha();
+  }
+}
+
+// ── CONTAS SEM FUNCIONÁRIO (só o administrador) ──
+// Ex.: o administrador criado na instalação. Não aparece na lista de funcionários.
+const CONTAS_POR_PAGINA = 50;
+let contasCarregadas = [];
+
+function mensagemDasContas(texto) {
+  const msg = document.getElementById('contasMsg');
+  msg.textContent = texto;
+  definirMensagem(msg, texto ? 'error' : '');
+}
+
+function linhaDeAviso(texto) {
+  return `<tr><td colspan="4">${escapeHtml(texto)}</td></tr>`;
+}
+
+function acoesDaConta(c) {
+  // O servidor recusa mexer na própria conta: a linha dela não oferece os botões.
+  if (c.propria) return '—';
+  if (!c.ativo) {
+    return botaoDaLinha('alternarConta', c.id, 'bi-person-check', `Reativar a conta ${c.login}`);
+  }
+  return (
+    botaoDaLinha('gerarSenhaDaConta', c.id, 'bi-key', `Gerar senha provisória para ${c.login}`) +
+    botaoDaLinha('alternarConta', c.id, 'bi-person-slash', `Desativar a conta ${c.login}`)
+  );
+}
+
+function linhaDeConta(c) {
+  return `
+            <tr>
+                <td><strong>${escapeHtml(c.login)}</strong>${c.propria ? ' <small class="texto-suave">(sua conta)</small>' : ''}</td>
+                <td>${escapeHtml(c.perfilLabel)}</td>
+                <td>${c.ativo ? 'Ativa' : '<span class="badge badge-red">Inativa</span>'}</td>
+                <td class="acoes-da-linha">${acoesDaConta(c)}</td>
+            </tr>`;
+}
+
+async function carregarContas(pagina = 0) {
+  const ehAdmin = API.getUser().perfil === 'ADMIN';
+  exibir(document.getElementById('painelContas'), ehAdmin);
+  if (!ehAdmin) return;
+  const corpo = document.querySelector('#tableContas tbody');
+  mensagemDasContas('');
+  if (!contasCarregadas.length) corpo.innerHTML = linhaDeAviso('Carregando...');
+  try {
+    const res = await API.get(`/contas?pagina=${pagina}&tamanho=${CONTAS_POR_PAGINA}`);
+    if (!res.ok) {
+      corpo.innerHTML = '';
+      mensagemDasContas(await recusaDeAcesso(res, 'Não foi possível carregar as contas.'));
+      return;
+    }
+    contasCarregadas = await res.json();
+    const total = parseInt(res.headers.get('X-Total-Count') || '0', 10);
+    auditoriaPaginacao(
+      '#contasPaginacao',
+      {
+        pagina,
+        total: total > CONTAS_POR_PAGINA ? total : 0,
+        totalPaginas: Math.ceil(total / CONTAS_POR_PAGINA),
+      },
+      carregarContas
+    );
+    corpo.innerHTML = contasCarregadas.length
+      ? contasCarregadas.map(linhaDeConta).join('')
+      : linhaDeAviso('Nenhuma conta sem funcionário.');
+  } catch (e) {
+    corpo.innerHTML = '';
+    mensagemDasContas('Erro de conexão. Verifique o servidor.');
+  }
+}
+
+async function alternarConta(id) {
+  const c = contasCarregadas.find((x) => x.id === id);
+  if (!c) return;
+  const pergunta = c.ativo
+    ? `Desativar a conta ${c.login}? Ela deixa de entrar no sistema e a sessão aberta é encerrada.`
+    : `Reativar a conta ${c.login}? Ela volta a entrar com a senha que já tinha.`;
+  if (!window.confirm(pergunta)) return;
+  mensagemDasContas('');
+  try {
+    const res = await API.patch(`/contas/${id}/${c.ativo ? 'desativar' : 'ativar'}`);
+    if (!res.ok) {
+      mensagemDasContas(await recusaDeAcesso(res, 'Não foi possível alterar o acesso.'));
+      return;
+    }
+    await carregarContas();
+  } catch (e) {
+    mensagemDasContas('Erro de conexão. Verifique o servidor.');
+  }
+}
+
+async function gerarSenhaDaConta(id) {
+  const c = contasCarregadas.find((x) => x.id === id);
+  if (!c) return;
+  mensagemDasContas('');
+  if (await gerarSenhaProvisoria(`/contas/${id}`, c.login, mensagemDasContas)) {
     carregarPedidosDeSenha();
   }
 }
