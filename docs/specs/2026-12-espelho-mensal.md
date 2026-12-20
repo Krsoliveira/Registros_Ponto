@@ -92,7 +92,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 | T2 | Dados do mês, sem PDF | CA-02 a CA-04 | Entregue | #243 |
 | T3a | Gerador do PDF | CA-01, CA-08 | Entregue | #245 |
 | T3b | Rota e autorização | CA-05 a CA-07, CA-09 | Entregue | #246 |
-| T4 | Botão "Baixar espelho" na tela de relatório | CA-10 | Entregue | |
+| T4 | Botão "Baixar espelho" na tela de relatório | CA-10 | Entregue | #247 |
 
 ## Rastreabilidade
 
