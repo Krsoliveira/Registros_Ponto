@@ -735,12 +735,6 @@ const TIPOS_DE_INCLUSAO = [
 const MAXIMO_DE_LINHAS_DE_INCLUSAO = 6;
 const MINIMO_DA_JUSTIFICATIVA = 10;
 
-function dataLocalIso(data) {
-  const mes = String(data.getMonth() + 1).padStart(2, '0');
-  const dia = String(data.getDate()).padStart(2, '0');
-  return `${data.getFullYear()}-${mes}-${dia}`;
-}
-
 function prepararInclusaoDeMarcacao(habilitada, diasDaJanela, estabelecimentoId) {
   const bloco = document.getElementById('inclusaoBloco');
   if (!bloco) return;
