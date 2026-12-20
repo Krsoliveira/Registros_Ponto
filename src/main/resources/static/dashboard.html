@@ -1652,6 +1652,41 @@
       <section id="view-relatorio" class="view oculto">
         <div class="panel">
           <div class="panel-header">
+            <h3><i class="bi bi-file-earmark-pdf"></i> Espelho do mês</h3>
+          </div>
+          <div class="panel-body">
+            <form id="formEspelho">
+              <div class="espelho-row">
+                <div class="field-group crud-funcionarios oculto">
+                  <label for="espelho-matricula">Matrícula do funcionário</label>
+                  <input
+                    type="text"
+                    id="espelho-matricula"
+                    placeholder="Em branco: o seu"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="field-group">
+                  <label for="espelho-mes">Mês</label>
+                  <select id="espelho-mes" class="styled-select"></select>
+                </div>
+                <div class="field-group">
+                  <button type="submit" class="btn-full" id="espelho-baixar">
+                    Baixar espelho (PDF)
+                  </button>
+                </div>
+              </div>
+              <div
+                id="espelhoMsg"
+                class="ponto-msg oculto"
+                role="status"
+              ></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel mt-16">
+          <div class="panel-header">
             <h3><i class="bi bi-bar-chart-line"></i> Relatório de Horas</h3>
           </div>
           <div class="panel-body">
@@ -1752,6 +1787,7 @@
     <script src="js/padrao-jornada.js"></script>
     <script src="js/acessos.js"></script>
     <script src="js/dashboard.js"></script>
+    <script src="js/espelho.js"></script>
     <script src="js/escalas.js"></script>
     <script src="js/tratamento.js"></script>
     <script src="js/pwa.js"></script>

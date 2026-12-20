@@ -1,6 +1,6 @@
 # Spec: Espelho de ponto mensal em PDF
 
-- **Status**: Aprovada (20/12/2026)
+- **Status**: Implementada (20/12/2026)
 - **Data**: 2026-12-20
 - **Issue**: #231
 - **ADRs**: [0014](../adr/0014-pdfbox-para-gerar-pdf.md)
@@ -92,7 +92,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 | T2 | Dados do mês, sem PDF | CA-02 a CA-04 | Entregue | #243 |
 | T3a | Gerador do PDF | CA-01, CA-08 | Entregue | #245 |
 | T3b | Rota e autorização | CA-05 a CA-07, CA-09 | Entregue | #246 |
-| T4 | Botão "Baixar espelho" na tela de relatório | CA-10 | A fazer | |
+| T4 | Botão "Baixar espelho" na tela de relatório | CA-10 | Entregue | #247 |
 
 ## Rastreabilidade
 
@@ -107,3 +107,4 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 | CA-09 | `EspelhoApiTest.log` |
 | CA-01 | `EspelhoPdfTest.cabecalho`, `semDados` |
 | CA-08 | `EspelhoPdfTest.caracteresEPaginas` |
+| CA-10 | Sem teste automático: conferido no Chromium a 1280 e 390 px (funcionário, RH, admin e auditor); PDF conferido visualmente na T3 |
