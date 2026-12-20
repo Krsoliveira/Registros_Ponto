@@ -1,6 +1,6 @@
 # Spec: Gestão de acessos na tela de funcionários
 
-- **Status**: Em implementação (aprovada em 20/12/2026)
+- **Status**: Implementada (aprovada em 20/12/2026)
 - **Data**: 2026-12-20
 - **Issue**: #230
 - **Risco**: **Alto** (autorização, dado pessoal e contrato de API)
@@ -71,8 +71,8 @@ Sem migração.
 | # | Tarefa (um PR, base `develop`) | Critérios | Status | PR |
 |---|---|---|---|---|
 | T1 | Spec e API das contas sem funcionário | CA-01 a CA-06 | Entregue | #236 |
-| T2 | Tela de funcionários: nome, turno, cargo, ativo, senha provisória (inclui #233) | CA-07 | Entregue | |
-| T3 | Tela: contas sem funcionário | CA-07 | A fazer | |
+| T2 | Tela de funcionários: nome, turno, cargo, ativo, senha provisória (inclui #233) | CA-07 | Entregue | #237 |
+| T3 | Tela: contas sem funcionário | CA-07 | Entregue | #238 |
 
 ## Rastreabilidade
 
