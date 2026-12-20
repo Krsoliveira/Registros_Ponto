@@ -151,6 +151,9 @@ public class InclusaoDeMarcacaoServico {
         Set<LocalDate> diasComMarcacao =
                 diasComMarcacao(funcionario, pedido.inicio(), pedido.fim());
         Set<LocalDate> diasTratados = diasTratados(funcionario, pedido.inicio(), pedido.fim());
+        Set<LocalDate> escalaLongaDemais =
+                jornada.diasEmQueExcedeOPadrao(
+                        funcionario, pedido.inicio(), pedido.fim(), escala.minutosDeTrabalho());
         Instant agora = Instant.now(relogio);
         List<Nova> novas = new ArrayList<>();
         List<String> preenchidos = new ArrayList<>();
@@ -166,6 +169,10 @@ public class InclusaoDeMarcacaoServico {
             }
             if (diasComMarcacao.contains(dia)) {
                 ignorados.add(rotulo + ": já havia marcação");
+                continue;
+            }
+            if (escalaLongaDemais.contains(dia)) {
+                ignorados.add(rotulo + ": a escala é mais longa que a jornada desse dia");
                 continue;
             }
             List<Nova> doDia = horariosDoDia(escala, dia, agora);

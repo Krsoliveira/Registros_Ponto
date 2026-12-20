@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.LocalTime;
 
 /**
@@ -104,6 +105,12 @@ public class Escala {
 
     public void setSaidaFinal(LocalTime saidaFinal) {
         this.saidaFinal = saidaFinal;
+    }
+
+    /** Os dois trechos da escala somados, sem o intervalo. */
+    public long minutosDeTrabalho() {
+        return Duration.between(entrada, saidaIntervalo).toMinutes()
+                + Duration.between(retornoIntervalo, saidaFinal).toMinutes();
     }
 
     public boolean isAtiva() {
