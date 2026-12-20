@@ -1265,6 +1265,16 @@ del {
   display: flex;
   flex-direction: column;
 }
+/* Flex em vez de grade: a matrícula só aparece para quem tem cadastro, e no celular os campos quebram. */
+.espelho-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+.espelho-row .field-group {
+  flex: 1 1 200px;
+}
 .user-details {
   flex: 1;
   min-width: 0;
