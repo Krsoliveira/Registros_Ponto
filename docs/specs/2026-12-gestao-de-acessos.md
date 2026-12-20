@@ -42,6 +42,7 @@ Pela tela não dá para corrigir o nome de um funcionário nem desligar o acesso
 
 | Método e rota | Resposta |
 |---|---|
+| `GET /api/funcionarios?ativo=true\|false` | filtro opcional; sem ele, todos (T2) |
 | `GET /api/contas?pagina&tamanho` | `[{id, login, perfil, perfilLabel, ativo, propria}]`, total em `X-Total-Count` |
 | `PATCH /api/contas/{id}/desativar` e `/ativar` | a conta |
 | `POST /api/contas/{id}/senha-provisoria` | `{senhaProvisoria}` |
@@ -69,8 +70,8 @@ Sem migração.
 
 | # | Tarefa (um PR, base `develop`) | Critérios | Status | PR |
 |---|---|---|---|---|
-| T1 | Spec e API das contas sem funcionário | CA-01 a CA-06 | Entregue | |
-| T2 | Tela de funcionários: nome, turno, cargo, ativo, senha provisória (inclui #233) | CA-07 | A fazer | |
+| T1 | Spec e API das contas sem funcionário | CA-01 a CA-06 | Entregue | #236 |
+| T2 | Tela de funcionários: nome, turno, cargo, ativo, senha provisória (inclui #233) | CA-07 | Entregue | |
 | T3 | Tela: contas sem funcionário | CA-07 | A fazer | |
 
 ## Rastreabilidade

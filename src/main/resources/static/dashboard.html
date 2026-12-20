@@ -951,6 +951,15 @@
               </button>
             </div>
             <div class="panel-body">
+              <div class="field-group func-filtro">
+                <label for="func-situacao">Situação</label>
+                <select id="func-situacao" class="styled-select">
+                  <option value="">Todos</option>
+                  <option value="true">Ativos</option>
+                  <option value="false">Inativos</option>
+                </select>
+              </div>
+              <div id="funcMsg" class="ponto-msg" role="alert"></div>
               <table class="data-table" id="tableFuncionarios">
                 <thead>
                   <tr>
@@ -1027,6 +1036,20 @@
               <form id="formEdicaoFuncionario">
                 <div class="field-row">
                   <div class="field-group">
+                    <label for="e-nome">Nome</label>
+                    <input type="text" id="e-nome" maxlength="255" autocomplete="off" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="e-turno">Turno / Escala</label>
+                    <input type="text" id="e-turno" maxlength="255" autocomplete="off" required />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="e-cargo">Cargo</label>
+                  <select id="e-cargo" class="styled-select"></select>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
                     <label>CPF</label>
                     <input
                       type="text"
@@ -1090,10 +1113,12 @@
                   >
                 </div>
                 <div id="edicaoMsg" class="ponto-msg"></div>
-                <button type="submit" class="btn-full">Salvar</button>
-                <button type="button" class="btn-cancelar" id="btnCancelarEdicao">
-                  Cancelar
-                </button>
+                <div class="form-acoes">
+                  <button type="button" class="btn-cancelar" id="btnCancelarEdicao">
+                    Cancelar
+                  </button>
+                  <button type="submit" class="btn-full">Salvar</button>
+                </div>
               </form>
             </div>
           </div>
@@ -1699,6 +1724,7 @@
     <script src="js/api.js"></script>
     <script src="js/tabelas-responsivas.js"></script>
     <script src="js/padrao-jornada.js"></script>
+    <script src="js/acessos.js"></script>
     <script src="js/dashboard.js"></script>
     <script src="js/escalas.js"></script>
     <script src="js/tratamento.js"></script>

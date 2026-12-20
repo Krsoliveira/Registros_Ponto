@@ -60,6 +60,8 @@ const ACOES = {
   solicitarGeolocalizacao: () => solicitarGeolocalizacao(),
   auditoriaSelecionar: (el) => auditoriaSelecionar(Number(el.dataset.id)),
   editarFuncionario: (el) => editarFuncionario(Number(el.dataset.id)),
+  alternarAcesso: (el) => alternarAcesso(Number(el.dataset.id)),
+  gerarSenhaDaLinha: (el) => gerarSenhaDaLinha(Number(el.dataset.id)),
   gerarSenhaDoPedido: (el) => gerarSenhaDoPedido(Number(el.dataset.funcionario)),
   dispensarPedidoDeSenha: (el) => dispensarPedidoDeSenha(Number(el.dataset.id)),
   editarEstabelecimento: (el) => editarEstabelecimento(Number(el.dataset.id)),
@@ -734,12 +736,6 @@ const TIPOS_DE_INCLUSAO = [
 ];
 const MAXIMO_DE_LINHAS_DE_INCLUSAO = 6;
 const MINIMO_DA_JUSTIFICATIVA = 10;
-
-function dataLocalIso(data) {
-  const mes = String(data.getMonth() + 1).padStart(2, '0');
-  const dia = String(data.getDate()).padStart(2, '0');
-  return `${data.getFullYear()}-${mes}-${dia}`;
-}
 
 function prepararInclusaoDeMarcacao(habilitada, diasDaJanela, estabelecimentoId) {
   const bloco = document.getElementById('inclusaoBloco');
@@ -1576,6 +1572,32 @@ async function preencherGruposNoFormCargo() {
   }
 }
 
+// O cargo atual entra na lista mesmo desativado: quem já o tem continua com ele.
+async function preencherCargoDaEdicao(f) {
+  const sel = document.getElementById('e-cargo');
+  const opcao = (id, nome) => `<option value="${id}">${escapeHtml(nome)}</option>`;
+  const atual = f.cargo ? opcao(f.cargo.id, f.cargo.grupoNome) : '';
+  sel.innerHTML = '<option value="">— Sem cargo —</option>' + atual;
+  sel.value = f.cargo ? String(f.cargo.id) : '';
+  try {
+    const res = await API.get('/cargos?somenteAtivos=true');
+    if (!res.ok || funcionarioEmEdicao !== f) return;
+    const outros = (await res.json()).filter((c) => !f.cargo || c.id !== f.cargo.id);
+    const escolhido = sel.value;
+    sel.insertAdjacentHTML('beforeend', outros.map((c) => opcao(c.id, c.grupoNome)).join(''));
+    sel.value = escolhido;
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function mudancaDeCargo(f) {
+  const escolhido = document.getElementById('e-cargo').value;
+  const atual = f.cargo ? String(f.cargo.id) : '';
+  if (escolhido === atual) return {};
+  return escolhido ? { cargoId: Number(escolhido) } : { removerCargo: true };
+}
+
 async function preencherSelectCargosFuncionario() {
   const sel = document.getElementById('c-cargo');
   if (!sel) return;
@@ -1754,8 +1776,10 @@ const FUNCIONARIOS_POR_PAGINA = 200;
 async function carregarFuncionarios(pagina = 0) {
   try {
     await carregarOpcoesDeEstabelecimento();
+    const situacao = document.getElementById('func-situacao').value;
     const res = await API.get(
-      `/funcionarios?pagina=${pagina}&tamanho=${FUNCIONARIOS_POR_PAGINA}`
+      `/funcionarios?pagina=${pagina}&tamanho=${FUNCIONARIOS_POR_PAGINA}` +
+        (situacao ? `&ativo=${situacao}` : '')
     );
     if (!res.ok) return;
     funcionariosCarregados = await res.json();
@@ -1771,7 +1795,8 @@ async function carregarFuncionarios(pagina = 0) {
     );
     document.querySelector('#tableFuncionarios tbody').innerHTML =
       funcionariosCarregados.map(linhaDeFuncionario).join('');
-    renderPendencias();
+    // Só inativos não têm pendência: o painel continua com o que foi carregado antes.
+    if (situacao !== 'false') renderPendencias();
     carregarPedidosDeSenha();
   } catch (e) {}
 }
@@ -1832,12 +1857,12 @@ function linhaDeFuncionario(f) {
   return `
             <tr>
                 <td>${escapeHtml(f.matricula)}</td>
-                <td><strong>${escapeHtml(f.nome)}</strong><br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
+                <td><strong>${escapeHtml(f.nome)}</strong>${f.ativo ? '' : ' <span class="badge badge-red">Inativo</span>'}<br><small class="texto-suave">${f.cpfMascarado ? 'CPF ' + escapeHtml(f.cpfMascarado) : 'CPF pendente'}</small></td>
                 <td>${f.cargo ? escapeHtml(f.cargo.grupoNome) : '—'}</td>
                 <td>${escapeHtml(f.turno)}<br><small class="texto-suave">${cargaParaTexto(f.cargaHorariaSemanal)}h/sem${f.padraoDeJornada ? ' (padrão em ciclo)' : ''}${proximaCargaTexto(f)}</small></td>
                 <td>${celulaEstab}</td>
                 <td>${escapeHtml(f.perfilLabel || f.perfil)}</td>
-                <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}" aria-label="Editar CPF, estabelecimento, carga e perfil de ${escapeHtml(f.nome)}" title="Editar CPF, estabelecimento, carga e perfil"><i class="bi bi-pencil"></i></button></td>
+                <td class="acoes-da-linha">${acoesDaLinha(f)}</td>
             </tr>`;
 }
 
@@ -1929,28 +1954,12 @@ async function gerarSenhaDoPedido(funcionarioId) {
   mensagemDosPedidosDeSenha('');
   // O nome vem da lista já carregada, nunca de um atributo do HTML.
   const pedido = pedidosDeSenhaCarregados.find((p) => p.funcionarioId === funcionarioId);
-  const nome = pedido ? pedido.nome : 'a pessoa';
-  if (
-    !window.confirm(
-      `Gerar uma nova senha provisória para ${nome}? A senha atual deixa de valer. ` +
-        'Só entregue depois de confirmar quem é a pessoa, fora do sistema.'
-    )
-  ) {
-    return;
-  }
-  try {
-    const res = await API.post(`/funcionarios/${funcionarioId}/senha-provisoria`);
-    if (!res.ok) {
-      mensagemDosPedidosDeSenha((await res.text()) || 'Não foi possível gerar a senha.', true);
-      return;
-    }
-    const { senhaProvisoria } = await res.json();
-    mostrarSenhaGerada(nome, senhaProvisoria);
-    document.getElementById('senhaGeradaBox').scrollIntoView({ block: 'center' });
-    carregarPedidosDeSenha();
-  } catch (e) {
-    mensagemDosPedidosDeSenha('Erro de conexão. Verifique o servidor.', true);
-  }
+  const gerou = await gerarSenhaProvisoria(
+    funcionarioId,
+    pedido ? pedido.nome : 'a pessoa',
+    (texto) => mensagemDosPedidosDeSenha(texto, true)
+  );
+  if (gerou) carregarPedidosDeSenha();
 }
 
 async function dispensarPedidoDeSenha(id) {
@@ -2004,6 +2013,9 @@ function editarFuncionario(id) {
     ? `CPF atual: ${f.cpfMascarado}.${ehAdmin ? ' Só preencha para trocar.' : ' Só um administrador altera.'}`
     : '';
   document.getElementById('edicaoNome').textContent = f.nome;
+  document.getElementById('e-nome').value = f.nome;
+  document.getElementById('e-turno').value = f.turno || '';
+  preencherCargoDaEdicao(f);
   document.getElementById('e-carga').value = cargaParaTexto(f.cargaHorariaSemanal);
   jornadaDaEdicao.carregar(f.padraoDeJornada);
   const epd = document.getElementById('e-primeiro-dia');
@@ -2084,6 +2096,11 @@ async function salvarEdicaoDeFuncionario(e) {
   const corpo = {};
   const cpf = document.getElementById('e-cpf');
   if (!cpf.disabled && cpf.value.trim()) corpo.cpf = cpf.value.trim();
+  const nome = document.getElementById('e-nome').value.trim();
+  if (nome && nome !== funcionarioEmEdicao.nome) corpo.nome = nome;
+  const turno = document.getElementById('e-turno').value.trim();
+  if (turno && turno !== funcionarioEmEdicao.turno) corpo.turno = turno;
+  Object.assign(corpo, mudancaDeCargo(funcionarioEmEdicao));
   const estab = document.getElementById('e-estabelecimento').value;
   if (estab) corpo.estabelecimentoId = parseInt(estab, 10);
   // O perfil só vai se mudou: o servidor confere quem pode conceder cada um e protege o último administrador.
@@ -2119,7 +2136,7 @@ async function salvarEdicaoDeFuncionario(e) {
   }
   if (!Object.keys(corpo).length) {
     msg.textContent =
-      'Altere o CPF, o estabelecimento, a jornada, o primeiro dia ou o perfil.';
+      'Nada foi alterado.';
     msg.classList.add('error');
     return;
   }
@@ -2147,6 +2164,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const formEdicao = document.getElementById('formEdicaoFuncionario');
   if (!formEdicao) return;
   formEdicao.addEventListener('submit', salvarEdicaoDeFuncionario);
+  document
+    .getElementById('func-situacao')
+    .addEventListener('change', () => carregarFuncionarios());
   jornadaDaEdicao = criarCampoDePadrao(
     document.getElementById('e-padrao'),
     document.getElementById('e-carga')

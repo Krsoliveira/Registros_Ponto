@@ -1570,3 +1570,21 @@ del {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* --- FUNCIONÁRIOS: ações da linha, filtro e botões do formulário --- */
+.acoes-da-linha {
+  white-space: nowrap;
+}
+.acoes-da-linha .btn-sm + .btn-sm {
+  margin-left: 6px;
+}
+.func-filtro {
+  max-width: 220px;
+}
+.form-acoes {
+  display: flex;
+  gap: 10px;
+}
+.form-acoes .btn-full {
+  flex: 1;
+}

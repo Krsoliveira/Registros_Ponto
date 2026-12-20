@@ -33,6 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -375,10 +376,12 @@ public class FuncionarioServico {
      * inteira, não uma por funcionário.
      */
     @Transactional(readOnly = true)
-    public Page<FuncionarioResumoDTO> listarTodos(int pagina, int tamanho) {
+    public Page<FuncionarioResumoDTO> listarTodos(Boolean ativo, int pagina, int tamanho) {
+        Pageable pedido = PaginacaoDaApi.pedido(pagina, tamanho, Sort.by("nome").ascending());
         Page<Funcionario> encontrados =
-                funcionarioRepositorio.findAllComCargo(
-                        PaginacaoDaApi.pedido(pagina, tamanho, Sort.by("nome").ascending()));
+                ativo == null
+                        ? funcionarioRepositorio.findAllComCargo(pedido)
+                        : funcionarioRepositorio.findComCargoPorSituacao(ativo, pedido);
         List<Long> ids = encontrados.getContent().stream().map(Funcionario::getId).toList();
         Map<Long, Usuario> usuarios =
                 ids.isEmpty()
