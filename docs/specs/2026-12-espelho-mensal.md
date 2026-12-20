@@ -89,7 +89,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 | # | Tarefa (um PR, base `develop`) | Critérios | Status | PR |
 |---|---|---|---|---|
 | T1 | Spec e ADR-0014 | | Entregue | #242 |
-| T2 | Dados do mês, sem PDF | CA-02 a CA-04 | Entregue | |
+| T2 | Dados do mês, sem PDF | CA-02 a CA-04 | Entregue | #243 |
 | T3 | PDF, rota e autorização | CA-01, CA-05 a CA-09 | A fazer | |
 | T4 | Botão "Baixar espelho" na tela de relatório | CA-10 | A fazer | |
 
