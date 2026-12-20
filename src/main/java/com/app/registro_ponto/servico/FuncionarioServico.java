@@ -58,6 +58,7 @@ public class FuncionarioServico {
     private final GeradorDeSenhaProvisoria geradorDeSenha;
     private final JornadaServico jornadaServico;
     private final RecuperacaoSenhaServico recuperacao;
+    private final GuardaDeAcesso guarda;
     private final Clock relogio;
 
     public FuncionarioServico(
@@ -70,8 +71,10 @@ public class FuncionarioServico {
             GeradorDeSenhaProvisoria geradorDeSenha,
             JornadaServico jornadaServico,
             RecuperacaoSenhaServico recuperacao,
+            GuardaDeAcesso guarda,
             Clock relogio) {
         this.recuperacao = recuperacao;
+        this.guarda = guarda;
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.cargoRepositorio = cargoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
@@ -168,7 +171,7 @@ public class FuncionarioServico {
             exigirAdminParaDefinirSenhaDeRh(u);
         }
         if (deixaDeSerAdministradorAtivo(u, dto)) {
-            exigirOutroAdministradorAtivo(u);
+            guarda.exigirOutroAdministradorAtivo(u);
         }
 
         Optional<NovaJornada> novaJornada =
@@ -289,7 +292,7 @@ public class FuncionarioServico {
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
         Usuario alvo = usuarioDe(f);
         exigirAdminSeAlvoForAdmin(alvo);
-        exigirOutroAdministradorAtivo(alvo);
+        guarda.exigirOutroAdministradorAtivo(alvo);
         aplicarAtivo(f, false);
         f = funcionarioRepositorio.save(f);
         return toResumo(f);
@@ -347,10 +350,7 @@ public class FuncionarioServico {
         f.setAtivo(ativo);
         usuarioRepositorio
                 .findByFuncionarioId(f.getId())
-                .ifPresent(u -> {
-                    u.setAtivo(ativo);
-                    usuarioRepositorio.save(u);
-                });
+                .ifPresent(u -> guarda.aplicarAtivo(u, ativo));
     }
 
     private void redefinirSenha(Funcionario f, String novaSenha) {
@@ -537,23 +537,6 @@ public class FuncionarioServico {
                         && !dto.getPerfil().isBlank()
                         && parsePerfil(dto.getPerfil(), alvo.getPerfil()) != Usuario.Perfil.ADMIN;
         return desativa || rebaixa;
-    }
-
-    /**
-     * Antes de desativar ou rebaixar um administrador ativo, confere (com as linhas bloqueadas) que
-     * sobra outro. Quem não é administrador ativo passa direto.
-     */
-    private void exigirOutroAdministradorAtivo(Usuario alvo) {
-        if (alvo == null || alvo.getPerfil() != Usuario.Perfil.ADMIN || !alvo.isAtivo()) {
-            return;
-        }
-        boolean haOutro =
-                usuarioRepositorio.administradoresAtivosBloqueados().stream()
-                        .anyMatch(admin -> !admin.getId().equals(alvo.getId()));
-        if (!haOutro) {
-            LOG.warn("Recusado: desativar ou rebaixar o último administrador ativo");
-            throw new UltimoAdministradorException();
-        }
     }
 
     /**

@@ -73,6 +73,7 @@ class FuncionarioServicoTest {
                                 new CalendarioServico(mock(FeriadoRepositorio.class)),
                                 Clock.systemUTC()),
                         recuperacao,
+                        new GuardaDeAcesso(usuarios, permissoes),
                         Clock.systemUTC());
         alvo = funcionario(ID_ALVO, "Alvo");
         when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));
