@@ -1,6 +1,6 @@
 # Spec: Jornada por dia da semana e em ciclo
 
-- **Status**: Em implementação (aprovada em 19/12/2026)
+- **Status**: Implementada (aprovada em 19/12/2026)
 - **Data**: 2026-12-19
 - **Issue**: #149
 - **ADRs**: [0013](../adr/0013-padrao-de-jornada-em-ciclo.md)
@@ -76,7 +76,7 @@ No 6x1 modelado assim a folga cai sempre no mesmo dia da semana. Folga que roda 
 | P1 | Há turno que passa da meia-noite? | Kaique | Não, por enquanto: todos começam e terminam no mesmo dia (19/12/2026) |
 | P2 | No 12x36, o feriado conta como dia normal? | Kaique, jurídico | Sim (`feriadoAbate` desligado na opção 12x36), confirmado em 19/12/2026. Falta o jurídico ou a convenção coletiva confirmar (art. 59-A da CLT) |
 | P3 | Pular na declaração o dia em que a escala é mais longa que o esperado (RN-09) é o desejado? | Kaique, RH | Sim (19/12/2026); a alternativa era gravar e gerar hora extra sem aprovação |
-| P4 | Quais formatos a operação usa de fato? Não muda o modelo; define os atalhos da tela | Kaique, RH | |
+| P4 | Quais formatos a operação usa de fato? Não muda o modelo; define os atalhos da tela | Kaique, RH | Sem resposta; a tela saiu com os atalhos 12x36 e 6x1 (19/12/2026) |
 
 Esta spec não afirma conformidade legal.
 
@@ -93,8 +93,8 @@ Esta spec não afirma conformidade legal.
 |---|---|---|---|---|
 | T1 | V22 e cálculo do esperado por padrão, sem API | CA-01 a CA-05 | Entregue | #228 |
 | T2 | API: definir, alterar, remover e responder o padrão | CA-06 a CA-09 | Entregue | #229 |
-| T3 | Declaração de período segue o padrão | CA-10 | Entregue | |
-| T4 | Tela: segunda a sexta, por dia da semana, em ciclo | conferida no navegador | A fazer | |
+| T3 | Declaração de período segue o padrão | CA-10 | Entregue | #232 |
+| T4 | Tela: segunda a sexta, por dia da semana, em ciclo | conferida no navegador | Entregue | |
 
 ## Rastreabilidade
 

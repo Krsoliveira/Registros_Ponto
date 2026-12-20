@@ -876,6 +876,7 @@
                     >
                   </div>
                 </div>
+                <div id="c-padrao"></div>
                 <div class="field-group">
                   <label
                     >Cargo <small>(opcional — cadastre em Cargos)</small></label
@@ -1062,10 +1063,11 @@
                   </div>
                 </div>
                 <small class="field-help field-help-da-linha" id="e-carga-dica"
-                  >A nova carga vale a partir da data escolhida (hoje ou
-                  depois); os dias anteriores continuam com a carga da
-                  época.</small
+                  >A nova carga ou jornada vale a partir da data escolhida (hoje ou
+                  depois); os dias anteriores continuam com a da época.</small
                 >
+                <div id="e-padrao"></div>
+                <p class="ponto-msg error oculto padrao-aviso" id="e-padrao-aviso" role="status"></p>
                 <div class="field-group">
                   <label for="e-primeiro-dia">Primeiro dia de trabalho</label>
                   <input type="date" id="e-primeiro-dia" />
@@ -1696,6 +1698,7 @@
     <script src="vendor/chartjs-4.4.4/chart.umd.js"></script>
     <script src="js/api.js"></script>
     <script src="js/tabelas-responsivas.js"></script>
+    <script src="js/padrao-jornada.js"></script>
     <script src="js/dashboard.js"></script>
     <script src="js/escalas.js"></script>
     <script src="js/tratamento.js"></script>

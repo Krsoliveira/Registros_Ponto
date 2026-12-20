@@ -1526,3 +1526,47 @@ del {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* --- PADRÃO DE JORNADA (cadastro e edição) --- */
+.padrao-bloco {
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+  min-width: 0;
+}
+.padrao-bloco legend {
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.padrao-atalhos {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.padrao-dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0 10px;
+}
+.padrao-dias input {
+  width: 100%;
+}
+.padrao-feriado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  min-height: 44px;
+}
+.padrao-feriado input {
+  width: auto;
+}
+.padrao-aviso {
+  margin: -6px 0 18px;
+}
+.field-group input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
