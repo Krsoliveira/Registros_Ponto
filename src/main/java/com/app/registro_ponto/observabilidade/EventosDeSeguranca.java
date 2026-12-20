@@ -1,5 +1,6 @@
 package com.app.registro_ponto.observabilidade;
 
+import java.time.YearMonth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,6 +22,7 @@ public final class EventosDeSeguranca {
     public static final String SENHA_DEFINIDA_PELO_RH = "SENHA_DEFINIDA_PELO_RH";
     public static final String CONTA_DESATIVADA = "CONTA_DESATIVADA";
     public static final String CONTA_REATIVADA = "CONTA_REATIVADA";
+    public static final String ESPELHO_EMITIDO = "ESPELHO_EMITIDO";
 
     private static final Logger LOG = LoggerFactory.getLogger("seguranca");
 
@@ -76,6 +78,21 @@ public final class EventosDeSeguranca {
                         "{}: pedido do usuário {} segue pendente",
                         ESQUECI_SENHA_NAO_ENCERRADO,
                         usuarioId);
+    }
+
+    /** Quem baixou o espelho de quem, e de que mês: só ids, o documento leva CPF. */
+    public static void espelhoEmitido(Long funcionarioId, Long autorId, YearMonth mes) {
+        LOG.atInfo()
+                .addKeyValue("evento", ESPELHO_EMITIDO)
+                .addKeyValue("funcionarioId", funcionarioId)
+                .addKeyValue("autorId", autorId)
+                .addKeyValue("mes", mes)
+                .log(
+                        "{}: usuário {} baixou o espelho do funcionário {} ({})",
+                        ESPELHO_EMITIDO,
+                        autorId,
+                        funcionarioId,
+                        mes);
     }
 
     /** O RH definiu a senha de alguém (redefinição ou geração): quem agiu e em quem, só ids. */
