@@ -2,15 +2,21 @@ package com.app.registro_ponto.integracao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.CalendarioNacional;
 import com.app.registro_ponto.dominio.CalendarioNacional.Tipo;
+import com.app.registro_ponto.dominio.PadraoDeJornada;
 import com.app.registro_ponto.modelo.Estabelecimento;
+import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
+import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -76,6 +82,7 @@ class DeclaracaoDePeriodoApiTest extends IntegracaoBase {
     }
 
     @Autowired private DataSource fonte;
+    @Autowired private JornadaFuncionarioRepositorio jornadas;
 
     @Test
     @DisplayName("CA-21: o dia que o RH tratou não é preenchido pela declaração")
@@ -359,6 +366,55 @@ class DeclaracaoDePeriodoApiTest extends IntegracaoBase {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    @DisplayName(
+            "#149 CA-10: no 12x36 só os dias do ciclo são preenchidos, inclusive fim de semana")
+    void padraoPreencheOsDiasDoCiclo() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        long escala = criarEscala(est);
+        LocalDate fim = LocalDate.now(ZONA).minusDays(1);
+        Usuario u = funcionarioAdmitidoHaTempo(est);
+        definirPadrao(u, List.of(480, 0), fim);
+
+        JsonNode resultado = declarar(entrar(u), escala, fim.minusDays(5), fim);
+
+        assertThat(resultado.get("inclusoes").asInt()).isEqualTo(12);
+        assertThat(resultado.get("diasPreenchidos").toString())
+                .contains(fim.format(FMT_DATA), fim.minusDays(2).format(FMT_DATA))
+                .doesNotContain(fim.minusDays(1).format(FMT_DATA));
+        assertThat(resultado.get("diasIgnorados")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("#149 RN-09: o dia mais curto que a escala é pulado, com o motivo")
+    void escalaMaisLongaQueODiaEPulada() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        long escala = criarEscala(est);
+        LocalDate fim = LocalDate.now(ZONA).minusDays(1);
+        Usuario u = funcionarioAdmitidoHaTempo(est);
+        definirPadrao(u, List.of(480, 240), fim);
+
+        JsonNode resultado = declarar(entrar(u), escala, fim.minusDays(3), fim);
+
+        assertThat(resultado.get("inclusoes").asInt()).isEqualTo(8);
+        assertThat(resultado.get("diasIgnorados").toString())
+                .contains(fim.minusDays(1).format(FMT_DATA) + ": a escala é mais longa")
+                .contains(fim.minusDays(3).format(FMT_DATA) + ": a escala é mais longa");
+    }
+
+    /** Padrão desde sempre, gravado direto: a API só o aceita de hoje em diante. */
+    private void definirPadrao(Usuario u, List<Integer> ciclo, LocalDate referencia) {
+        JornadaFuncionario vigencia =
+                new JornadaFuncionario(
+                        u.getFuncionario().getId(),
+                        BigDecimal.valueOf(40),
+                        CalculoDaJornada.DESDE_SEMPRE,
+                        Instant.now(),
+                        "teste");
+        vigencia.definirPadrao(new PadraoDeJornada(ciclo, referencia, false));
+        jornadas.save(vigencia);
     }
 
     private Usuario funcionarioAdmitidoHaTempo(Estabelecimento est) {

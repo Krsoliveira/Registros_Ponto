@@ -92,8 +92,8 @@ Esta spec não afirma conformidade legal.
 | # | Tarefa (um PR, base `develop`) | Critérios | Status | PR |
 |---|---|---|---|---|
 | T1 | V22 e cálculo do esperado por padrão, sem API | CA-01 a CA-05 | Entregue | #228 |
-| T2 | API: definir, alterar, remover e responder o padrão | CA-06 a CA-09 | Entregue | |
-| T3 | Declaração de período segue o padrão | CA-10 | A fazer | |
+| T2 | API: definir, alterar, remover e responder o padrão | CA-06 a CA-09 | Entregue | #229 |
+| T3 | Declaração de período segue o padrão | CA-10 | Entregue | |
 | T4 | Tela: segunda a sexta, por dia da semana, em ciclo | conferida no navegador | A fazer | |
 
 ## Rastreabilidade
@@ -109,3 +109,4 @@ Esta spec não afirma conformidade legal.
 | CA-07 | `PadraoDeJornadaApiTest.defineEResponde`, `cadastroComPadrao` |
 | CA-08 | `PadraoDeJornadaApiTest.removerPadrao`, `cargaJuntoDoPadrao` |
 | CA-09 | `PadraoDeJornadaApiTest.soQuemGerencia` |
+| CA-10 | `DeclaracaoDePeriodoApiTest.padraoPreencheOsDiasDoCiclo`, `escalaMaisLongaQueODiaEPulada` |

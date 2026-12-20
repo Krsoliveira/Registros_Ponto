@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -80,6 +81,30 @@ public class JornadaServico {
         List<Vigencia> vigencias = vigenciasDe(f);
         DiasDoFuncionario dias = diasDe(f, inicio, fim);
         return dia -> CalculoDaJornada.horasNoDia(vigencias, dia, dias) > 0;
+    }
+
+    /**
+     * Os dias do período em que uma jornada de {@code minutos} passa do que o padrão em ciclo
+     * espera. Quem não tem padrão não tem nenhum. n é o período de uma declaração (até 31 dias).
+     */
+    @Transactional(readOnly = true)
+    public Set<LocalDate> diasEmQueExcedeOPadrao(
+            Funcionario f, LocalDate inicio, LocalDate fim, long minutos) {
+        List<Vigencia> vigencias = vigenciasDe(f);
+        if (vigencias.stream().allMatch(v -> v.padrao() == null)) {
+            return Set.of();
+        }
+        DiasDoFuncionario dias = diasDe(f, inicio, fim);
+        return inicio.datesUntil(fim.plusDays(1))
+                .filter(dia ->
+                        CalculoDaJornada.vigenciaEm(vigencias, dia)
+                                .map(Vigencia::padrao)
+                                .isPresent())
+                .filter(dia ->
+                        minutos
+                                > Math.round(
+                                        CalculoDaJornada.horasNoDia(vigencias, dia, dias) * 60))
+                .collect(Collectors.toSet());
     }
 
     /** Feriados e facultativos do período para o estabelecimento do funcionário. */
