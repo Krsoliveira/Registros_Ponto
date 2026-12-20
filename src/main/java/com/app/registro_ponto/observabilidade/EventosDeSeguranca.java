@@ -19,6 +19,8 @@ public final class EventosDeSeguranca {
     public static final String ESQUECI_SENHA_ENCERRADO = "ESQUECI_SENHA_ENCERRADO";
     public static final String ESQUECI_SENHA_NAO_ENCERRADO = "ESQUECI_SENHA_NAO_ENCERRADO";
     public static final String SENHA_DEFINIDA_PELO_RH = "SENHA_DEFINIDA_PELO_RH";
+    public static final String CONTA_DESATIVADA = "CONTA_DESATIVADA";
+    public static final String CONTA_REATIVADA = "CONTA_REATIVADA";
 
     private static final Logger LOG = LoggerFactory.getLogger("seguranca");
 
@@ -87,6 +89,22 @@ public final class EventosDeSeguranca {
                         SENHA_DEFINIDA_PELO_RH,
                         usuarioId,
                         autorId);
+    }
+
+    public static void contaDesativada(Long usuarioId, Long autorId) {
+        acessoDaConta(CONTA_DESATIVADA, usuarioId, autorId);
+    }
+
+    public static void contaReativada(Long usuarioId, Long autorId) {
+        acessoDaConta(CONTA_REATIVADA, usuarioId, autorId);
+    }
+
+    private static void acessoDaConta(String evento, Long usuarioId, Long autorId) {
+        LOG.atInfo()
+                .addKeyValue("evento", evento)
+                .addKeyValue("usuarioId", usuarioId)
+                .addKeyValue("autorId", autorId)
+                .log("{}: usuário {} por {}", evento, usuarioId, autorId);
     }
 
     public static void senhaProvisoriaBarrouAcesso(Long usuarioId) {
