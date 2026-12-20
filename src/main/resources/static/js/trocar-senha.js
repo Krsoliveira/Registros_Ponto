@@ -27,6 +27,21 @@
     window.location.href = '/index.html';
   });
 
+  // Aviso enquanto a pessoa digita a confirmação; o envio e o servidor continuam validando.
+  function avisarConferencia() {
+    const confirmacao = document.getElementById('confirmacao').value;
+    const novaSenha = document.getElementById('novaSenha').value;
+    let texto = '';
+    if (confirmacao) {
+      texto = confirmacao === novaSenha ? 'As senhas conferem.' : 'As senhas ainda não conferem.';
+    }
+    // Só troca quando muda, para o leitor de tela não repetir a cada tecla.
+    const aviso = document.getElementById('conferencia');
+    if (aviso.textContent !== texto) aviso.textContent = texto;
+  }
+
+  form.addEventListener('input', avisarConferencia);
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (Bloqueio.ativo('troca')) return;

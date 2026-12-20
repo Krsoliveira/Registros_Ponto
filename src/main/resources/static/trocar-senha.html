@@ -32,15 +32,16 @@
         <form id="trocaForm">
             <div class="field-group">
                 <label for="senhaAtual">Senha atual (a provisória)</label>
-                <input type="password" id="senhaAtual" autocomplete="current-password" required>
+                <input type="password" data-revelavel id="senhaAtual" autocomplete="current-password" required>
             </div>
             <div class="field-group">
                 <label for="novaSenha">Nova senha</label>
-                <input type="password" id="novaSenha" autocomplete="new-password" minlength="10" required>
+                <input type="password" data-revelavel id="novaSenha" autocomplete="new-password" minlength="10" required>
             </div>
             <div class="field-group">
                 <label for="confirmacao">Repita a nova senha</label>
-                <input type="password" id="confirmacao" autocomplete="new-password" minlength="10" required>
+                <input type="password" data-revelavel id="confirmacao" autocomplete="new-password" minlength="10" required>
+                <p id="conferencia" class="field-help" role="status"></p>
             </div>
             <div id="trocaMsg" class="msg-error oculto" role="alert"></div>
             <button type="submit" class="btn-full" id="trocaBtn">Salvar nova senha</button>
@@ -56,6 +57,7 @@
     <script src="js/api.js"></script>
     <script src="js/bloqueio-ui.js"></script>
     <script src="js/trocar-senha.js"></script>
+    <script src="js/senha-visivel.js"></script>
     <script src="js/pwa.js"></script>
 </body>
 </html>
