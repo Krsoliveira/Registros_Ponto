@@ -84,8 +84,7 @@ public class BancoHorasServico {
         double totalCompensado =
                 compensacaoRepositorio.sumHorasCompensadasByFuncionarioId(f.getId());
 
-        double saldo =
-                Math.round((totalTrabalhado - totalEsperado - totalCompensado) * 100.0) / 100.0;
+        double saldo = saldoDe(totalTrabalhado, totalEsperado, totalCompensado);
 
         List<Compensacao> compensacoes =
                 compensacaoRepositorio.findByFuncionarioIdOrderByDataCompensacaoDesc(f.getId());
@@ -118,6 +117,11 @@ public class BancoHorasServico {
         dto.setTotalCompensado(totalCompensado);
         dto.setCompensacoes(compDTOs);
         return dto;
+    }
+
+    /** A conta do saldo, a mesma no banco de horas e no espelho do mês. */
+    static double saldoDe(double trabalhado, double esperado, double compensado) {
+        return Math.round((trabalhado - esperado - compensado) * 100.0) / 100.0;
     }
 
     public double getSaldoAtual(String matricula) {

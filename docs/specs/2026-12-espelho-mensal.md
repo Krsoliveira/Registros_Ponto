@@ -30,7 +30,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 - **RN-04** Cada dia do mês mostra as marcações originais, as incluídas e as desconsideradas, identificadas como tal, a desconsiderada com o motivo. Desconsiderada não entra em total.
 - **RN-05** Cada dia mostra as horas trabalhadas e as esperadas; dia com marcação sem par e feriado são avisados.
 - **RN-06** Totais do mês: trabalhado, esperado, diferença e compensado, pelo mesmo cálculo do banco de horas.
-- **RN-07** Saldo acumulado até o fim do mês: trabalhado menos esperado menos compensações, desde o primeiro ponto. No mês corrente ele é igual ao saldo do banco de horas.
+- **RN-07** Saldo acumulado até o fim do mês: trabalhado menos esperado menos compensações, desde o primeiro ponto. No mês corrente ele é igual ao saldo do banco de horas e, como lá, desconta também as compensações de data futura; nos meses passados, só as datadas até o fim do mês. Sem nenhum ponto registrado, os totais são zero.
 - **RN-08** Antes do primeiro ponto registrado não há esperado, como no banco de horas.
 - **RN-09** O mês corrente sai marcado como parcial, calculado até o momento da emissão.
 - **RN-10** O documento diz que não é assinado digitalmente.
@@ -89,10 +89,15 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 | # | Tarefa (um PR, base `develop`) | Critérios | Status | PR |
 |---|---|---|---|---|
 | T1 | Spec e ADR-0014 | | Entregue | #242 |
-| T2 | Dados do mês, sem PDF | CA-02 a CA-04 | A fazer | |
+| T2 | Dados do mês, sem PDF | CA-02 a CA-04 | Entregue | #243 |
 | T3 | PDF, rota e autorização | CA-01, CA-05 a CA-09 | A fazer | |
 | T4 | Botão "Baixar espelho" na tela de relatório | CA-10 | A fazer | |
 
 ## Rastreabilidade
 
-Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
+| Critério | Teste (`EspelhoMensalTest`) |
+|---|---|
+| CA-02 | `marcacoesDoDia` |
+| CA-03 | `saldoIgualAoDoBanco` |
+| CA-04 | `mesPassado` |
+| CA-05 | `recusas` (serviço; o 400 da rota vem na T3) |
