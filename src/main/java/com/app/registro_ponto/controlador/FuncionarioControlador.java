@@ -33,9 +33,10 @@ public class FuncionarioControlador {
     @GetMapping
     @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
     public ResponseEntity<List<FuncionarioResumoDTO>> listarTodos(
+            @RequestParam(required = false) Boolean ativo,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + PaginacaoDaApi.TAMANHO_MAXIMO) int tamanho) {
-        return PaginacaoDaApi.resposta(funcionarioServico.listarTodos(pagina, tamanho));
+        return PaginacaoDaApi.resposta(funcionarioServico.listarTodos(ativo, pagina, tamanho));
     }
 
     @GetMapping("/{id}")

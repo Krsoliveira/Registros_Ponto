@@ -432,7 +432,7 @@ class FuncionarioServicoTest {
         ub.setFuncionario(b);
         when(usuarios.findByFuncionarioIdIn(List.of(11L, 12L, 13L))).thenReturn(List.of(ua, ub));
 
-        var pagina = servico.listarTodos(0, 50);
+        var pagina = servico.listarTodos(null, 0, 50);
 
         assertThat(pagina.getContent())
                 .extracting(r -> r.getNome() + ":" + r.getPerfil())

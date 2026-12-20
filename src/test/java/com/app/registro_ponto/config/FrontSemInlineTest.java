@@ -29,6 +29,7 @@ class FrontSemInlineTest {
                     "static/js/api.js",
                     "static/js/auth.js",
                     "static/js/dashboard.js",
+                    "static/js/acessos.js",
                     "static/js/padrao-jornada.js",
                     "static/js/escalas.js",
                     "static/js/tratamento.js",
