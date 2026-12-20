@@ -182,8 +182,8 @@ Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só c
    Railway. Consultar o TXT antes de ele existir deixa um cache negativo nos resolvedores por alguns minutos.
 8. **Fumaça** (seção 6) e **`BORDA_CONFIAVEL`** (seção 7): na produção, a borda chegou por `100.64.0.x`, a mesma
    faixa do staging (`100.64.0.0/10`). Sem ela, o 6º login errado **não** é bloqueado (cada requisição chega por um
-   nó diferente da borda e cai num contador novo). Prova do `JWT_SECRET` próprio: um token do staging recebe 401
-   na produção.
+   nó diferente da borda e cai num contador novo). Um token do staging recusado na produção **não** prova que o
+   `JWT_SECRET` é próprio: a sessão única recusaria de qualquer forma (seção 10, "Achado aceito no Gitleaks").
 9. **Dados reais só depois** da #78 e da #80. Até lá, produção com dados fictícios.
 
 ## 9. Release e rollback
@@ -238,6 +238,11 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
   (a base do Nginx prende a versão do pacote; ver o `Dockerfile` do proxy). O Dependabot ainda não cobre Docker (#116).
 - **Custo:** três serviços por ambiente; conferir uso e limites após a primeira semana. Desligados (seção 13), resta só o armazenamento dos volumes.
 - **Segredo vazado:** trocar na hora (variável nova, redeploy) e revisar o log; o Gitleaks do CI roda no histórico.
+- **Achado aceito no Gitleaks** (`.gitleaks-baseline.json`, #159): o `jwt.secret` escrito direto em
+  `application.properties` no commit `f544b28` (11/04/2026). Está aceito porque o valor foi aposentado: nunca
+  reutilizar, e os dois ambientes receberam chave nova em 20/12/2026. O histórico não é reescrito (repositório privado;
+  antes de torná-lo público, reavaliar). Só a chave também não basta para forjar uma sessão: o token precisa do `sid`
+  igual à sessão atual do usuário, guardada no banco. Qualquer achado fora do baseline continua barrando o CI.
 
 ## 11. Armadilhas conhecidas
 
@@ -304,7 +309,9 @@ foi desligado, ligue de novo.
   segurança presentes. O login, o cadastro, a marcação e o limite de 429 (itens da seção 6 que pedem sessão) **não** foram
   conferidos nesse dia.
 - **`JWT_SECRET` e `ADMIN_SENHA_INICIAL`:** são variáveis seladas (não se leem de volta). Não foram trocadas; a prova de que o
-  segredo do staging difere do antigo segue pendente na #159.
+  segredo do staging difere do antigo segue pendente na #159. Resolvido em 20/12/2026, abaixo.
+- **20/12/2026:** `JWT_SECRET` novo no staging (com redeploy) e na produção (`--skip-deploys`, segue desligada), gerado
+  na máquina e enviado direto pela CLI. As duas variáveis continuam seladas.
 - **Daqui para frente:** todo merge na `develop` que toque `src/`, `pom.xml` ou `Dockerfile` publica no staging. Para desligar de
   novo, `railway down` nos três serviços (a ordem inversa) e o volume e o backup ficam preservados.
 - **Produção:** não foi tocada; continua desligada.
