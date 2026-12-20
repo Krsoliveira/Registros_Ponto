@@ -218,6 +218,39 @@ select option {
   cursor: pointer;
 }
 
+/* Campo de senha com o botão de mostrar (senha-visivel.js). */
+.senha-campo {
+  position: relative;
+}
+.senha-campo input {
+  padding-right: 92px;
+}
+.senha-botao {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  padding: 8px 10px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.senha-botao:hover {
+  color: var(--text);
+}
+.senha-botao:focus-visible {
+  outline: 2px solid var(--primary);
+}
+/* O Edge tem o próprio botão de revelar: sem isto ficariam dois. */
+input::-ms-reveal {
+  display: none;
+}
+
 .btn-full {
   width: 100%;
   padding: 14px;
