@@ -50,7 +50,8 @@ class JornadaServicoTest {
                 new JornadaServico(
                         jornadas,
                         new CalendarioServico(mock(FeriadoRepositorio.class)),
-                        Clock.fixed(AGORA, SAO_PAULO));
+                        Clock.fixed(AGORA, SAO_PAULO),
+                        org.mockito.Mockito.mock(FeriasServico.class));
         funcionario = new Funcionario("M1", "Pessoa Teste", "Comercial", 40);
         funcionario.setId(ID);
         vigenciasGravadas(

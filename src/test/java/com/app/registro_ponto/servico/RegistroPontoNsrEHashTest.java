@@ -93,7 +93,8 @@ class RegistroPontoNsrEHashTest {
                 new JornadaServico(
                         mock(JornadaFuncionarioRepositorio.class),
                         new CalendarioServico(mock(FeriadoRepositorio.class)),
-                        relogio));
+                        relogio,
+                        org.mockito.Mockito.mock(FeriasServico.class)));
     }
 
     private RegistroPontoServico servico() {

@@ -13,6 +13,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface RegistroPontoRepositorio extends JpaRepository<RegistroPonto, Long> {
 
+    boolean existsByFuncionarioIdAndHoraMarcacaoGreaterThanEqualAndHoraMarcacaoLessThan(
+            Long funcionarioId, LocalDateTime inicio, LocalDateTime fimExclusivo);
+
     List<RegistroPonto> findByFuncionarioIdOrderByHoraMarcacaoDesc(Long funcionarioId);
 
     /** Uma página do histórico do funcionário; a ordem vem do {@code Pageable}. */

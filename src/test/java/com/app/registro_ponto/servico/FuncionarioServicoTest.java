@@ -71,7 +71,8 @@ class FuncionarioServicoTest {
                         new JornadaServico(
                                 mock(JornadaFuncionarioRepositorio.class),
                                 new CalendarioServico(mock(FeriadoRepositorio.class)),
-                                Clock.systemUTC()),
+                                Clock.systemUTC(),
+                                org.mockito.Mockito.mock(FeriasServico.class)),
                         recuperacao,
                         new GuardaDeAcesso(usuarios, permissoes),
                         Clock.systemUTC());

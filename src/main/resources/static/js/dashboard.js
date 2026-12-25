@@ -411,6 +411,8 @@ async function setupUI(user) {
       exibir(el, podeCrud);
     }
   });
+  const menuFerias = document.querySelector('[data-view=ferias]');
+  if (menuFerias) exibir(menuFerias, podeCrud && ['ADMIN', 'RH'].includes(user.perfil));
 }
 
 async function logout() {
@@ -454,6 +456,7 @@ function showView(viewName, linkEl) {
     estabelecimentos: 'Estabelecimentos',
     feriados: 'Feriados',
     escalas: 'Escalas',
+    ferias: 'Férias',
     permissoes: 'Permissões',
     relatorio: 'Relatório',
   };
@@ -497,6 +500,9 @@ function showView(viewName, linkEl) {
   } else if (viewName === 'escalas') {
     document.getElementById('view-escalas').style.display = 'block';
     abrirEscalas();
+  } else if (viewName === 'ferias') {
+    document.getElementById('view-ferias').style.display = 'block';
+    abrirFerias();
   } else if (viewName === 'feriados') {
     document.getElementById('view-feriados').style.display = 'block';
     abrirFeriados();
@@ -1276,12 +1282,15 @@ async function carregarTiposPonto() {
 function mostrarAvisoDeCadastro(d) {
   const aviso = document.getElementById('avisoCadastro');
   const incompleto = d.cadastroCompleto === false;
-  aviso.style.display = incompleto ? 'block' : 'none';
-  aviso.textContent = incompleto
+  const emFerias = Boolean(d.feriasAte);
+  aviso.style.display = incompleto || emFerias ? 'block' : 'none';
+  aviso.textContent = emFerias
+    ? `Você está em férias até ${dataBr(d.feriasAte)}. Para registrar trabalho excepcional, procure o RH.`
+    : incompleto
     ? `${d.pendenciaDoCadastro || 'Cadastro incompleto.'} Procure o RH para completar o cadastro antes de marcar o ponto.`
     : '';
-  if (incompleto) document.getElementById('tiposBtns').innerHTML = '';
-  return incompleto;
+  if (incompleto || emFerias) document.getElementById('tiposBtns').innerHTML = '';
+  return incompleto || emFerias;
 }
 
 function avisoEsqueciEntrada(d) {

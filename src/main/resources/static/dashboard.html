@@ -72,6 +72,12 @@
         </a>
         <a
           class="nav-item crud-funcionarios oculto"
+          data-view="ferias"
+        >
+          <i class="bi bi-calendar-sun"></i><span>Férias</span>
+        </a>
+        <a
+          class="nav-item crud-funcionarios oculto"
           data-view="escalas"
         >
           <i class="bi bi-clock-history"></i><span>Escalas</span>
@@ -1320,6 +1326,61 @@
         </div>
       </section>
 
+      <section id="view-ferias" class="view oculto">
+        <div class="content-row lista-larga">
+          <div class="panel">
+            <div class="panel-header"><h3>Período de férias</h3></div>
+            <div class="panel-body">
+              <p class="inclusao-explica">As datas são inclusivas. Durante as férias, a jornada esperada é zero e a marcação comum fica indisponível.</p>
+              <form id="formFerias">
+                <div class="field-group">
+                  <label for="feriasFuncionario">Colaborador</label>
+                  <select id="feriasFuncionario" class="styled-select" required>
+                    <option value="">Selecione</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="feriasInicio">Início</label>
+                    <input type="date" id="feriasInicio" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="feriasFim">Fim</label>
+                    <input type="date" id="feriasFim" required />
+                  </div>
+                </div>
+                <div id="feriasMsg" class="ponto-msg" role="status" aria-live="polite"></div>
+                <button type="submit" class="btn-full">Cadastrar férias</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h3>Histórico de férias</h3></div>
+            <div class="panel-body">
+              <table class="data-table" id="tableFerias">
+                <thead><tr><th>Início</th><th>Fim</th><th>Situação</th><th>Ação</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <form id="formCancelarFerias" class="oculto">
+                <div class="field-group">
+                  <label for="feriasEfetivo">Primeiro dia fora das férias</label>
+                  <input type="date" id="feriasEfetivo" required />
+                </div>
+                <div class="field-group">
+                  <label for="feriasMotivo">Motivo</label>
+                  <select id="feriasMotivo" required>
+                    <option value="CANCELAMENTO_ADMINISTRATIVO">Cancelamento administrativo</option>
+                    <option value="RETORNO_ANTECIPADO">Retorno antecipado</option>
+                    <option value="CORRECAO_CADASTRAL">Correção cadastral</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn-full">Confirmar cancelamento</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── ESCALAS (quem tem FUNCIONARIO_CRUD, #179) ────────── -->
       <section id="view-escalas" class="view oculto">
         <div class="content-row lista-larga">
@@ -1790,6 +1851,7 @@
     <script src="js/espelho.js"></script>
     <script src="js/senha-visivel.js"></script>
     <script src="js/escalas.js"></script>
+    <script src="js/ferias.js"></script>
     <script src="js/tratamento.js"></script>
     <script src="js/pwa.js"></script>
   </body>

@@ -72,7 +72,8 @@ class RegistroPontoServicoTest {
                         new JornadaServico(
                                 mock(JornadaFuncionarioRepositorio.class),
                                 new CalendarioServico(mock(FeriadoRepositorio.class)),
-                                relogio));
+                                relogio,
+                                org.mockito.Mockito.mock(FeriasServico.class)));
         funcionario = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         funcionario.setId(ID);
         funcionario.setCpf("52998224725");
