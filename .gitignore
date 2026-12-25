@@ -48,3 +48,8 @@ lib/auth/
 frontend-deps/node_modules/
 # Dependências dos testes de JavaScript
 /node_modules/
+
+# Testes de navegador
+e2e/node_modules/
+e2e/playwright-report/
+e2e/test-results/

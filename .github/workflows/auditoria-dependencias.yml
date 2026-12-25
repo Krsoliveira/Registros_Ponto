@@ -38,6 +38,12 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --audit-level=high
 
+      - name: Auditar dependências do navegador
+        working-directory: e2e
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
+
       - name: Conferir que a base de CVEs não está velha
         # Scanner verde com base desatualizada não prova nada
         if: always()
