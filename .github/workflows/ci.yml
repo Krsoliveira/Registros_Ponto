@@ -32,7 +32,7 @@ jobs:
         run: npm test
       - name: Publicar relatório em caso de falha
         if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0e1f9a5be52f3646cd9e9a5f4 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-xss
           path: e2e/playwright-report/
