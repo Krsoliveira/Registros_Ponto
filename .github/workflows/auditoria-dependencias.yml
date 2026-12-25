@@ -32,6 +32,12 @@ jobs:
           chmod +x mvnw
           ./mvnw -B -Pauditoria -DskipTests -Dspotless.check.skip=true -Dcheckstyle.skip=true verify
 
+      - name: Auditar dependências do frontend
+        working-directory: frontend-deps
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
+
       - name: Conferir que a base de CVEs não está velha
         # Scanner verde com base desatualizada não prova nada
         if: always()

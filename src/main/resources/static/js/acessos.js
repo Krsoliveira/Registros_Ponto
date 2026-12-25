@@ -125,11 +125,11 @@ async function carregarContas(pagina = 0) {
   if (!ehAdmin) return;
   const corpo = document.querySelector('#tableContas tbody');
   mensagemDasContas('');
-  if (!contasCarregadas.length) corpo.innerHTML = linhaDeAviso('Carregando...');
+  if (!contasCarregadas.length) renderizarHtml(corpo, linhaDeAviso('Carregando...'));
   try {
     const res = await API.get(`/contas?pagina=${pagina}&tamanho=${CONTAS_POR_PAGINA}`);
     if (!res.ok) {
-      corpo.innerHTML = '';
+      corpo.replaceChildren();
       mensagemDasContas(await recusaDeAcesso(res, 'Não foi possível carregar as contas.'));
       return;
     }
@@ -144,11 +144,11 @@ async function carregarContas(pagina = 0) {
       },
       carregarContas
     );
-    corpo.innerHTML = contasCarregadas.length
+    renderizarHtml(corpo, contasCarregadas.length
       ? contasCarregadas.map(linhaDeConta).join('')
-      : linhaDeAviso('Nenhuma conta sem funcionário.');
+      : linhaDeAviso('Nenhuma conta sem funcionário.'));
   } catch (e) {
-    corpo.innerHTML = '';
+    corpo.replaceChildren();
     mensagemDasContas('Erro de conexão. Verifique o servidor.');
   }
 }

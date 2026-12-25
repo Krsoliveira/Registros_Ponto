@@ -82,6 +82,8 @@ class CabecalhosDeSegurancaTest extends IntegracaoBase {
                 .contains("base-uri 'self'")
                 .contains("form-action 'self'")
                 .contains("frame-ancestors 'none'")
+                .contains("require-trusted-types-for 'script'")
+                .contains("trusted-types dompurify")
                 .doesNotContain("unsafe-inline")
                 .doesNotContain("unsafe-eval")
                 .doesNotContain("http:")
