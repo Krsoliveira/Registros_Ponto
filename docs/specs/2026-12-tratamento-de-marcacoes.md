@@ -164,3 +164,11 @@ Cada PR acrescenta aqui os testes dos critérios que entrega.
 | CA-19 | `DesconsideracaoNoBancoTest.permissaoPadrao` |
 | CA-20 | `AutorizacaoPorPerfilTest.tratarMarcacaoNaoVaiParaFuncionario`; `DesconsideracaoNoBancoTest.funcionarioNuncaNoBanco` |
 | CA-21 | `DesconsideracaoNoCalculoTest.diaTratadoRecusaInclusao`; `DeclaracaoDePeriodoApiTest.diaTratadoFicaDeFora` |
+
+## Paginação da consulta do RH (#219)
+
+`GET /api/ponto/tratamentos/marcacoes` aceita `pagina` a partir de zero e `tamanho` de 1 a 300. A resposta continua sendo um array e informa o total em `X-Total-Count`. Sem os parâmetros, clientes antigos recebem até 300 itens. Com paginação e sem tamanho, o padrão é 100.
+
+A consulta reúne registros originais e inclusões, inclusive os desconsiderados. A ordem é hora decrescente, origem crescente e ID decrescente. O total e a página são lidos na mesma transação com leitura repetível. A tela mantém a seleção entre páginas e a limpa ao trocar de funcionário.
+
+`MarcacoesParaTratarApiTest.paginaAlemDoLimiteAntigo` cobre o limite anterior, o total e a ausência de duplicação. `incluidaPodeSerTratada` cobre inclusões desconsideradas na paginação. A reversão restaura a consulta anterior e a tela, sem alteração de dados ou migração.

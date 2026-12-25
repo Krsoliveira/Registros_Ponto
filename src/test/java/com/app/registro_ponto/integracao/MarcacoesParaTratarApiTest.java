@@ -8,9 +8,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
-import com.app.registro_ponto.servico.MarcacoesEfetivas;
+import com.app.registro_ponto.repositorio.ConsultaDeMarcacoesParaTratar;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A leitura que o RH usa para escolher o que tratar (5f-1): quem lê, o que vê e o que nunca sai na
@@ -31,9 +33,10 @@ class MarcacoesParaTratarApiTest extends IntegracaoBase {
     private static final String ROTA = "/api/ponto/tratamentos";
     private static final String MOTIVO = "Marcou o tipo errado por engano";
     private static final int DIAS_DA_JANELA = 30;
+    private static final ZoneId ZONA = ZoneId.of("America/Sao_Paulo");
 
     @Autowired private DataSource fonte;
-    @MockitoSpyBean private MarcacoesEfetivas efetivas;
+    @MockitoSpyBean private ConsultaDeMarcacoesParaTratar consulta;
 
     private JdbcTemplate jdbc() {
         return new JdbcTemplate(fonte);
@@ -204,6 +207,19 @@ class MarcacoesParaTratarApiTest extends IntegracaoBase {
         assertThat(ler(token, matriculaDe(alvo), 200))
                 .contains("\"id\":" + entrada + ",\"origem\":\"INCLUSAO\"")
                 .contains("\"desconsiderada\":true");
+        var pagina =
+                consultar(
+                                token,
+                                ROTA
+                                        + "/marcacoes?matricula="
+                                        + matriculaDe(alvo)
+                                        + "&pagina=1&tamanho=1")
+                        .andReturn()
+                        .getResponse();
+        assertThat(pagina.getHeader("X-Total-Count")).isEqualTo("3");
+        assertThat(pagina.getContentAsString())
+                .contains(
+                        "\"id\":" + entrada, "\"origem\":\"INCLUSAO\"", "\"desconsiderada\":true");
     }
 
     private long idDaInclusao(Usuario u, String tipo) {
@@ -223,7 +239,7 @@ class MarcacoesParaTratarApiTest extends IntegracaoBase {
         String pedido =
                 "{\"matricula\":\"%s\",\"desconsiderar\":[{\"origem\":\"REGISTRO\",\"id\":%d}],\"motivo\":\"%s\"}"
                         .formatted(matriculaDe(alvo), id, MOTIVO);
-        // Entre a consulta das que contam e a das desconsideradas, outro pedido grava.
+        // Outro pedido grava depois que a transação de leitura estabeleceu seu snapshot.
         doAnswer(
                         chamada -> {
                             int status =
@@ -232,12 +248,72 @@ class MarcacoesParaTratarApiTest extends IntegracaoBase {
                             assertThat(status).isEqualTo(200);
                             return chamada.callRealMethod();
                         })
-                .when(efetivas)
-                .desconsideradasDoFuncionario(any(), any(), any());
+                .when(consulta)
+                .pagina(any(), any(), any(), any());
 
         String corpo = ler(token, matriculaDe(alvo), 200);
 
         assertThat(corpo.split("\"id\":" + id + ",", -1)).hasSize(2);
+        assertThat(corpo).contains("\"desconsiderada\":false");
+    }
+
+    @Test
+    @DisplayName("mais de 300 marcações ficam acessíveis, com total e sem duplicação")
+    void paginaAlemDoLimiteAntigo() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario alvo = criarUsuario(Perfil.FUNCIONARIO, est);
+        Usuario autor = criarUsuario(Perfil.RH);
+        String token = entrar(autor);
+        semearMarcacaoEm(alvo.getFuncionario(), est, "ENTRADA", 3, "08:00");
+        long original = idDaMarcacao(alvo, "ENTRADA");
+        String pedido =
+                "{\"matricula\":\"%s\",\"desconsiderar\":[{\"origem\":\"REGISTRO\",\"id\":%d}],\"motivo\":\"%s\"}"
+                        .formatted(matriculaDe(alvo), original, MOTIVO);
+        assertThat(tratar(token, pedido)).isEqualTo(200);
+        jdbc().update(
+                        """
+                        INSERT INTO registros_ponto (funcionario_id, hora_marcacao, tipo_marcacao, nsr,
+                            estabelecimento_id, cpf, instante_marcacao, instante_gravacao, fuso_minutos,
+                            hash, hash_anterior, versao_hash, origem)
+                        SELECT ?, h, 'ENTRADA', n + 1, ?, ?, h AT TIME ZONE 'America/Sao_Paulo',
+                            h AT TIME ZONE 'America/Sao_Paulo', -180, repeat('a', 64), repeat('0', 64), 1, 'NOVA'
+                        FROM (SELECT n, CAST(? AS timestamp) + n * interval '1 second' AS h
+                              FROM generate_series(1, 305) n) dados
+                        """,
+                        alvo.getFuncionario().getId(),
+                        est.getId(),
+                        alvo.getFuncionario().getCpf(),
+                        LocalDate.now(ZONA).minusDays(2).atStartOfDay());
+        String base = ROTA + "/marcacoes?matricula=" + matriculaDe(alvo);
+        var json = new JsonMapper();
+        var vistos = new HashSet<String>();
+        for (int pagina = 0; pagina < 4; pagina++) {
+            var resposta =
+                    consultar(token, base + "&pagina=" + pagina + "&tamanho=100")
+                            .andReturn()
+                            .getResponse();
+            assertThat(resposta.getStatus()).isEqualTo(200);
+            assertThat(resposta.getHeader("X-Total-Count")).isEqualTo("306");
+            json.readTree(resposta.getContentAsString())
+                    .forEach(m ->
+                            assertThat(
+                                            vistos.add(
+                                                    m.get("origem").asText()
+                                                            + ":"
+                                                            + m.get("id").asLong()))
+                                    .isTrue());
+            if (pagina == 3) {
+                assertThat(resposta.getContentAsString())
+                        .contains("\"desconsiderada\":true", MOTIVO);
+            }
+        }
+        assertThat(vistos).hasSize(306);
+        assertThat(json.readTree(ler(token, matriculaDe(alvo), 200)).size()).isEqualTo(300);
+        var teto = consultar(token, base + "&pagina=-1&tamanho=9999").andReturn().getResponse();
+        assertThat(json.readTree(teto.getContentAsString()).size()).isEqualTo(300);
+        var vazia = consultar(token, base + "&pagina=4&tamanho=100").andReturn().getResponse();
+        assertThat(vazia.getContentAsString()).isEqualTo("[]");
+        assertThat(vazia.getHeader("X-Total-Count")).isEqualTo("306");
     }
 
     private int tratar(String token, String corpo) {
