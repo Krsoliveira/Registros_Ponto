@@ -7,5 +7,11 @@ package com.app.registro_ponto.modelo;
 public enum TipoEvento {
     /** Alguém que não é o próprio funcionário consultou a localização das marcações dele. */
     CONSULTA_LOCALIZACAO,
-    INCLUSAO_DE_MARCACAO
+    INCLUSAO_DE_MARCACAO,
+    /** Escala nova do RH. */
+    ESCALA_CRIADA,
+    ESCALA_ATUALIZADA,
+    ESCALA_DESATIVADA,
+    /** O RH desconsiderou uma marcação (a original continua gravada e deixa de contar). */
+    MARCACAO_DESCONSIDERADA
 }

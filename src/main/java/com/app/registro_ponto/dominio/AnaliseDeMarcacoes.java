@@ -44,11 +44,33 @@ public final class AnaliseDeMarcacoes {
                                         TreeMap::new,
                                         Collectors.toList()));
         List<Pendencia> pendencias = new ArrayList<>();
-        porDia.forEach((dia, doDia) -> pendencias.addAll(pendenciasDoDia(dia, doDia)));
+        porDia.forEach((dia, doDia) -> pendencias.addAll(pendenciasDoDia(dia, doDia, false)));
         return pendencias;
     }
 
-    private static List<Pendencia> pendenciasDoDia(LocalDate dia, List<Marca> doDia) {
+    /**
+     * O que já está incoerente num dia em curso: saída sem entrada e duas entradas seguidas. A
+     * última entrada ainda sem saída não conta, porque o trabalhador pode estar no meio do
+     * expediente.
+     */
+    public static List<Pendencia> incoerenciasDoDiaEmCurso(LocalDate dia, List<Marca> doDia) {
+        return pendenciasDoDia(dia, doDia, true);
+    }
+
+    /**
+     * Quantas marcações do dia estão sem par. Dia passado precisa fechar o par entrada/saída; hoje
+     * o expediente pode estar em curso e só conta o que já está incoerente. É a medida de "o dia
+     * piorou" da inclusão e do tratamento.
+     */
+    public static int quantasSemPar(LocalDate dia, LocalDate hoje, List<Marca> doDia) {
+        if (dia.isBefore(hoje)) {
+            return pendenciasDosDiasFechados(doDia, hoje).size();
+        }
+        return incoerenciasDoDiaEmCurso(dia, doDia).size();
+    }
+
+    private static List<Pendencia> pendenciasDoDia(
+            LocalDate dia, List<Marca> doDia, boolean aceitaEntradaAbertaNoFim) {
         List<Marca> emOrdem = new ArrayList<>(doDia);
         emOrdem.sort(Comparator.comparing(Marca::hora));
 
@@ -71,7 +93,7 @@ public final class AnaliseDeMarcacoes {
                 entradaAberta = null;
             }
         }
-        if (entradaAberta != null) {
+        if (entradaAberta != null && !aceitaEntradaAbertaNoFim) {
             pendencias.add(entradaSemSaida(dia, entradaAberta));
         }
         return pendencias;

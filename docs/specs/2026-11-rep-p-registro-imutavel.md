@@ -53,6 +53,7 @@ Cada marcação é hoje uma linha mutável: a hora não tem fuso, não há núme
 - **CA-14** (RN-12) Dado um dia anterior com entrada sem saída (ou saída sem entrada), quando o funcionário consulta as pendências, então a lista traz o dia, a hora e o tipo; dia completo, o dia de hoje e dias além da janela de 30 dias não aparecem; o RH e o admin consultam as de outra pessoa e funcionário comum e auditor recebem 403.
 - **CA-15** (RN-12) Dado uma pendência de ontem, quando o funcionário marca ponto hoje, então a marcação é aceita; e o resumo do período lista a pendência com o total de horas **igual ao de antes** (o trecho incompleto não conta).
 - **CA-16** (RN-13) Dado uma saída esquecida de ontem, quando o funcionário a inclui com justificativa, então a pendência some, as horas e o banco de horas passam a contar o dia, a marcação aparece identificada como incluída e a original segue intacta.
+- **CA-16b** (RN-13) Dado o dia atual sem nenhuma marcação, quando o funcionário inclui a entrada esquecida com horário anterior a agora e justificativa, então **200** e a inclusão aparece como “Incluída”. Hoje a entrada pode ficar em aberto, mas saída sem entrada e duas entradas (ou duas saídas) seguidas dão **400**, como nos dias passados.
 - **CA-17** (RN-13) Dado justificativa vazia, curta ou longa demais, horário futuro, fora dos 30 dias, repetido, ou que deixaria a sequência incoerente, quando o funcionário tenta incluir, então recebe 400 e nada é gravado; com a chave desligada, 403.
 - **CA-18** (RN-13) Dado uma inclusão, quando alguém tenta alterá-la ou apagá-la (API, papel da aplicação ou dono do banco), então não há rota (404/405) e o banco recusa.
 - **CA-19** (RN-13) Dado uma inclusão, então há um evento na trilha com o autor; se o registro da trilha falhar, a inclusão inteira é desfeita; o auditor lista as inclusões com a justificativa; a justificativa nunca vai para o log.
@@ -116,7 +117,7 @@ Comprovante, AFD, AEJ, espelho e assinatura ICP-Brasil (outra spec); INPI e ates
 | T7g | Sessão única por usuário, Sair no servidor e token de 12 h (V13) | CA-25 | Em revisão | |
 | T7b | Incluir marcação esquecida pelo funcionário, com justificativa, sem aprovação, desligada por padrão (V11, ADR-0008) | CA-16 a CA-19 | Em revisão | |
 | T7c | Limite das 23:30: aceitar e sinalizar a marcação depois dele (#128) | CA-20 | Em revisão | |
-| T7 | Tratamento de marcações e revisão do art. 74 | CA-10, CA-11 | A fazer | |
+| T7 | Tratamento de marcações e revisão do art. 74 (ADR-0010, spec 2026-12-tratamento-de-marcacoes) | CA-10, CA-11 | Em andamento (#165) | |
 | T8 | Hora Legal: medir o desvio e alertar | CA-09 | A fazer | |
 | T9 | Backup e restauração testados | RN-10 | A fazer | |
 
@@ -137,6 +138,7 @@ Preencher a cada tarefa concluída (critério → teste, tarefa → PR).
 | CA-17 | `InclusaoDeMarcacaoApiTest.justificativaObrigatoria`, `soNoPassado`, `janelaDeTrintaDias`, `sequenciaCoerente`, `semDuplicar`, `pedidoInvalido`, `quemNaoPodeIncluir`; `InclusaoDeMarcacaoDesligadaTest`; `ConfiguracaoPadraoTest` |
 | CA-18 | `InclusaoDeMarcacaoApiTest.semRotaParaAlterarOuApagar`; `ImutabilidadeNoBancoTest.inclusaoImutavel`; `PapelDoBancoGuardaTest.updateNosTratamentos` |
 | CA-19 | `InclusaoDeMarcacaoApiTest.deixaRastro`, `auditorVeAsInclusoes`, `justificativaForaDoLog`; `InclusaoSemTrilhaTest` |
+| CA-16b | `InclusaoDeMarcacaoApiTest.inclusaoEntradaNoMesmoDia` e os três `hoje…` ao lado; `AnaliseDeMarcacoesTest` (dia em curso) |
 | CA-20 | `LimiteDoDiaTest` (23:30 em ponto, 23:30:01, fim do dia, madrugada); `PendenciasDeMarcacaoApiTest.sinalizaDepoisDasVinteETresETrinta` |
 | CA-21 | `PendenciasDaEquipeApiTest` (só quem tem pendência, perfis, inclusão tira da lista, desativado, paginação); conferência no Chromium (RH e admin, 1280 e 390 px, aviso no banco de horas) |
 | CA-22 | `UltimoAdministradorApiTest` (único, dois administradores, rebaixar vale na hora, concorrência em 5 rodadas, não administrador); mutação: sem o bloqueio a concorrência falha, sem a conferência 3 testes falham; conferência no Chromium (editar perfil, recusa explicada, RH sem ADMIN/AUDITOR) |

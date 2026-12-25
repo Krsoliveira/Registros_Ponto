@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>Registro de Ponto</title>
     <link rel="preload" href="vendor/inter-5.1.1/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css" />
@@ -20,7 +24,9 @@
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-logo">
-        <span class="logo-icon">⏱</span>
+        <span class="brand-mark" aria-hidden="true">
+          <img src="/img/marca-relogio.svg" width="32" height="32" alt="">
+        </span>
         <span class="logo-text">Ponto<span class="accent">App</span></span>
       </div>
       <nav class="sidebar-nav">
@@ -56,6 +62,19 @@
         >
           <i class="bi bi-exclamation-triangle"></i
           ><span>Marcações incompletas</span>
+        </a>
+        <a
+          href="#"
+          class="nav-item tratamento-only oculto"
+          data-view="tratamento"
+        >
+          <i class="bi bi-pencil-square"></i> <span>Tratar marcações</span>
+        </a>
+        <a
+          class="nav-item crud-funcionarios oculto"
+          data-view="escalas"
+        >
+          <i class="bi bi-clock-history"></i><span>Escalas</span>
         </a>
         <a
           class="nav-item admin-only"
@@ -133,7 +152,7 @@
       <!-- ── ADMIN HOME ───────────────────────────────────────── -->
       <!-- ── HOME DO AUDITOR ──────────────────────────────────── -->
       <section id="view-home-auditor" class="view oculto">
-        <div class="panel">
+        <div class="panel mb-16">
           <div class="panel-body">
             <div class="ponto-msg success" role="note">
               <i class="bi bi-shield-check"></i> Perfil de auditoria, somente
@@ -430,6 +449,12 @@
            
           ></div>
 
+          <div
+            id="avisoEsqueciEntrada"
+            class="aviso-pendencias oculto"
+            role="status"
+          ></div>
+
           <!-- Seleção de tipo -->
           <div id="tiposContainer">
             <p class="tipos-title">Selecione o tipo de marcação:</p>
@@ -488,6 +513,14 @@
               data-acao="alternarFormularioDeInclusao"
             >
               <i class="bi bi-clock-history"></i> Incluir marcação esquecida
+            </button>
+            <button
+              type="button"
+              class="btn-cancelar"
+              id="btnAbrirPeriodo"
+              data-acao="alternarFormularioDePeriodo"
+            >
+              <i class="bi bi-calendar-check"></i> Declarar período em escala
             </button>
 
             <form
@@ -550,6 +583,61 @@
               </div>
             </form>
             <div id="inclusaoMsg" class="ponto-msg" role="status"></div>
+
+            <form id="periodoForm" class="inclusao-form oculto">
+              <p class="inclusao-explica">
+                Declare um período inteiro na escala cadastrada pelo RH para o seu
+                estabelecimento. Cada dia de trabalho sem nenhuma marcação recebe os
+                quatro horários da escala; o dia que já tem marcação é pulado, e
+                fim de semana e feriado não entram. Só vale para os últimos
+                <span id="periodoDias">30</span> dias e para dias que já
+                terminaram. Fica identificado e registrado na trilha de auditoria,
+                e não pode ser alterado nem apagado depois.
+              </p>
+              <div class="field-group">
+                <label for="periodoEscala">Escala</label>
+                <select id="periodoEscala" required></select>
+              </div>
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="periodoInicio">De</label>
+                  <input type="date" id="periodoInicio" required />
+                </div>
+                <div class="field-group">
+                  <label for="periodoFim">Até</label>
+                  <input type="date" id="periodoFim" required />
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="periodoJustificativa"
+                  >Justificativa
+                  <small>(obrigatória, 10 a 500 caracteres)</small></label
+                >
+                <textarea
+                  id="periodoJustificativa"
+                  rows="3"
+                  maxlength="500"
+                  required
+                ></textarea>
+              </div>
+              <div class="ponto-actions">
+                <button
+                  type="submit"
+                  class="btn-confirmar"
+                  id="btnDeclararPeriodo"
+                >
+                  <i class="bi bi-calendar-check"></i> Declarar período
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  data-acao="alternarFormularioDePeriodo"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+            <div id="periodoMsg" class="ponto-msg" role="status"></div>
 
             <div class="oculto" id="minhasInclusoes">
               <p class="tipos-title">Minhas inclusões</p>
@@ -686,6 +774,35 @@
         class="view admin-only oculto"
        
       >
+        <div class="content-row linha-unica oculto" id="painelPedidosSenha">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-key"></i> Pedidos de senha
+                <span class="badge badge-warn" id="pedidosSenhaTotal">0</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <p class="tipos-title">
+                Quem pediu ajuda com a senha. Gere uma senha provisória e
+                entregue à pessoa. Se ela já lembrou a senha, dispense o pedido
+                sem alterar nada (entrar normalmente também cancela o pedido).
+              </p>
+              <div id="pedidosSenhaMsg" class="ponto-msg" role="status"></div>
+              <table class="data-table" id="tablePedidosSenha">
+                <thead>
+                  <tr>
+                    <th>Pessoa</th>
+                    <th>Perfil</th>
+                    <th>Pedido em</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">
@@ -741,14 +858,25 @@
                   <div class="field-group">
                     <label>Carga Semanal (h)</label
                     ><input
-                      type="number"
+                      type="text"
                       id="c-carga"
                       value="44"
-                      min="1"
-                      max="60"
+                      inputmode="decimal"
+                      pattern="\d{1,2}([,.]\d{1,2})?"
+                      required
+                      title="De 1 a 60 horas, com até duas casas: 44 ou 42,5"
                     />
                   </div>
+                  <div class="field-group">
+                    <label for="c-primeiro-dia">Primeiro dia de trabalho</label>
+                    <input type="date" id="c-primeiro-dia" />
+                    <small class="field-help"
+                      >O esperado de horas só conta a partir deste dia (jornada
+                      restante na semana).</small
+                    >
+                  </div>
                 </div>
+                <div id="c-padrao"></div>
                 <div class="field-group">
                   <label
                     >Cargo <small>(opcional — cadastre em Cargos)</small></label
@@ -773,12 +901,12 @@
                   >
                 </div>
                 <div class="field-group">
-                  <label
+                  <label for="c-senha"
                     >Senha provisória
                     <small>(opcional — em branco, o sistema gera)</small></label
                   >
                   <input
-                    type="password"
+                    type="password" data-revelavel
                     id="c-senha"
                     autocomplete="new-password"
                     placeholder="Deixe em branco para gerar uma senha aleatória"
@@ -823,6 +951,15 @@
               </button>
             </div>
             <div class="panel-body">
+              <div class="field-group func-filtro">
+                <label for="func-situacao">Situação</label>
+                <select id="func-situacao" class="styled-select">
+                  <option value="">Todos</option>
+                  <option value="true">Ativos</option>
+                  <option value="false">Inativos</option>
+                </select>
+              </div>
+              <div id="funcMsg" class="ponto-msg" role="alert"></div>
               <table class="data-table" id="tableFuncionarios">
                 <thead>
                   <tr>
@@ -899,6 +1036,20 @@
               <form id="formEdicaoFuncionario">
                 <div class="field-row">
                   <div class="field-group">
+                    <label for="e-nome">Nome</label>
+                    <input type="text" id="e-nome" maxlength="255" autocomplete="off" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="e-turno">Turno / Escala</label>
+                    <input type="text" id="e-turno" maxlength="255" autocomplete="off" required />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="e-cargo">Cargo</label>
+                  <select id="e-cargo" class="styled-select"></select>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
                     <label>CPF</label>
                     <input
                       type="text"
@@ -920,7 +1071,14 @@
                 <div class="field-row">
                   <div class="field-group">
                     <label for="e-carga">Carga semanal (h)</label>
-                    <input type="number" id="e-carga" min="1" max="60" step="1" />
+                    <input
+                      type="text"
+                      id="e-carga"
+                      inputmode="decimal"
+                      pattern="\d{1,2}([,.]\d{1,2})?"
+                      required
+                      title="De 1 a 60 horas, com até duas casas: 44 ou 42,5"
+                    />
                   </div>
                   <div class="field-group">
                     <label for="e-carga-desde">Vale a partir de</label>
@@ -928,10 +1086,19 @@
                   </div>
                 </div>
                 <small class="field-help field-help-da-linha" id="e-carga-dica"
-                  >A nova carga vale a partir da data escolhida (hoje ou
-                  depois); os dias anteriores continuam com a carga da
-                  época.</small
+                  >A nova carga ou jornada vale a partir da data escolhida (hoje ou
+                  depois); os dias anteriores continuam com a da época.</small
                 >
+                <div id="e-padrao"></div>
+                <p class="ponto-msg error oculto padrao-aviso" id="e-padrao-aviso" role="status"></p>
+                <div class="field-group">
+                  <label for="e-primeiro-dia">Primeiro dia de trabalho</label>
+                  <input type="date" id="e-primeiro-dia" />
+                  <small class="field-help"
+                    >Não pode ser data futura. Ajusta o esperado de horas e o
+                    banco.</small
+                  >
+                </div>
                 <div class="field-group">
                   <label for="e-perfil">Perfil de acesso</label>
                   <select id="e-perfil" class="styled-select">
@@ -946,11 +1113,39 @@
                   >
                 </div>
                 <div id="edicaoMsg" class="ponto-msg"></div>
-                <button type="submit" class="btn-full">Salvar</button>
-                <button type="button" class="btn-cancelar" id="btnCancelarEdicao">
-                  Cancelar
-                </button>
+                <div class="form-acoes">
+                  <button type="button" class="btn-cancelar" id="btnCancelarEdicao">
+                    Cancelar
+                  </button>
+                  <button type="submit" class="btn-full">Salvar</button>
+                </div>
               </form>
+            </div>
+          </div>
+        </div>
+        <div class="content-row linha-unica oculto" id="painelContas">
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-shield-lock"></i> Contas sem funcionário</h3>
+            </div>
+            <div class="panel-body">
+              <p class="tipos-title">
+                Contas de acesso que não são de um funcionário, como o
+                administrador criado na instalação.
+              </p>
+              <div id="contasMsg" class="ponto-msg" role="status"></div>
+              <table class="data-table" id="tableContas">
+                <thead>
+                  <tr>
+                    <th>Login</th>
+                    <th>Perfil</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <div id="contasPaginacao" class="ponto-msg"></div>
             </div>
           </div>
         </div>
@@ -1125,6 +1320,111 @@
         </div>
       </section>
 
+      <!-- ── ESCALAS (quem tem FUNCIONARIO_CRUD, #179) ────────── -->
+      <section id="view-escalas" class="view oculto">
+        <div class="content-row lista-larga">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>
+                <i class="bi bi-plus-circle"></i>
+                <span id="tituloEscalaForm">Nova escala</span>
+              </h3>
+            </div>
+            <div class="panel-body">
+              <p class="inclusao-explica">
+                A escala pertence a um estabelecimento e aparece para os
+                funcionários dele na declaração de período.
+              </p>
+              <form id="formEscala">
+                <div class="field-group">
+                  <label for="esc-estabelecimento">Estabelecimento</label>
+                  <select id="esc-estabelecimento" class="styled-select" required>
+                    <option value="">— Selecione —</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="esc-nome">Nome</label>
+                  <input
+                    type="text"
+                    id="esc-nome"
+                    maxlength="80"
+                    placeholder="Ex: Comercial 08h às 17h"
+                    aria-describedby="esc-nome-aviso"
+                    required
+                  />
+                  <small id="esc-nome-aviso" class="texto-suave"
+                    >O nome fica registrado na trilha de auditoria e não pode ser
+                    apagado. Não use nome de pessoa.</small
+                  >
+                </div>
+                <div class="field-row horarios-da-escala">
+                  <div class="field-group">
+                    <label for="esc-entrada">Entrada</label>
+                    <input type="time" id="esc-entrada" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="esc-saida-intervalo">Saída para intervalo</label>
+                    <input type="time" id="esc-saida-intervalo" required />
+                  </div>
+                </div>
+                <div class="field-row horarios-da-escala">
+                  <div class="field-group">
+                    <label for="esc-retorno">Retorno do intervalo</label>
+                    <input type="time" id="esc-retorno" required />
+                  </div>
+                  <div class="field-group">
+                    <label for="esc-saida">Saída</label>
+                    <input type="time" id="esc-saida" required />
+                  </div>
+                </div>
+                <div
+                  id="escalaMsg"
+                  class="ponto-msg"
+                  role="status"
+                  aria-live="polite"
+                ></div>
+                <button type="submit" class="btn-full" id="btnSalvarEscala">
+                  Cadastrar escala
+                </button>
+                <button
+                  type="button"
+                  class="btn-cancelar oculto"
+                  id="btnCancelarEscala"
+                >
+                  Cancelar edição
+                </button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3><i class="bi bi-list-ul"></i> Escalas ativas</h3>
+              <button
+                type="button"
+                class="btn-sm"
+                data-acao="carregarEscalas"
+                aria-label="Atualizar a lista de escalas"
+              >
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+            <div class="panel-body">
+              <table class="data-table" id="tableEscalas">
+                <thead>
+                  <tr>
+                    <th>Nome</th>
+                    <th>Jornada</th>
+                    <th>Intervalo</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── MARCAÇÕES INCOMPLETAS (RH e ADMIN) ───────────────── -->
       <section
         id="view-incompletas"
@@ -1261,8 +1561,131 @@
       </section>
 
       <!-- ── RELATÓRIO ────────────────────────────────────────── -->
+      <section id="view-tratamento" class="view oculto">
+        <div class="panel">
+          <div class="panel-header">
+            <h3><i class="bi bi-pencil-square"></i> Tratar marcações</h3>
+          </div>
+          <div class="panel-body">
+            <p class="inclusao-explica">
+              A marcação original nunca é apagada: ela deixa de contar e continua
+              visível, riscada, com o motivo. Só entram os últimos
+              <span id="tratamentoDias">30</span> dias.
+            </p>
+            <form id="formTratamento" novalidate>
+              <div class="field-group">
+                <label for="tratamentoFuncionario">Funcionário</label>
+                <select id="tratamentoFuncionario" class="styled-select"></select>
+              </div>
+              <table class="data-table" id="tableTratamento">
+                <thead>
+                  <tr>
+                    <th>Desconsiderar</th>
+                    <th>Data e hora</th>
+                    <th>Tipo</th>
+                    <th>Situação</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <fieldset class="tratamento-incluir">
+                <legend>Marcações certas a incluir (opcional)</legend>
+                <div id="tratamentoLinhas"></div>
+                <button
+                  type="button"
+                  class="btn-cancelar"
+                  id="btnMaisLinhaDeTratamento"
+                  data-acao="adicionarLinhaDeTratamento"
+                >
+                  <i class="bi bi-plus-circle"></i> Acrescentar marcação
+                </button>
+              </fieldset>
+              <div class="field-group inclusao-form">
+                <label for="tratamentoMotivo"
+                  >Motivo <small>(obrigatório, 10 a 500 caracteres)</small></label
+                >
+                <p id="tratamentoAviso" class="tratamento-aviso">
+                  <i class="bi bi-exclamation-triangle"></i> Não escreva dado de
+                  saúde nem de terceiros. O motivo não pode ser apagado, e o
+                  funcionário, o RH e o auditor o veem.
+                </p>
+                <textarea
+                  id="tratamentoMotivo"
+                  rows="3"
+                  maxlength="500"
+                  aria-describedby="tratamentoAviso"
+                ></textarea>
+                <small id="tratamentoContador" class="inclusao-contador"
+                  >0/500</small
+                >
+              </div>
+              <button type="submit" class="btn-confirmar">
+                <i class="bi bi-eye"></i> Conferir
+              </button>
+              <div id="tratamentoMsg" class="ponto-msg oculto" role="status"></div>
+              <div
+                id="tratamentoPrevia"
+                class="tratamento-previa oculto"
+                role="region"
+                aria-label="Prévia do tratamento"
+              >
+                <div id="tratamentoResumo"></div>
+                <div class="ponto-actions">
+                  <button
+                    type="button"
+                    class="btn-confirmar"
+                    id="btnConfirmarTratamento"
+                    data-acao="confirmarTratamento"
+                  >
+                    <i class="bi bi-check-circle"></i> Confirmar e gravar
+                  </button>
+                  <button type="button" class="btn-cancelar" data-acao="esconderPrevia">
+                    Voltar
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
       <section id="view-relatorio" class="view oculto">
         <div class="panel">
+          <div class="panel-header">
+            <h3><i class="bi bi-file-earmark-pdf"></i> Espelho do mês</h3>
+          </div>
+          <div class="panel-body">
+            <form id="formEspelho">
+              <div class="espelho-row">
+                <div class="field-group crud-funcionarios oculto">
+                  <label for="espelho-matricula">Matrícula do funcionário</label>
+                  <input
+                    type="text"
+                    id="espelho-matricula"
+                    placeholder="Em branco: o seu"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="field-group">
+                  <label for="espelho-mes">Mês</label>
+                  <select id="espelho-mes" class="styled-select"></select>
+                </div>
+                <div class="field-group">
+                  <button type="submit" class="btn-full" id="espelho-baixar">
+                    Baixar espelho (PDF)
+                  </button>
+                </div>
+              </div>
+              <div
+                id="espelhoMsg"
+                class="ponto-msg oculto"
+                role="status"
+              ></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="panel mt-16">
           <div class="panel-header">
             <h3><i class="bi bi-bar-chart-line"></i> Relatório de Horas</h3>
           </div>
@@ -1360,6 +1783,14 @@
 
     <script src="vendor/chartjs-4.4.4/chart.umd.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/tabelas-responsivas.js"></script>
+    <script src="js/padrao-jornada.js"></script>
+    <script src="js/acessos.js"></script>
     <script src="js/dashboard.js"></script>
+    <script src="js/espelho.js"></script>
+    <script src="js/senha-visivel.js"></script>
+    <script src="js/escalas.js"></script>
+    <script src="js/tratamento.js"></script>
+    <script src="js/pwa.js"></script>
   </body>
 </html>

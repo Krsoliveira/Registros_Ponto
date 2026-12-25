@@ -1,9 +1,11 @@
 package com.app.registro_ponto.dto;
 
+import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.Cpf;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class FuncionarioResumoDTO {
@@ -13,14 +15,24 @@ public class FuncionarioResumoDTO {
     private String turno;
 
     /** A carga que vale hoje (#147). */
-    private Integer cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
 
     /** A próxima carga já agendada e a data em que passa a valer; ausentes se não houver. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    private Integer proximaCargaHorariaSemanal;
+    private BigDecimal proximaCargaHorariaSemanal;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private LocalDate proximaCargaVigenteDesde;
+
+    /** O padrão em ciclo que vale hoje; ausente se a jornada é só a carga semanal. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private PadraoDeJornadaDTO padraoDeJornada;
+
+    /** O padrão da próxima vigência; ausente se ela não tiver padrão. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private PadraoDeJornadaDTO proximoPadraoDeJornada;
+
+    private LocalDate primeiroDiaDeTrabalho;
 
     private boolean ativo;
     private Cargo cargo;
@@ -50,6 +62,7 @@ public class FuncionarioResumoDTO {
         dto.setCpfMascarado(Cpf.mascarar(f.getCpf()));
         dto.setEstabelecimentoId(
                 f.getEstabelecimento() != null ? f.getEstabelecimento().getId() : null);
+        dto.setPrimeiroDiaDeTrabalho(f.getPrimeiroDiaDeTrabalho());
         return dto;
     }
 
@@ -85,12 +98,12 @@ public class FuncionarioResumoDTO {
         this.turno = turno;
     }
 
-    public Integer getProximaCargaHorariaSemanal() {
+    public BigDecimal getProximaCargaHorariaSemanal() {
         return proximaCargaHorariaSemanal;
     }
 
-    public void setProximaCargaHorariaSemanal(Integer proximaCargaHorariaSemanal) {
-        this.proximaCargaHorariaSemanal = proximaCargaHorariaSemanal;
+    public void setProximaCargaHorariaSemanal(BigDecimal proximaCargaHorariaSemanal) {
+        this.proximaCargaHorariaSemanal = CalculoDaJornada.paraResposta(proximaCargaHorariaSemanal);
     }
 
     public LocalDate getProximaCargaVigenteDesde() {
@@ -101,12 +114,12 @@ public class FuncionarioResumoDTO {
         this.proximaCargaVigenteDesde = proximaCargaVigenteDesde;
     }
 
-    public Integer getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
-        this.cargaHorariaSemanal = cargaHorariaSemanal;
+    public void setCargaHorariaSemanal(BigDecimal cargaHorariaSemanal) {
+        this.cargaHorariaSemanal = CalculoDaJornada.paraResposta(cargaHorariaSemanal);
     }
 
     public boolean isAtivo() {
@@ -163,5 +176,29 @@ public class FuncionarioResumoDTO {
 
     public void setEstabelecimentoId(Long estabelecimentoId) {
         this.estabelecimentoId = estabelecimentoId;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
+    }
+
+    public PadraoDeJornadaDTO getPadraoDeJornada() {
+        return padraoDeJornada;
+    }
+
+    public void setPadraoDeJornada(PadraoDeJornadaDTO padraoDeJornada) {
+        this.padraoDeJornada = padraoDeJornada;
+    }
+
+    public PadraoDeJornadaDTO getProximoPadraoDeJornada() {
+        return proximoPadraoDeJornada;
+    }
+
+    public void setProximoPadraoDeJornada(PadraoDeJornadaDTO proximoPadraoDeJornada) {
+        this.proximoPadraoDeJornada = proximoPadraoDeJornada;
     }
 }

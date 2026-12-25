@@ -6,16 +6,20 @@ import com.app.registro_ponto.servico.CargoEmConflitoException;
 import com.app.registro_ponto.servico.UltimoAdministradorException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -38,6 +42,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(e.getMessage());
     }
 
+    /** Corpo ilegível (JSON quebrado, horário "25:00"): erro de quem chama, sem eco do valor. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<String> handleCorpoIlegivel(HttpMessageNotReadableException e) {
+        return ResponseEntity.badRequest().body("Corpo da requisição inválido.");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<String> handleParametroInvalido(MethodArgumentTypeMismatchException e) {
+        return ResponseEntity.badRequest().body("Parâmetro da requisição inválido.");
+    }
+
+    /** Parâmetro obrigatório ausente: erro de quem chama, não falha do servidor. */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<String> handleParametroAusente(
+            MissingServletRequestParameterException e) {
+        return ResponseEntity.badRequest().body("Parâmetro da requisição ausente.");
+    }
+
     @ExceptionHandler(CargoEmConflitoException.class)
     public ResponseEntity<String> handleCargoEmConflito(CargoEmConflitoException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
@@ -46,6 +68,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UltimoAdministradorException.class)
     public ResponseEntity<String> handleUltimoAdministrador(UltimoAdministradorException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+    }
+
+    /**
+     * Outra operação sobre o mesmo funcionário segura a linha dele (marcação, inclusão, declaração,
+     * tratamento). Não é falha do sistema: tenta-se de novo em instantes.
+     */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<String> handleBloqueioOcupado(PessimisticLockingFailureException e) {
+        LOG.warn("Bloqueio da linha do funcionário ocupado: {}", e.getClass().getSimpleName());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("Há outra operação em andamento neste cadastro. Tente de novo em instantes.");
     }
 
     @ExceptionHandler(AccessDeniedException.class)

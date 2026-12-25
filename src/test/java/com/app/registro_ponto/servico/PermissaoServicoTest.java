@@ -112,6 +112,20 @@ class PermissaoServicoTest {
     }
 
     @Test
+    @DisplayName("o funcionário nunca trata marcações, nem se a tabela disser que sim")
+    void funcionarioNuncaTrataMarcacao() {
+        autenticarComo(Perfil.FUNCIONARIO);
+        RecursoPermissao tratar = RecursoPermissao.TRATAR_MARCACAO;
+        when(repositorio.existsByRecursoAndPerfilAndPermitidoTrue(tratar, Perfil.FUNCIONARIO))
+                .thenReturn(true);
+        when(repositorio.findByPerfilAndPermitidoTrue(Perfil.FUNCIONARIO))
+                .thenReturn(List.of(new PermissaoPerfil(tratar, Perfil.FUNCIONARIO, true)));
+
+        assertThat(servico.temRecurso("TRATAR_MARCACAO")).isFalse();
+        assertThat(servico.recursosDoUsuarioAtual()).isEmpty();
+    }
+
+    @Test
     @DisplayName("código de recurso desconhecido nega em vez de falhar")
     void recursoDesconhecidoNega() {
         autenticarComo(Perfil.ADMIN);

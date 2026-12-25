@@ -1,5 +1,6 @@
 package com.app.registro_ponto.observabilidade;
 
+import java.time.YearMonth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,6 +16,13 @@ public final class EventosDeSeguranca {
     public static final String SENHA_PROVISORIA_BARROU_ACESSO = "SENHA_PROVISORIA_BARROU_ACESSO";
     public static final String ACESSO_NEGADO = "ACESSO_NEGADO";
     public static final String SESSAO_SUBSTITUIDA = "SESSAO_SUBSTITUIDA";
+    public static final String ESQUECI_SENHA_SOLICITADO = "ESQUECI_SENHA_SOLICITADO";
+    public static final String ESQUECI_SENHA_ENCERRADO = "ESQUECI_SENHA_ENCERRADO";
+    public static final String ESQUECI_SENHA_NAO_ENCERRADO = "ESQUECI_SENHA_NAO_ENCERRADO";
+    public static final String SENHA_DEFINIDA_PELO_RH = "SENHA_DEFINIDA_PELO_RH";
+    public static final String CONTA_DESATIVADA = "CONTA_DESATIVADA";
+    public static final String CONTA_REATIVADA = "CONTA_REATIVADA";
+    public static final String ESPELHO_EMITIDO = "ESPELHO_EMITIDO";
 
     private static final Logger LOG = LoggerFactory.getLogger("seguranca");
 
@@ -37,6 +45,83 @@ public final class EventosDeSeguranca {
                 .addKeyValue("escopo", escopo)
                 .addKeyValue("ip", origem)
                 .log("{}: excesso de falhas (escopo {}), IP {}", LOGIN_BLOQUEADO, escopo, origem);
+    }
+
+    /** Só o id: o login digitado na tela nunca vai para o log. */
+    public static void esqueciSenhaSolicitado(Long usuarioId) {
+        LOG.atInfo()
+                .addKeyValue("evento", ESQUECI_SENHA_SOLICITADO)
+                .addKeyValue("usuarioId", usuarioId)
+                .log("{}: usuário {} pediu ajuda com a senha", ESQUECI_SENHA_SOLICITADO, usuarioId);
+    }
+
+    /** O motivo diz como o pedido terminou (redefinida, trocada, lembrou, dispensada). */
+    public static void recuperacaoDeSenhaEncerrada(Long usuarioId, String motivo) {
+        LOG.atInfo()
+                .addKeyValue("evento", ESQUECI_SENHA_ENCERRADO)
+                .addKeyValue("usuarioId", usuarioId)
+                .addKeyValue("motivo", motivo)
+                .log(
+                        "{}: pedido do usuário {} encerrado ({})",
+                        ESQUECI_SENHA_ENCERRADO,
+                        usuarioId,
+                        motivo);
+    }
+
+    /** O login seguiu, mas o pedido pendente não pôde ser encerrado; o RH o dispensa pela fila. */
+    public static void recuperacaoDeSenhaNaoEncerrada(Long usuarioId, RuntimeException causa) {
+        LOG.atWarn()
+                .addKeyValue("evento", ESQUECI_SENHA_NAO_ENCERRADO)
+                .addKeyValue("usuarioId", usuarioId)
+                .setCause(causa)
+                .log(
+                        "{}: pedido do usuário {} segue pendente",
+                        ESQUECI_SENHA_NAO_ENCERRADO,
+                        usuarioId);
+    }
+
+    /** Quem baixou o espelho de quem, e de que mês: só ids, o documento leva CPF. */
+    public static void espelhoEmitido(Long funcionarioId, Long autorId, YearMonth mes) {
+        LOG.atInfo()
+                .addKeyValue("evento", ESPELHO_EMITIDO)
+                .addKeyValue("funcionarioId", funcionarioId)
+                .addKeyValue("autorId", autorId)
+                .addKeyValue("mes", mes)
+                .log(
+                        "{}: usuário {} baixou o espelho do funcionário {} ({})",
+                        ESPELHO_EMITIDO,
+                        autorId,
+                        funcionarioId,
+                        mes);
+    }
+
+    /** O RH definiu a senha de alguém (redefinição ou geração): quem agiu e em quem, só ids. */
+    public static void senhaDefinidaPeloRh(Long usuarioId, Long autorId) {
+        LOG.atInfo()
+                .addKeyValue("evento", SENHA_DEFINIDA_PELO_RH)
+                .addKeyValue("usuarioId", usuarioId)
+                .addKeyValue("autorId", autorId)
+                .log(
+                        "{}: senha do usuário {} definida por {}",
+                        SENHA_DEFINIDA_PELO_RH,
+                        usuarioId,
+                        autorId);
+    }
+
+    public static void contaDesativada(Long usuarioId, Long autorId) {
+        acessoDaConta(CONTA_DESATIVADA, usuarioId, autorId);
+    }
+
+    public static void contaReativada(Long usuarioId, Long autorId) {
+        acessoDaConta(CONTA_REATIVADA, usuarioId, autorId);
+    }
+
+    private static void acessoDaConta(String evento, Long usuarioId, Long autorId) {
+        LOG.atInfo()
+                .addKeyValue("evento", evento)
+                .addKeyValue("usuarioId", usuarioId)
+                .addKeyValue("autorId", autorId)
+                .log("{}: usuário {} por {}", evento, usuarioId, autorId);
     }
 
     public static void senhaProvisoriaBarrouAcesso(Long usuarioId) {

@@ -10,6 +10,7 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,13 +55,11 @@ public class BancoHorasServico {
 
         LocalDateTime fim = LocalDateTime.now(relogio);
 
-        // Todas as marcações do funcionário, originais e incluídas (a conta é a mesma, a origem só
-        // muda o rótulo): o primeiro ponto define desde quando se espera trabalho.
-        List<Marcacao> todosRegistros =
-                marcacoesEfetivas.doFuncionario(f.getId(), LocalDateTime.of(2000, 1, 1, 0, 0), fim);
+        // O primeiro ponto registrado define desde quando se espera trabalho.
+        Optional<LocalDate> primeiroPonto = marcacoesEfetivas.primeiroDiaRegistrado(f.getId());
 
         // Sem nenhum registro: banco de horas zerado
-        if (todosRegistros.isEmpty()) {
+        if (primeiroPonto.isEmpty()) {
             BancoHorasDTO dto = new BancoHorasDTO();
             dto.setSaldo(0.0);
             dto.setSaldoFormatado("0h");
@@ -71,19 +70,21 @@ public class BancoHorasServico {
             return dto;
         }
 
-        // Cálculo cumulativo desde o primeiro ponto batido — sem restrição de mês
-        LocalDate primeiroPonto = todosRegistros.get(0).getHoraMarcacao().toLocalDate();
+        // Cálculo cumulativo desde o primeiro ponto batido — sem restrição de mês. Só contam as
+        // marcações efetivas, originais e incluídas.
+        List<Marcacao> todosRegistros =
+                marcacoesEfetivas.doFuncionario(f.getId(), LocalDateTime.of(2000, 1, 1, 0, 0), fim);
 
         double totalTrabalhado = registroPontoServico.calcularTotalHoras(todosRegistros);
 
         // Cada dia com a carga vigente naquele dia (#147): trocar a carga não recalcula o passado.
-        double totalEsperado = jornadaServico.horasEsperadas(f, primeiroPonto, fim.toLocalDate());
+        double totalEsperado =
+                jornadaServico.horasEsperadas(f, primeiroPonto.get(), fim.toLocalDate());
 
         double totalCompensado =
                 compensacaoRepositorio.sumHorasCompensadasByFuncionarioId(f.getId());
 
-        double saldo =
-                Math.round((totalTrabalhado - totalEsperado - totalCompensado) * 100.0) / 100.0;
+        double saldo = saldoDe(totalTrabalhado, totalEsperado, totalCompensado);
 
         List<Compensacao> compensacoes =
                 compensacaoRepositorio.findByFuncionarioIdOrderByDataCompensacaoDesc(f.getId());
@@ -116,6 +117,11 @@ public class BancoHorasServico {
         dto.setTotalCompensado(totalCompensado);
         dto.setCompensacoes(compDTOs);
         return dto;
+    }
+
+    /** A conta do saldo, a mesma no banco de horas e no espelho do mês. */
+    static double saldoDe(double trabalhado, double esperado, double compensado) {
+        return Math.round((trabalhado - esperado - compensado) * 100.0) / 100.0;
     }
 
     public double getSaldoAtual(String matricula) {

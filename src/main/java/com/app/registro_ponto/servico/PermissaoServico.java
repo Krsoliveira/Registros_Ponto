@@ -43,8 +43,9 @@ public class PermissaoServico {
         if (usuario.getPerfil() == Usuario.Perfil.ADMIN) {
             return true;
         }
-        // O auditor é somente leitura: nenhuma configuração da matriz lhe concede cadastro.
-        if (usuario.getPerfil() == Usuario.Perfil.AUDITOR) {
+        // Nenhuma configuração da matriz concede o que o recurso não aceita (o auditor é somente
+        // leitura).
+        if (!recurso.aceita(usuario.getPerfil())) {
             return false;
         }
         return permissaoPerfilRepositorio.existsByRecursoAndPerfilAndPermitidoTrue(
@@ -87,7 +88,9 @@ public class PermissaoServico {
             return List.of();
         }
         return permissaoPerfilRepositorio.findByPerfilAndPermitidoTrue(usuario.getPerfil()).stream()
-                .map(p -> p.getRecurso().name())
+                .map(PermissaoPerfil::getRecurso)
+                .filter(recurso -> recurso.aceita(usuario.getPerfil()))
+                .map(Enum::name)
                 .toList();
     }
 
@@ -112,7 +115,7 @@ public class PermissaoServico {
         dto.setPerfisPermitidos(permitidos);
         dto.setTodosPerfis(
                 Arrays.stream(Usuario.Perfil.values())
-                        .filter(p -> p != Usuario.Perfil.AUDITOR)
+                        .filter(recurso::aceita)
                         .map(p -> new PermissaoRecursoDTO.PerfilOpcaoDTO(p.name(), p.getLabel()))
                         .toList());
         return dto;
@@ -139,6 +142,9 @@ public class PermissaoServico {
             throw new IllegalArgumentException(
                     "O perfil Auditor é somente leitura e não recebe permissões de cadastro.");
         }
+        if (!selecionados.stream().allMatch(recurso::aceita)) {
+            throw new IllegalArgumentException("Esse perfil não pode receber essa permissão.");
+        }
         // ADMIN nunca pode ser removido do CRUD de funcionários
         selecionados.add(Usuario.Perfil.ADMIN);
 
@@ -160,10 +166,7 @@ public class PermissaoServico {
         for (RecursoPermissao recurso : RecursoPermissao.values()) {
             for (Usuario.Perfil perfil : perfisConfiguraveis()) {
                 if (permissaoPerfilRepositorio.findByRecursoAndPerfil(recurso, perfil).isEmpty()) {
-                    boolean permitido =
-                            perfil == Usuario.Perfil.ADMIN
-                                    || (perfil == Usuario.Perfil.RH
-                                            && recurso == RecursoPermissao.FUNCIONARIO_CRUD);
+                    boolean permitido = recurso.nasceCom(perfil);
                     permissaoPerfilRepositorio.save(
                             new PermissaoPerfil(recurso, perfil, permitido));
                 }

@@ -8,8 +8,13 @@ import com.app.registro_ponto.modelo.Usuario.Perfil;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,6 +51,11 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
                 .minusDays(diasAtras)
                 .atTime(java.time.LocalTime.parse(hora))
                 .toString();
+    }
+
+    /** Hoje, no início do dia: sempre no passado, e no mesmo dia mesmo perto da meia-noite. */
+    private static String hoje(String hora) {
+        return dia(0, hora);
     }
 
     private static String pedido(String justificativa, String... tiposEHoras) {
@@ -85,6 +95,58 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
     }
 
     // ── o caminho feliz e o que ele muda ────────────────────────────────
+
+    @Test
+    @DisplayName("CA-08: a mesma saída incluída duas vezes ao mesmo tempo grava uma só")
+    void inclusaoEmDobro() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int rodada = 1; rodada <= 10; rodada++) {
+                Usuario u = comEntradaDeOntem(est);
+                String token = entrar(u);
+                String json = pedido(JUSTIFICATIVA, "SAIDA_FINAL", dia(1, "17:00"));
+                CountDownLatch largada = new CountDownLatch(1);
+                List<Future<Integer>> respostas = new ArrayList<>();
+                for (int i = 0; i < 2; i++) {
+                    respostas.add(
+                            pool.submit(() -> {
+                                largada.await();
+                                return incluir(token, json).getStatus();
+                            }));
+                }
+                largada.countDown();
+                int aceitas = 0;
+                for (Future<Integer> resposta : respostas) {
+                    if (resposta.get() == 200) {
+                        aceitas++;
+                    }
+                }
+                assertThat(inclusoesDe(u)).as("inclusões na rodada %d", rodada).isEqualTo(1);
+                assertThat(aceitas).as("respostas 200 na rodada %d", rodada).isEqualTo(1);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @DisplayName("a justificativa é contada como o banco conta e precisa dizer alguma coisa")
+    void justificativaQueOBancoRecusaria() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = comEntradaDeOntem(est);
+        String token = entrar(u);
+        String cincoEmojis = "\uD83D\uDE00".repeat(5);
+        String soEspacosNaoSeparaveis = "\u00a0".repeat(12);
+        String comNulo = "Esqueci de bater \\u0000 a saída";
+
+        for (String invalida : new String[] {cincoEmojis, soEspacosNaoSeparaveis, comNulo}) {
+            assertThat(incluir(token, pedido(invalida, "SAIDA_FINAL", dia(1, "17:00"))).getStatus())
+                    .isEqualTo(400);
+        }
+
+        assertThat(inclusoesDe(u)).isZero();
+    }
 
     @Test
     @DisplayName("incluir a saída esquecida resolve a pendência e as horas passam a contar")
@@ -214,6 +276,65 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
                                 .getContentAsString())
                 .contains("mínimo");
         assertThat(inclusoesDe(u)).isZero();
+    }
+
+    @Test
+    @DisplayName("CA-16b: inclusão no mesmo dia, entrada esquecida com dia sem marcações")
+    void inclusaoEntradaNoMesmoDia() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        String token = entrar(u);
+        String entradaTexto = hoje("00:01");
+
+        MockHttpServletResponse r = incluir(token, pedido(JUSTIFICATIVA, "ENTRADA", entradaTexto));
+
+        assertThat(r.getStatus()).isEqualTo(200);
+        assertThat(inclusoesDe(u)).isEqualTo(1);
+
+        String tipos = get(token, "/api/ponto/tipos-disponiveis").getContentAsString();
+        assertThat(tipos).contains("\"dentroDoTrabalho\":true").contains("SAIDA_INTERVALO");
+        assertThat(tipos).doesNotContain("\"tipo\":\"ENTRADA\"");
+    }
+
+    @Test
+    @DisplayName("CA-16b: hoje sem nenhuma marcação, a saída sozinha é recusada")
+    void hojeSaidaSemEntradaERecusada() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+
+        MockHttpServletResponse r =
+                incluir(entrar(u), pedido(JUSTIFICATIVA, "SAIDA_FINAL", hoje("00:05")));
+
+        assertThat(r.getStatus()).isEqualTo(400);
+        assertThat(inclusoesDe(u)).isZero();
+    }
+
+    @Test
+    @DisplayName("CA-16b: hoje, uma segunda entrada seguida da original é recusada")
+    void hojeDuasEntradasSeguidasSaoRecusadas() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", 0, "00:03");
+
+        MockHttpServletResponse r =
+                incluir(entrar(u), pedido(JUSTIFICATIVA, "ENTRADA", hoje("00:01")));
+
+        assertThat(r.getStatus()).isEqualTo(400);
+        assertThat(inclusoesDe(u)).isZero();
+    }
+
+    @Test
+    @DisplayName("CA-16b: hoje, a saída esquecida depois da entrada original é aceita")
+    void hojeSaidaDepoisDaEntradaEAceita() throws Exception {
+        Estabelecimento est = criarEstabelecimento();
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO, est);
+        semearMarcacaoEm(u.getFuncionario(), est, "ENTRADA", 0, "00:01");
+
+        MockHttpServletResponse r =
+                incluir(entrar(u), pedido(JUSTIFICATIVA, "SAIDA_FINAL", hoje("00:02")));
+
+        assertThat(r.getStatus()).isEqualTo(200);
+        assertThat(inclusoesDe(u)).isEqualTo(1);
     }
 
     @Test

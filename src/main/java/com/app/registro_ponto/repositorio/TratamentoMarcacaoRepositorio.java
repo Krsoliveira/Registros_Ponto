@@ -13,14 +13,35 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface TratamentoMarcacaoRepositorio extends JpaRepository<TratamentoMarcacao, Long> {
 
-    List<TratamentoMarcacao> findByFuncionarioIdAndHoraDeclaradaBetweenOrderByHoraDeclaradaAsc(
-            Long funcionarioId, LocalDateTime inicio, LocalDateTime fim);
+    /** As inclusões do funcionário no período que contam: fora as desconsideradas (ADR-0010). */
+    @Query(
+            "select t from TratamentoMarcacao t where t.funcionario.id = :funcionarioId"
+                    + " and t.horaDeclarada between :inicio and :fim and not exists"
+                    + " (select 1 from DesconsideracaoMarcacao d where d.tratamentoId = t.id)"
+                    + " order by t.horaDeclarada asc")
+    List<TratamentoMarcacao> findEfetivasDoFuncionario(
+            @Param("funcionarioId") Long funcionarioId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
 
-    /** Todas as inclusões do período, de todos os funcionários (painel do administrador). */
+    /** As inclusões do período que o RH desconsiderou: só para mostrar riscadas. */
+    @Query(
+            "select t from TratamentoMarcacao t where t.funcionario.id = :funcionarioId"
+                    + " and t.horaDeclarada between :inicio and :fim and exists"
+                    + " (select 1 from DesconsideracaoMarcacao d where d.tratamentoId = t.id)"
+                    + " order by t.horaDeclarada asc")
+    List<TratamentoMarcacao> findDesconsideradasDoFuncionario(
+            @Param("funcionarioId") Long funcionarioId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    /** As inclusões de todos no período que contam (painel do administrador). */
     @Query(
             "select t from TratamentoMarcacao t where t.horaDeclarada >= :desde"
-                    + " and t.horaDeclarada <= :ate order by t.horaDeclarada asc")
-    List<TratamentoMarcacao> findAllByPeriodo(
+                    + " and t.horaDeclarada <= :ate and not exists"
+                    + " (select 1 from DesconsideracaoMarcacao d where d.tratamentoId = t.id)"
+                    + " order by t.horaDeclarada asc")
+    List<TratamentoMarcacao> findEfetivasDeTodos(
             @Param("desde") LocalDateTime desde, @Param("ate") LocalDateTime ate);
 
     Page<TratamentoMarcacao> findByFuncionarioIdAndHoraDeclaradaBetween(
@@ -28,4 +49,8 @@ public interface TratamentoMarcacaoRepositorio extends JpaRepository<TratamentoM
 
     Page<TratamentoMarcacao> findByFuncionarioIdOrderByHoraDeclaradaDescIdDesc(
             Long funcionarioId, Pageable pagina);
+
+    /** A mais antiga do funcionário, desconsiderada ou não. */
+    java.util.Optional<TratamentoMarcacao> findFirstByFuncionarioIdOrderByHoraDeclaradaAsc(
+            Long funcionarioId);
 }

@@ -76,11 +76,14 @@ public class RegistroPontoServico {
         Optional<String> pendencia = pendenciaDoCadastro(f);
         dto.setCadastroCompleto(pendencia.isEmpty());
         dto.setPendenciaDoCadastro(pendencia.orElse(null));
+        dto.setEstabelecimentoId(
+                f.getEstabelecimento() == null ? null : f.getEstabelecimento().getId());
         return dto;
     }
 
     private TiposDisponiveisDTO tiposDoDia(Funcionario f) {
-        List<RegistroPonto> hoje = getMarcacoesHoje(f.getId());
+        // Originais e inclusões: a entrada esquecida de hoje precisa abrir o intervalo.
+        List<Marcacao> hoje = marcacoesDeHoje(f.getId());
 
         TiposDisponiveisDTO dto = new TiposDisponiveisDTO();
 
@@ -206,7 +209,10 @@ public class RegistroPontoServico {
                         f.getId(),
                         PaginacaoDaApi.pedido(
                                 pagina, tamanho, Sort.by("horaMarcacao", "id").descending()));
-        return encontradas.map(r -> paraDTO(r, false));
+        Map<Long, String> motivos =
+                marcacoesEfetivas.motivosDeRegistros(
+                        encontradas.getContent().stream().map(RegistroPonto::getId).toList());
+        return encontradas.map(r -> paraDTO(r, false).desconsiderada(motivos.get(r.getId())));
     }
 
     // ── MARCAÇÕES INCOMPLETAS ──────────────────────────────────
@@ -291,7 +297,7 @@ public class RegistroPontoServico {
                         vigencias,
                         inicio.toLocalDate(),
                         ultimoDia,
-                        jornadaServico.diasDeTrabalho(f, inicio.toLocalDate(), ultimoDia));
+                        jornadaServico.diasDe(f, inicio.toLocalDate(), ultimoDia));
         double horasExtras = Math.max(0, Math.round((totalHoras - esperado) * 100.0) / 100.0);
 
         ResumoDTO resumo =
@@ -302,7 +308,11 @@ public class RegistroPontoServico {
                         totalHoras,
                         horasExtras,
                         saldoBancoHoras,
-                        paraDTOs(registros, ocultarLocalizacao));
+                        paraDTOsParaExibir(
+                                registros,
+                                marcacoesEfetivas.desconsideradasDoFuncionario(
+                                        f.getId(), inicio, fim),
+                                ocultarLocalizacao));
         // O total acima não conta o trecho sem par: o resumo diz quais são, em vez de omitir.
         resumo.setPendencias(pendenciasDe(registros, LocalDate.now(relogio)));
         resumo.setFeriados(
@@ -379,12 +389,10 @@ public class RegistroPontoServico {
 
     // ── HELPERS ────────────────────────────────────────────────
 
-    private List<RegistroPonto> getMarcacoesHoje(Long funcionarioId) {
+    private List<Marcacao> marcacoesDeHoje(Long funcionarioId) {
         LocalDateTime inicioDia = LocalDate.now(relogio).atStartOfDay();
         LocalDateTime fimDia = inicioDia.plusDays(1);
-        return registroPontoRepositorio
-                .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                        funcionarioId, inicioDia, fimDia);
+        return marcacoesEfetivas.doFuncionario(funcionarioId, inicioDia, fimDia);
     }
 
     /**
@@ -499,21 +507,56 @@ public class RegistroPontoServico {
     }
 
     /**
-     * Marcações originais e incluídas já ordenadas, como DTOs (as incluídas sempre identificadas).
-     */
-    public List<RegistroPontoDTO> toDTOEfetivas(List<Marcacao> marcacoes) {
-        return paraDTOs(marcacoes, false);
-    }
-
-    /**
      * A lista do período, com as marcações originais e as incluídas (estas sempre identificadas).
      */
     private List<RegistroPontoDTO> paraDTOs(List<Marcacao> marcacoes, boolean ocultarLocalizacao) {
         return marcacoes.stream()
-                .map(m ->
-                        m instanceof TratamentoMarcacao t
-                                ? paraDTO(t)
-                                : paraDTO((RegistroPonto) m, ocultarLocalizacao))
+                .map(m -> paraDTO(m, ocultarLocalizacao))
+                .collect(Collectors.toList());
+    }
+
+    private RegistroPontoDTO paraDTO(Marcacao m, boolean ocultarLocalizacao) {
+        return m instanceof TratamentoMarcacao t
+                ? paraDTO(t)
+                : paraDTO((RegistroPonto) m, ocultarLocalizacao);
+    }
+
+    /**
+     * A lista que o relatório mostra: as que contam e, no meio delas, as que o RH desconsiderou,
+     * marcadas e com o motivo. Só exibição: o total, as pendências e o banco usam apenas as que
+     * contam. Da mais recente para a mais antiga; na mesma hora, a incluída vem antes da original.
+     */
+    private List<RegistroPontoDTO> paraDTOsParaExibir(
+            List<Marcacao> efetivas,
+            List<MarcacoesEfetivas.Desconsiderada> desconsideradas,
+            boolean ocultarLocalizacao) {
+        return paraDTOsParaExibir(efetivas, desconsideradas, ocultarLocalizacao, Integer.MAX_VALUE);
+    }
+
+    /** As {@code limite} mais recentes do que o funcionário vê no histórico do painel. */
+    public List<RegistroPontoDTO> recentesParaExibir(
+            List<Marcacao> efetivas,
+            List<MarcacoesEfetivas.Desconsiderada> desconsideradas,
+            int limite) {
+        return paraDTOsParaExibir(efetivas, desconsideradas, false, limite);
+    }
+
+    private List<RegistroPontoDTO> paraDTOsParaExibir(
+            List<Marcacao> efetivas,
+            List<MarcacoesEfetivas.Desconsiderada> desconsideradas,
+            boolean ocultarLocalizacao,
+            int limite) {
+        record Item(Marcacao marcacao, String motivo) {}
+        List<Item> itens = new ArrayList<>();
+        efetivas.forEach(m -> itens.add(new Item(m, null)));
+        desconsideradas.forEach(d -> itens.add(new Item(d.marcacao(), d.motivo())));
+        itens.sort(
+                Comparator.comparing((Item i) -> i.marcacao().getHoraMarcacao())
+                        .thenComparing(i -> i.marcacao().incluida())
+                        .reversed());
+        return itens.stream()
+                .limit(limite)
+                .map(i -> paraDTO(i.marcacao(), ocultarLocalizacao).desconsiderada(i.motivo()))
                 .collect(Collectors.toList());
     }
 

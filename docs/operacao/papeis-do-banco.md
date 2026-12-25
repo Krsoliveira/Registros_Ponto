@@ -30,7 +30,14 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE O
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO registro_ponto_app;
 REVOKE ALL ON flyway_schema_history FROM registro_ponto_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON registros_ponto FROM registro_ponto_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON evento_arp FROM registro_ponto_app;          -- V9
+REVOKE UPDATE, DELETE, TRUNCATE ON tratamento_marcacao FROM registro_ponto_app; -- V11
+REVOKE UPDATE, DELETE, TRUNCATE ON desconsideracao_marcacao FROM registro_ponto_app; -- V20
 ```
+
+Toda tabela imutável nova tem o seu REVOKE na própria migração **e** uma linha neste bloco: o `GRANT … ON ALL
+TABLES` acima devolveria UPDATE e DELETE a ela se o papel fosse criado depois. (Os gatilhos `bloquear_alteracao()`
+continuam barrando a alteração; o REVOKE é a segunda barreira.)
 
 ## Variáveis de ambiente
 
@@ -53,7 +60,8 @@ rodam como `registro_ponto_app`.
 ## Tabelas imutáveis novas (T6, T7)
 
 Cada tabela nova de só inserção precisa, na própria migração: o gatilho `bloquear_alteracao()` e um
-`REVOKE UPDATE, DELETE, TRUNCATE ... FROM registro_ponto_app`. A guarda confere `registros_ponto`, `evento_arp` e `tratamento_marcacao`; ao criar
+`REVOKE UPDATE, DELETE, TRUNCATE ... FROM registro_ponto_app`. A guarda confere `registros_ponto`, `evento_arp`, `tratamento_marcacao` e
+`desconsideracao_marcacao`; ao criar
 outra tabela imutável, acrescente-a a `PapelDoBancoGuarda.TABELAS_IMUTAVEIS` e ao teste.
 
 ## O dono ainda pode desligar o gatilho

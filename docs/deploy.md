@@ -5,9 +5,11 @@ Roteiro de operação para publicar o Registro de Ponto no Railway, com domínio
 [`deploy/proxy/`](../deploy/proxy/README.md) (proxy). Papéis do banco: [`operacao/papeis-do-banco.md`](operacao/papeis-do-banco.md).
 Logs e saúde: [`operacao/logs.md`](operacao/logs.md).
 
-> **Estado:** este guia foi escrito **antes** do primeiro deploy. Cada passo que depende do painel do Railway ou do
-> Registro.br diz **"Conferir"** o que deve aparecer; ao executar o staging pela primeira vez, corrija aqui o que a
-> realidade mostrar diferente (e registre como dívida o que não der para corrigir na hora).
+> **Estado:** executado no **staging** (22/11/2026) e na **produção** (28/11/2026, release `v2026.11.28`). Cada passo
+> que depende do painel do Railway ou do Registro.br diz **"Conferir"** o que deve aparecer; o que a realidade mostrou
+> diferente do previsto está corrigido aqui (seção 8 e seção 11).
+>
+> **Situação atual (15/12/2026):** o **staging está no ar** (religado em 15/12/2026; em 16/12 o banco chegou à V19 pelo deploy automático); a **produção continua desligada**. Ver a seção 13.
 
 ## 1. Visão geral
 
@@ -61,7 +63,8 @@ produção para o staging.
 | `DB_OWNER_USER` | `${{Postgres.PGUSER}}` | Só o Flyway |
 | `DB_OWNER_PASSWORD` | `${{Postgres.PGPASSWORD}}` | |
 | `CORS_ORIGENS` | vazio (padrão) **ou** o domínio público do ambiente | Vazio = sem CORS (o front é servido pela própria aplicação). Se definida, **precisa incluir o domínio público**, senão o POST do front leva 403 |
-| `TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO` | vazio (desligada) | **Só no staging**: `true` deixa o funcionário incluir marcação esquecida, com justificativa e sem aprovação (ADR-0008, passo de teste). Em produção fica sem definir até o jurídico decidir (P9) |
+| `TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO` | `false` ou **não definir** (desligada) | **Só no staging**: `true` deixa o funcionário incluir marcação esquecida, com justificativa e sem aprovação (ADR-0008, passo de teste). Em produção fica `false` até o jurídico decidir (P9). **Nunca texto vazio**: a aplicação não sobe (`Invalid boolean value []`) |
+| `TRATAMENTO_DESCONSIDERACAO_PELO_RH` | **não definir** (desligada) | **Só no staging**: `true` deixa o RH com `TRATAR_MARCACAO` desconsiderar marcações de outra pessoa (ADR-0010, `POST /api/ponto/tratamentos`). Não há desfazer e, até a inclusão pelo RH e a exibição (#165), a marcação desconsiderada some do resumo sem como substituí-la por ali. Em produção fica desligada até o jurídico decidir (P1 da spec de tratamento). **Nunca texto vazio** |
 
 **Não definir:** `SPRING_PROFILES_ACTIVE` (o `dev` ligaria segredos efêmeros e Docker Compose),
 `APP_BANCO_EXIGIR_PAPEL_RESTRITO=false` (a aplicação deve **recusar subir** se o papel do banco puder alterar marcações).
@@ -126,7 +129,7 @@ Com dados fictícios, pelo domínio público:
 - [ ] Cadastro de estabelecimento e de funcionários; senha provisória mostrada uma vez.
 - [ ] Marcar ponto (com e sem GPS); o admin **não** vê a coordenada; o auditor vê e a consulta aparece na trilha.
 - [ ] Seis logins errados seguidos de uma conta → o 6º é **429** com `Retry-After`.
-- [ ] Toda resposta traz `X-Request-Id`; o mesmo id aparece no log do `proxy` e no da `app`.
+- [ ] Toda resposta da aplicação traz `X-Request-Id`; o mesmo id aparece no log do `proxy` e no da `app`. O `/healthz` é respondido pelo próprio Nginx e não traz o cabeçalho (teste numa rota da API, por exemplo `/api/funcionarios` → 401).
 - [ ] Nos logs: nenhum CPF, senha, token ou coordenada.
 
 ## 7. Medir a faixa da borda (`BORDA_CONFIAVEL`)
@@ -151,14 +154,37 @@ o IP do cliente volta a ser o do proxy (limite compartilhado): ajuste a faixa no
 
 ## 8. Produção
 
+Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só com dados fictícios** até a #78 e a #80.
+
 1. **Release:** PR `develop` → `main` com **merge commit** (nunca squash), com o staging validado.
    O repositório **não** apaga a branch ao mergear; confira antes (um merge `develop` → `main` apagaria a `develop`).
-2. **Ambiente `production`:** crie os serviços como no staging, branch `main`, domínio `ponto.krsoliveira.com.br`.
-   Se duplicar do staging, **antes do primeiro deploy**: trocar a branch (use mudança *staged* escopada ao ambiente;
-   alterar a origem sem isso afeta **todos** os ambientes), gerar `JWT_SECRET`, `DB_PASSWORD`,
-   `ADMIN_SENHA_INICIAL` e a senha do papel **novos**, e conferir os nomes das variáveis (sem listar valores).
-3. Criar o papel do banco (passo 3), medir/definir `BORDA_CONFIAVEL`, repetir a fumaça.
-4. **Dados reais só depois** da #78 e da #80. Até lá, produção com dados fictícios.
+2. **Duplicar o staging:** `railway environment new production --duplicate staging`. **Pela CLI, a duplicação aplica
+   na hora** (a documentação fala em mudanças *staged*): o Postgres sobe e `app`/`proxy` entram na fila com a branch
+   e os segredos do staging. Cancele já os dois deploys, por id e só no ambiente novo:
+   `railway api 'mutation { deploymentCancel(id: "<id>") }'` (o `railway down` não remove deploy em andamento).
+   *Conferir:* o log do Postgres novo mostra "PostgreSQL init process complete" (volume vazio); a configuração
+   (builder, Watch Paths, limites, healthcheck, Wait for CI) vem copiada; o domínio do staging **não** vem.
+3. **Branch `main`** em `app` e `proxy`, como mudança *staged* com o `environmentId` da produção
+   (`connect-service-source` com `staged: true`); sem isso a troca vale para **todos** os ambientes.
+4. **Segredos novos, pelo painel**, como mudança *staged*: `JWT_SECRET` (`openssl rand -base64 48`),
+   `ADMIN_SENHA_INICIAL`, `DB_PASSWORD` e a senha do Postgres (`POSTGRES_PASSWORD` e `PGPASSWORD`, depois de
+   `ALTER USER postgres WITH PASSWORD '…'` na aba Data). Variáveis **seladas não se leem de volta** (a CLI devolve
+   `null`): não compare valores entre ambientes; prove por comportamento (passo 8). Com mudanças *staged* no
+   ambiente, o `railway variable set --skip-deploys` da CLI responde "Set" mas não entra no patch: use o painel.
+5. **Papel do banco** (passo 3 da seção 5) na aba Data **da produção**, com a senha copiada do `DB_PASSWORD`. Se o
+   papel nascer depois das migrações, aplique o bloco completo de `operacao/papeis-do-banco.md`.
+6. **Aplicar** (Deploy das mudanças *staged*) e conferir no log da `app`: `Successfully applied 15 migrations`,
+   `Started RegistroPontoApplication`, `Usuário 'admin' criado` e **nenhum** aviso da guarda do papel.
+   `password authentication failed for user "registro_ponto_app"` = papel ausente ou senha diferente do `DB_PASSWORD`.
+7. **Domínio:** `railway domain ponto.krsoliveira.com.br -s proxy -e production -p 8080` devolve o CNAME e o TXT.
+   No Registro.br, crie os dois e clique em **Salvar alterações**; a zona publica em alguns minutos. Confira nos
+   servidores autoritativos (`nslookup -type=CNAME ponto.krsoliveira.com.br b.sec.dns.br`) antes de esperar o
+   Railway. Consultar o TXT antes de ele existir deixa um cache negativo nos resolvedores por alguns minutos.
+8. **Fumaça** (seção 6) e **`BORDA_CONFIAVEL`** (seção 7): na produção, a borda chegou por `100.64.0.x`, a mesma
+   faixa do staging (`100.64.0.0/10`). Sem ela, o 6º login errado **não** é bloqueado (cada requisição chega por um
+   nó diferente da borda e cai num contador novo). Um token do staging recusado na produção **não** prova que o
+   `JWT_SECRET` é próprio: a sessão única recusaria de qualquer forma (seção 10, "Achado aceito no Gitleaks").
+9. **Dados reais só depois** da #78 e da #80. Até lá, produção com dados fictícios.
 
 ## 9. Release e rollback
 
@@ -168,6 +194,33 @@ o IP do cliente volta a ser o do proxy (limite compartilhado): ajuste a faixa no
    (roteiro e exemplo medido em [`ensaios/2026-11-rollback-da-v4.md`](ensaios/2026-11-rollback-da-v4.md)).
 2. Merge na `develop` → staging publica → fumaça → release para a `main`.
 3. Acompanhar o deploy: Flyway aplicou? readiness verde? Erros 5xx no log?
+
+**Antes de voltar para uma versão anterior à V20** (permissão `TRATAR_MARCACAO`, ADR-0010), rode no banco:
+`UPDATE permissoes_perfil SET permitido = false WHERE recurso = 'TRATAR_MARCACAO';`. Sem isso a versão antiga
+responde 500 em `/api/permissoes/minhas` para o RH.
+
+**V22** (padrão de jornada em ciclo, ADR-0013): só acrescenta colunas opcionais, e a versão anterior sobe contra
+ela (ensaiado em 19/12/2026). Voltar o código basta, mas quem tiver padrão volta a ser calculado por carga ÷ 5.
+
+**Antes de voltar para uma versão anterior à V21** (carga semanal decimal, ADR-0011): a versão antiga não sobe
+contra as colunas `NUMERIC` (`ddl-auto=validate`), mesmo sem nenhuma carga decimal. Faça `pg_dump -Fc` antes de
+publicar a V21; no staging, que publica sozinho, isso é **antes do merge** na `develop`. Para voltar, com a
+aplicação parada:
+
+1. Confira se existe carga decimal:
+   `SELECT count(*) FROM funcionarios WHERE carga_horaria_semanal <> trunc(carga_horaria_semanal);` e o mesmo
+   em `jornada_funcionario`.
+2. **Zero nas duas:** com o usuário dono do banco, numa transação:
+   ```sql
+   BEGIN;
+   ALTER TABLE funcionarios ALTER COLUMN carga_horaria_semanal TYPE INTEGER;
+   ALTER TABLE jornada_funcionario ALTER COLUMN carga_horaria_semanal TYPE INTEGER;
+   DELETE FROM flyway_schema_history WHERE version = '21';
+   COMMIT;
+   ```
+   Depois publique a versão anterior.
+3. **Há carga decimal:** não converta (o banco arredondaria a carga). Prefira corrigir para a frente; voltar
+   exige restaurar o dump, perdendo o que foi gravado depois dele.
 
 **Rollback da aplicação:** no painel, menu "…" do deploy anterior bem-sucedido → *Rollback* (confirmar).
 Funciona sem tocar no banco quando a migração nova é **compatível com a versão anterior** (colunas novas
@@ -183,8 +236,13 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
 - **Troca de `JWT_SECRET`:** derruba todas as sessões; planeje fora do horário de uso.
 - **Imagens base e Trivy:** troca de JRE ou de Nginx = tag e digest juntos, build sem cache e Trivy verde
   (a base do Nginx prende a versão do pacote; ver o `Dockerfile` do proxy). O Dependabot ainda não cobre Docker (#116).
-- **Custo:** três serviços por ambiente; conferir uso e limites após a primeira semana.
+- **Custo:** três serviços por ambiente; conferir uso e limites após a primeira semana. Desligados (seção 13), resta só o armazenamento dos volumes.
 - **Segredo vazado:** trocar na hora (variável nova, redeploy) e revisar o log; o Gitleaks do CI roda no histórico.
+- **Achado aceito no Gitleaks** (`.gitleaks-baseline.json`, #159): o `jwt.secret` escrito direto em
+  `application.properties` no commit `f544b28` (11/04/2026). Está aceito porque o valor foi aposentado: nunca
+  reutilizar, e os dois ambientes receberam chave nova em 20/12/2026. O histórico não é reescrito (repositório privado;
+  antes de torná-lo público, reavaliar). Só a chave também não basta para forjar uma sessão: o token precisa do `sid`
+  igual à sessão atual do usuário, guardada no banco. Qualquer achado fora do baseline continua barrando o CI.
 
 ## 11. Armadilhas conhecidas
 
@@ -194,6 +252,10 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
 - Variáveis `${{serviço.VAR}}` usam o **nome do serviço**; renomear não muda o DNS privado (`xxx.railway.internal`), que se edita em Networking.
 - Security updates do Dependabot rodam como Actions e **contam** no Wait for CI: um alerta sem correção faz o deploy ficar *SKIPPED*.
 - O volume do Postgres não volta de versão: não trocar 17 por 18 com dados.
+- Duplicar ambiente pela CLI aplica na hora, com a branch e os segredos da origem (seção 8, passo 2).
+- Variável selada lê `null`: comparar ambientes por valor dá falso "igual".
+- Booleano como texto vazio derruba a subida da `app`: desligado é `false` ou ausente.
+- A API do Railway não apaga variável sem disparar deploy: antes do primeiro deploy, troque por um valor seguro.
 
 ## 12. Limites e pendências conhecidas
 
@@ -206,6 +268,53 @@ opcionais). O Flyway não tem "desfazer": migração aplicada nunca é editada; 
 | Consentimento e RIPD antes de dado pessoal real | #78, #80 |
 | Backup agendado e ensaio de restauração em produção | #38 (T9) |
 | Confirmar a identidade do servidor do banco (`verify-ca` ou `verify-full`, exige levar a CA do Railway ao contêiner e acompanhar a rotação) — hoje só se exige TLS | #119 |
+
+## 13. Desligar e religar os ambientes
+
+O Railway não tem "desabilitar" para serviço; o equivalente é **remover o deploy ativo**. Em 02/12/2026, `app`, `proxy`
+e `Postgres` de **staging** e **produção** foram desligados assim:
+
+```bash
+railway down -s proxy -e <ambiente> -y   # depois app, depois Postgres
+```
+
+- **Preservado:** serviços, variáveis, domínios e **volumes do Postgres (dados)**. O volume continua cobrando armazenamento.
+- **Efeito:** os domínios passam a responder 404 da borda do Railway; o último deploy fica `REMOVED`.
+- **Deploy automático:** não existe chave para desligá-lo. Cada serviço publica ao receber commit na sua branch
+  (`develop` no staging, `main` na produção), com Wait for CI, mas só quando o commit toca os caminhos observados
+  (*Watch Paths*): `app` em `/src/**`, `/pom.xml` e `/Dockerfile`; `proxy` em `/deploy/proxy/**`. O Postgres é imagem,
+  sem repositório, e nunca dispara. Consequências:
+  - mudança só de `docs/`, `README.md` ou workflows **não** liga nada (o deploy nasce `SKIPPED`);
+  - mudança em `src/`, `pom.xml` ou `Dockerfile` (inclusive PR do Dependabot) tenta subir o `app`; sem o Postgres ele
+    falha no healthcheck. Remova o deploy com `railway down -s app -e <ambiente> -y`;
+  - mudança em `deploy/proxy/` sobe o `proxy`, que responde, mas sem `app` por trás.
+  Decisão (02/12/2026): **não alterar** Watch Paths nem desconectar o repositório (mexer em infraestrutura dos dois
+  ambientes e depender de desfazer ao religar); basta remover o deploy que aparecer. Se mudar de ideia, registre aqui
+  o que foi alterado e a reversão.
+- **Antes de desligar com dados que importam**, faça o `pg_dump -Fc` (seção 9); o backup agendado ainda é a #38.
+
+**Religar:** pelo painel, *Redeploy* nesta ordem: **Postgres**, aguardar saudável, **`app`** (conferir `Successfully applied
+N migrations` e `Started RegistroPontoApplication`) e **`proxy`**. Depois rode a fumaça (seção 6). Se o deploy automático
+foi desligado, ligue de novo.
+
+**Registro: staging religado em 15/12/2026.**
+
+- **Antes:** backup do volume do Postgres pelo Railway (`antes-de-religar-V15`, 879 MB, sem expiração), com o banco na V15.
+- **Postgres:** *Redeploy* do último deploy removido; ficou online em cerca de 20 s.
+- **`app`:** o merge do PR #170 já havia criado o deploy, parado em *Waiting for CI*; liberado o CI, ele subiu sozinho no commit do
+  merge. O Flyway aplicou a V16 e a V17 (`Successfully applied 2 migrations`, versão v17).
+- **`proxy`:** todos os deploys antigos estavam `SKIPPED` ou `REMOVED`, então o *Redeploy* simples não serve; foi preciso construir
+  o último commit (`latestCommit`). Subiu em cerca de 20 s.
+- **Fumaça sem login:** `/healthz` 200, `/actuator/health/readiness` 404, `/api/funcionarios` sem token 401 e cabeçalhos de
+  segurança presentes. O login, o cadastro, a marcação e o limite de 429 (itens da seção 6 que pedem sessão) **não** foram
+  conferidos nesse dia.
+- **`JWT_SECRET` e `ADMIN_SENHA_INICIAL`:** são variáveis seladas (não se leem de volta). Não foram trocadas; a prova de que o
+  segredo do staging difere do antigo segue pendente na #159. Resolvido em 20/12/2026, abaixo.
+- **20/12/2026:** `JWT_SECRET` novo no staging (com redeploy) e na produção (`--skip-deploys`, segue desligada), gerado
+  na máquina e enviado direto pela CLI. As duas variáveis continuam seladas.
+- **Daqui para frente:** todo merge na `develop` que toque `src/`, `pom.xml` ou `Dockerfile` publica no staging. Para desligar de
+  novo, `railway down` nos três serviços (a ordem inversa) e o volume e o backup ficam preservados.
+- **Produção:** não foi tocada; continua desligada.
 
 ## TLS da conexão com o banco (#119)
 

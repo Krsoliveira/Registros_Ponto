@@ -9,6 +9,7 @@ import com.app.registro_ponto.servico.FuncionarioServico;
 import com.app.registro_ponto.servico.PaginacaoDaApi;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -32,9 +33,10 @@ public class FuncionarioControlador {
     @GetMapping
     @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
     public ResponseEntity<List<FuncionarioResumoDTO>> listarTodos(
+            @RequestParam(required = false) Boolean ativo,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "" + PaginacaoDaApi.TAMANHO_MAXIMO) int tamanho) {
-        return PaginacaoDaApi.resposta(funcionarioServico.listarTodos(pagina, tamanho));
+        return PaginacaoDaApi.resposta(funcionarioServico.listarTodos(ativo, pagina, tamanho));
     }
 
     @GetMapping("/{id}")
@@ -76,5 +78,13 @@ public class FuncionarioControlador {
             @PathVariable Long id, @Valid @RequestBody ResetSenhaDTO dto) {
         funcionarioServico.redefinirSenha(id, dto.getNovaSenha());
         return ResponseEntity.ok("Senha redefinida com sucesso.");
+    }
+
+    /** Senha aleatória, mostrada uma só vez. O texto não vai para o log. */
+    @PostMapping("/{id}/senha-provisoria")
+    @PreAuthorize("@permissaoServico.temRecurso('FUNCIONARIO_CRUD')")
+    public ResponseEntity<Map<String, String>> gerarSenhaProvisoria(@PathVariable Long id) {
+        return ResponseEntity.ok(
+                Map.of("senhaProvisoria", funcionarioServico.gerarSenhaProvisoria(id)));
     }
 }

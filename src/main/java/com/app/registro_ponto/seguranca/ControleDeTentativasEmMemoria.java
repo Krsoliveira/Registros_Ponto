@@ -28,6 +28,7 @@ public class ControleDeTentativasEmMemoria implements ControleDeTentativas {
     private final LimitadorDeFalhas porIp;
     private final LimitadorDeFalhas porLoginEIp;
     private final LimitadorDeFalhas porLogin;
+    private final LimitadorDeFalhas pedidosDeSenhaPorIp;
 
     public ControleDeTentativasEmMemoria(
             Clock relogio,
@@ -37,12 +38,17 @@ public class ControleDeTentativasEmMemoria implements ControleDeTentativas {
             @Value("${app.login.por-login-e-ip.janela:PT15M}") Duration janelaPorLoginEIp,
             @Value("${app.login.por-login.limite:30}") int limitePorLogin,
             @Value("${app.login.por-login.janela:PT1H}") Duration janelaPorLogin,
+            @Value("${app.esqueci-senha.por-ip.limite:5}") int limitePedidoDeSenha,
+            @Value("${app.esqueci-senha.por-ip.janela:PT1H}") Duration janelaPedidoDeSenha,
             @Value("${app.login.teto-de-chaves:10000}") int tetoDeChaves) {
         this.porIp = new LimitadorDeFalhas(limitePorIp, janelaPorIp, tetoDeChaves, relogio);
         this.porLoginEIp =
                 new LimitadorDeFalhas(limitePorLoginEIp, janelaPorLoginEIp, tetoDeChaves, relogio);
         this.porLogin =
                 new LimitadorDeFalhas(limitePorLogin, janelaPorLogin, tetoDeChaves, relogio);
+        this.pedidosDeSenhaPorIp =
+                new LimitadorDeFalhas(
+                        limitePedidoDeSenha, janelaPedidoDeSenha, tetoDeChaves, relogio);
     }
 
     @Override
@@ -73,6 +79,16 @@ public class ControleDeTentativasEmMemoria implements ControleDeTentativas {
     @Override
     public void registrarSucesso(String login, String ip) {
         porLoginEIp.limpar(normalizar(login) + "|" + normalizar(ip));
+    }
+
+    @Override
+    public Duration pedidoDeSenhaBloqueadoPor(String ip) {
+        return pedidosDeSenhaPorIp.esperaRestante(normalizar(ip));
+    }
+
+    @Override
+    public void registrarPedidoDeSenha(String ip) {
+        pedidosDeSenhaPorIp.registrar(normalizar(ip));
     }
 
     private static String normalizar(String valor) {

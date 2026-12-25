@@ -1,13 +1,16 @@
 package com.app.registro_ponto.controlador;
 
+import com.app.registro_ponto.dto.EsqueciSenhaDTO;
 import com.app.registro_ponto.dto.LoginRequestDTO;
 import com.app.registro_ponto.dto.LoginResponseDTO;
 import com.app.registro_ponto.dto.TrocaDeSenhaDTO;
+import com.app.registro_ponto.modelo.SolicitacaoRecuperacaoSenha.MotivoDeEncerramento;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
 import com.app.registro_ponto.seguranca.ControleDeTentativas;
 import com.app.registro_ponto.seguranca.JwtUtil;
 import com.app.registro_ponto.servico.ContaServico;
+import com.app.registro_ponto.servico.RecuperacaoSenhaServico;
 import com.app.registro_ponto.servico.SenhaAtualIncorretaException;
 import com.app.registro_ponto.servico.SessaoServico;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,18 +27,26 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthControlador {
 
+    private static final String MENSAGEM_ESQUECI_SENHA =
+            "Pedido registrado. Se o login estiver cadastrado, o RH verá o pedido no painel e"
+                    + " definirá uma senha provisória. Se você lembrar a senha antes disso, basta"
+                    + " entrar: o pedido é cancelado.";
+
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
     private final ControleDeTentativas tentativas;
     private final ContaServico conta;
     private final SessaoServico sessoes;
+    private final RecuperacaoSenhaServico recuperacao;
 
     public AuthControlador(
             AuthenticationManager authenticationManager,
             JwtUtil jwtUtil,
             ControleDeTentativas tentativas,
             ContaServico conta,
-            SessaoServico sessoes) {
+            SessaoServico sessoes,
+            RecuperacaoSenhaServico recuperacao) {
+        this.recuperacao = recuperacao;
         this.conta = conta;
         this.sessoes = sessoes;
         this.authenticationManager = authenticationManager;
@@ -59,7 +70,9 @@ public class AuthControlador {
                                     request.getLogin(), request.getSenha()));
             tentativas.registrarSucesso(request.getLogin(), ip);
             // Cada login abre uma sessão nova: a de outro aparelho deixa de valer.
-            Usuario comSessaoNova = sessoes.iniciar((Usuario) auth.getPrincipal());
+            Usuario autenticado = (Usuario) auth.getPrincipal();
+            cancelarPedidoDeSenhaDeQuemEntrou(autenticado);
+            Usuario comSessaoNova = sessoes.iniciar(autenticado);
             return ResponseEntity.ok(respostaDeLogin(comSessaoNova));
         } catch (AuthenticationException e) {
             tentativas.registrarFalha(request.getLogin(), ip);
@@ -68,6 +81,37 @@ public class AuthControlador {
             // para não revelar se a conta existe nem em que estado está.
             return ResponseEntity.status(401).body("Login ou senha incorretos.");
         }
+    }
+
+    /**
+     * Quem pediu ajuda e depois lembrou a senha entrou: o pedido não precisa mais do RH. É um
+     * efeito secundário do login, então uma falha aqui nunca pode impedir a pessoa de entrar: o
+     * pedido fica na fila e o RH o dispensa.
+     */
+    private void cancelarPedidoDeSenhaDeQuemEntrou(Usuario autenticado) {
+        try {
+            recuperacao.encerrarPendenteDe(
+                    autenticado.getId(), MotivoDeEncerramento.LEMBROU_A_SENHA, null);
+        } catch (RuntimeException e) {
+            EventosDeSeguranca.recuperacaoDeSenhaNaoEncerrada(autenticado.getId(), e);
+        }
+    }
+
+    /**
+     * Pedido de ajuda com a senha. Limitado por IP e sem contar como falha de login da conta
+     * informada. A resposta é a mesma exista o login ou não.
+     */
+    @PostMapping("/esqueci-senha")
+    public ResponseEntity<String> esqueciSenha(
+            @RequestBody EsqueciSenhaDTO dto, HttpServletRequest requisicao) {
+        String ip = requisicao.getRemoteAddr();
+        Duration espera = tentativas.pedidoDeSenhaBloqueadoPor(ip);
+        if (!espera.isZero()) {
+            return respostaDeBloqueio(espera);
+        }
+        tentativas.registrarPedidoDeSenha(ip);
+        recuperacao.registrarSolicitacao(dto == null ? null : dto.getLogin());
+        return ResponseEntity.ok(MENSAGEM_ESQUECI_SENHA);
     }
 
     /**

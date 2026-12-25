@@ -47,6 +47,7 @@ class FuncionarioServicoTest {
     private PasswordEncoder codificador;
     private PermissaoServico permissoes;
     private EstabelecimentoRepositorio estabelecimentos;
+    private RecuperacaoSenhaServico recuperacao;
     private FuncionarioServico servico;
     private Funcionario alvo;
 
@@ -57,6 +58,7 @@ class FuncionarioServicoTest {
         codificador = mock(PasswordEncoder.class);
         permissoes = mock(PermissaoServico.class);
         estabelecimentos = mock(EstabelecimentoRepositorio.class);
+        recuperacao = mock(RecuperacaoSenhaServico.class);
         servico =
                 new FuncionarioServico(
                         funcionarios,
@@ -70,6 +72,8 @@ class FuncionarioServicoTest {
                                 mock(JornadaFuncionarioRepositorio.class),
                                 new CalendarioServico(mock(FeriadoRepositorio.class)),
                                 Clock.systemUTC()),
+                        recuperacao,
+                        new GuardaDeAcesso(usuarios, permissoes),
                         Clock.systemUTC());
         alvo = funcionario(ID_ALVO, "Alvo");
         when(funcionarios.findById(ID_ALVO)).thenReturn(Optional.of(alvo));
@@ -428,7 +432,7 @@ class FuncionarioServicoTest {
         ub.setFuncionario(b);
         when(usuarios.findByFuncionarioIdIn(List.of(11L, 12L, 13L))).thenReturn(List.of(ua, ub));
 
-        var pagina = servico.listarTodos(0, 50);
+        var pagina = servico.listarTodos(null, 0, 50);
 
         assertThat(pagina.getContent())
                 .extracting(r -> r.getNome() + ":" + r.getPerfil())

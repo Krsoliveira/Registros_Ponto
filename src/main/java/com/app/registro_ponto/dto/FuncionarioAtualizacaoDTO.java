@@ -1,17 +1,24 @@
 package com.app.registro_ponto.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class FuncionarioAtualizacaoDTO {
     private String nome;
     private String turno;
-    private Integer cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
 
     /**
      * A partir de quando vale a nova carga (hoje ou data futura; vazio = hoje). O passado não é
      * recalculado (#147).
      */
     private LocalDate cargaVigenteDesde;
+
+    /** Nova jornada em ciclo, vigente a partir de {@code cargaVigenteDesde}. */
+    private PadraoDeJornadaDTO padraoDeJornada;
+
+    /** true = volta à regra da carga semanal, informada no mesmo pedido. */
+    private Boolean removerPadraoDeJornada;
 
     private Long cargoId;
 
@@ -31,6 +38,9 @@ public class FuncionarioAtualizacaoDTO {
     /** ADMIN | RH | FUNCIONARIO */
     private String perfil;
 
+    /** Primeiro dia de trabalho; não pode ser futuro. */
+    private LocalDate primeiroDiaDeTrabalho;
+
     public String getNome() {
         return nome;
     }
@@ -47,11 +57,11 @@ public class FuncionarioAtualizacaoDTO {
         this.turno = turno;
     }
 
-    public Integer getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
+    public void setCargaHorariaSemanal(BigDecimal cargaHorariaSemanal) {
         this.cargaHorariaSemanal = cargaHorariaSemanal;
     }
 
@@ -117,5 +127,29 @@ public class FuncionarioAtualizacaoDTO {
 
     public void setPerfil(String perfil) {
         this.perfil = perfil;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
+    }
+
+    public PadraoDeJornadaDTO getPadraoDeJornada() {
+        return padraoDeJornada;
+    }
+
+    public void setPadraoDeJornada(PadraoDeJornadaDTO padraoDeJornada) {
+        this.padraoDeJornada = padraoDeJornada;
+    }
+
+    public Boolean getRemoverPadraoDeJornada() {
+        return removerPadraoDeJornada;
+    }
+
+    public void setRemoverPadraoDeJornada(Boolean removerPadraoDeJornada) {
+        this.removerPadraoDeJornada = removerPadraoDeJornada;
     }
 }

@@ -1,5 +1,23 @@
 # PontoApp — Registro de Ponto
 
+Como manter o ponto de uma equipe confiável e auditável quando uma marcação precisa ser corrigida? O PontoApp preserva o registro original, identifica os ajustes e permite conferir a integridade da cadeia de marcações.
+
+O sistema foi desenvolvido com referência aos requisitos do REP-P. **Não afirma conformidade legal.** As decisões e pendências estão descritas na [documentação do projeto](docs/specs/2026-11-rep-p-registro-imutavel.md).
+
+![Fluxo demonstrativo de marcação e relatório](docs/imagens/fluxo.gif)
+
+*Demonstração local da interface com respostas e dados fictícios.*
+
+### Veja o sistema em uso
+
+| Funcionário | RH |
+|---|---|
+| ![Tela de marcação](docs/imagens/funcionario.png) | ![Tratamento de marcações pelo RH](docs/imagens/rh.png) |
+| Auditor | Espelho mensal |
+| ![Consulta e conferência da cadeia pelo auditor](docs/imagens/auditor.png) | [![Primeira página do espelho](docs/imagens/espelho.png)](docs/imagens/espelho-demo.pdf) |
+
+As telas usam respostas fictícias locais. O [PDF demonstrativo](docs/imagens/espelho-demo.pdf) foi gerado pelo renderizador do sistema. A demonstração não publica credenciais.
+
 [![CI](https://github.com/Krsoliveira/Registros_Ponto/actions/workflows/ci.yml/badge.svg)](https://github.com/Krsoliveira/Registros_Ponto/actions/workflows/ci.yml)
 
 Sistema de **controle de ponto eletrônico** para equipes de 30 ou mais pessoas, modelado a partir dos requisitos
@@ -9,8 +27,9 @@ do **REP-P** (registro de ponto por programa, Portaria MTP 671/2021): cada marca
 > Stack: **Java 21 · Spring Boot 4.1 · Spring Security 7 (JWT) · JPA/Hibernate 7 · PostgreSQL 17 · Flyway ·
 > HTML/CSS/JS puro · Nginx · Docker · Railway**
 
-**Situação:** em teste no ambiente de **staging** (publicado a partir da `develop`). A produção ainda não foi
-criada. O projeto segue os requisitos do REP-P, mas **não afirma conformidade legal**: comprovante e arquivos
+**Situação:** o **staging** no Railway foi religado em 15/12/2026 (publica a cada merge na `develop`); a **produção** segue
+**desligada** desde 02/12/2026 (deploys removidos; serviços, domínios e volumes preservados). Ver
+[`docs/deploy.md`](docs/deploy.md#13-desligar-e-religar-os-ambientes). O projeto segue os requisitos do REP-P, mas **não afirma conformidade legal**: comprovante e arquivos
 fiscais assinados, decisões sobre geolocalização (LGPD) e a regra definitiva de ajuste de marcações dependem de
 validação jurídica (ver [Próximos passos](#próximos-passos)).
 
@@ -30,7 +49,8 @@ validação jurídica (ver [Próximos passos](#próximos-passos)).
 - **Trilha de auditoria imutável** e perfil **Auditor** somente leitura, que vê as marcações, a localização e a
   integridade da cadeia sem poder escrever nada.
 - **Segurança verificável:** sessão única por usuário (o último login derruba o anterior), token de 12 horas,
-  senha provisória com troca obrigatória, limite de tentativas de login, CSP sem `unsafe-inline` e sem CDN,
+  senha provisória com troca obrigatória, pedido "esqueci minha senha" atendido pelo RH (cancelado se a pessoa
+  lembrar a senha e entrar), limite de tentativas de login, CSP sem `unsafe-inline` e sem CDN,
   cabeçalhos de segurança, TLS obrigatório até o banco, nenhum dado pessoal em log (um teste vigia).
 
 ## Perfis e funcionalidades
@@ -38,7 +58,7 @@ validação jurídica (ver [Próximos passos](#próximos-passos)).
 | Perfil | O que faz |
 |--------|-----------|
 | **Funcionário** | Bate o ponto (entrada, intervalo, saída) com local e GPS; vê o histórico, o banco de horas e o relatório do período; é avisado de **marcação incompleta** (entrada sem saída) e pode incluir a que esqueceu, com justificativa, quando a função está ligada |
-| **RH** | Cadastra e edita funcionários (CPF, estabelecimento, cargo, perfil); vê as **marcações incompletas da equipe**; se tiver funcionário vinculado, também bate o próprio ponto |
+| **RH** | Cadastra e edita funcionários (CPF, estabelecimento, cargo, perfil; contas RH só o administrador cria, promove, rebaixa ou redefine a senha); vê as **marcações incompletas da equipe**; se tiver funcionário vinculado, também bate o próprio ponto |
 | **Administrador** | Tudo do RH, mais estabelecimentos (empregador), cargos (por tipo: Gerência, Liderança, Administrativo, Operacional), permissões e painel geral. O sistema nunca fica sem um administrador ativo |
 | **Auditor** | Somente leitura: marcações, inclusões, localização (com registro de quem consultou) e conferência da cadeia de hash |
 
@@ -144,4 +164,4 @@ frontend [#97](https://github.com/Krsoliveira/Registros_Ponto/issues/97). Antes 
 
 ## Licença
 
-Projeto educacional e de portfólio. Uso livre para demonstração.
+Projeto disponibilizado sob a [licença MIT](LICENSE). Componentes de terceiros mantêm suas respectivas licenças.

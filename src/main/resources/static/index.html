@@ -7,6 +7,10 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="PontoApp">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>Registro de Ponto — Login</title>
     <link rel="preload" href="vendor/inter-5.1.1/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/fontes.css">
@@ -21,7 +25,9 @@
 
     <div class="login-card glass">
         <div class="login-header">
-            <div class="login-icon">⏱</div>
+            <div class="brand-mark" aria-hidden="true">
+                <img src="/img/marca-relogio.svg" width="56" height="56" alt="">
+            </div>
             <h1>Registro de <span class="accent">Ponto</span></h1>
             <p class="login-subtitle">Acesse sua conta para continuar</p>
         </div>
@@ -33,15 +39,19 @@
             </div>
             <div class="field-group">
                 <label for="senha">Senha</label>
-                <input type="password" id="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+                <input type="password" data-revelavel id="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
             </div>
             <div id="loginError" class="msg-error oculto"></div>
             <button type="submit" class="btn-full" id="loginBtn">Entrar</button>
         </form>
 
+        <p class="login-hint"><a href="/esqueci-senha.html">Esqueci minha senha</a></p>
         <p class="login-hint">Primeiro acesso? Entre com o login e a senha provisória que o RH informou; em seguida você cria a sua.</p>
     </div>
 
+    <script src="js/bloqueio-ui.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/senha-visivel.js"></script>
+    <script src="js/pwa.js"></script>
 </body>
 </html>

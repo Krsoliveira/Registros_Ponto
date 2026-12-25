@@ -1,12 +1,14 @@
 package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
+import com.app.registro_ponto.dominio.DiasDoFuncionario;
 import com.app.registro_ponto.dominio.Marcacao;
 import com.app.registro_ponto.dto.DashboardAdminDTO;
 import com.app.registro_ponto.dto.DashboardFuncionarioDTO;
 import com.app.registro_ponto.dto.RegistroPontoDTO;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.RegistroPonto;
+import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
 import java.time.*;
@@ -14,13 +16,14 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DashboardServico {
+
+    private static final int TAMANHO_DO_HISTORICO_RECENTE = 10;
 
     private final FuncionarioRepositorio funcionarioRepositorio;
     private final RegistroPontoRepositorio registroPontoRepositorio;
@@ -65,8 +68,7 @@ public class DashboardServico {
         List<Marcacao> registrosSemana = aPartirDe(doPeriodo, inicioSemana);
         List<Marcacao> registrosMes = aPartirDe(doPeriodo, inicioMes);
         List<Marcacao> registros7Dias = aPartirDe(doPeriodo, inicio7Dias);
-        long pontoAberto =
-                registroPontoRepositorio.countFuncionariosComPontoAberto(inicioDia, agora);
+        long pontoAberto = contarPontosAbertos(aPartirDe(doPeriodo, inicioDia));
 
         DashboardAdminDTO dto = new DashboardAdminDTO();
         dto.setTotalFuncionarios(funcionarios.size());
@@ -78,6 +80,21 @@ public class DashboardServico {
                 calcularTopHorasExtras(funcionarios, registrosSemana, inicioSemana.toLocalDate()));
         dto.setUltimosRegistros(montarUltimosRegistros(somenteOriginais(registros7Dias)));
         return dto;
+    }
+
+    /** Quem tem entrada hoje e ainda não tem saída final, pelas marcações que contam. */
+    private static long contarPontosAbertos(List<Marcacao> deHoje) {
+        Set<Long> comSaidaFinal =
+                deHoje.stream()
+                        .filter(m -> m.getTipoMarcacao() == TipoMarcacao.SAIDA_FINAL)
+                        .map(Marcacao::idDoFuncionario)
+                        .collect(Collectors.toSet());
+        return deHoje.stream()
+                .filter(m -> m.getTipoMarcacao().isEntrada())
+                .map(Marcacao::idDoFuncionario)
+                .distinct()
+                .filter(id -> !comSaidaFinal.contains(id))
+                .count();
     }
 
     @Transactional(readOnly = true)
@@ -103,10 +120,7 @@ public class DashboardServico {
         List<Marcacao> semana = aPartirDe(doPeriodo, inicioSemana);
         List<Marcacao> mes = aPartirDe(doPeriodo, inicioMes);
         List<Marcacao> dias7 = aPartirDe(doPeriodo, inicio7Dias);
-        List<RegistroPonto> hoje =
-                registroPontoRepositorio
-                        .findByFuncionarioIdAndHoraMarcacaoBetweenOrderByHoraMarcacaoAsc(
-                                f.getId(), inicioDia, agora);
+        List<Marcacao> hoje = aPartirDe(doPeriodo, inicioDia);
 
         boolean dentroDoTrabalho =
                 !hoje.isEmpty() && hoje.get(hoje.size() - 1).getTipoMarcacao().isEntrada();
@@ -119,16 +133,16 @@ public class DashboardServico {
                         horasSemana,
                         jornadaServico.vigenciasDe(f),
                         segunda,
-                        jornadaServico.diasDeTrabalho(f, segunda, segunda.plusDays(6)));
+                        jornadaServico.diasDe(f, segunda, segunda.plusDays(6)));
 
         double saldo = bancoHorasServico.getSaldoAtual(matricula);
 
         List<RegistroPontoDTO> historico =
-                registroPontoServico.toDTOEfetivas(
-                        dias7.stream()
-                                .sorted(Comparator.comparing(Marcacao::getHoraMarcacao).reversed())
-                                .limit(10)
-                                .collect(Collectors.toList()));
+                registroPontoServico.recentesParaExibir(
+                        dias7,
+                        marcacoesEfetivas.desconsideradasDoFuncionario(
+                                f.getId(), inicio7Dias, agora),
+                        TAMANHO_DO_HISTORICO_RECENTE);
 
         DashboardFuncionarioDTO dto = new DashboardFuncionarioDTO();
         dto.setNomeFuncionario(f.getNome());
@@ -157,10 +171,9 @@ public class DashboardServico {
             double trabalhadas,
             List<Vigencia> vigencias,
             LocalDate segunda,
-            Predicate<LocalDate> diasDeTrabalho) {
+            DiasDoFuncionario dias) {
         double esperado =
-                jornadaServico.horasEsperadas(
-                        vigencias, segunda, segunda.plusDays(6), diasDeTrabalho);
+                jornadaServico.horasEsperadas(vigencias, segunda, segunda.plusDays(6), dias);
         return Math.max(0, Math.round((trabalhadas - esperado) * 100.0) / 100.0);
     }
 
@@ -208,8 +221,8 @@ public class DashboardServico {
                 semana.stream().collect(Collectors.groupingBy(Marcacao::idDoFuncionario));
         // Uma consulta para as vigências e uma para os feriados de todos (sem N+1).
         Map<Long, List<Vigencia>> vigencias = jornadaServico.vigenciasDe(funcionarios);
-        Map<Long, Predicate<LocalDate>> diasDeTrabalho =
-                jornadaServico.diasDeTrabalho(funcionarios, segunda, segunda.plusDays(6));
+        Map<Long, DiasDoFuncionario> dias =
+                jornadaServico.diasDe(funcionarios, segunda, segunda.plusDays(6));
 
         return funcionarios.stream()
                 .map(f -> {
@@ -218,10 +231,7 @@ public class DashboardServico {
                                     porFunc.getOrDefault(f.getId(), Collections.emptyList()));
                     double extras =
                             horasAlemDaSemana(
-                                    total,
-                                    vigencias.get(f.getId()),
-                                    segunda,
-                                    diasDeTrabalho.get(f.getId()));
+                                    total, vigencias.get(f.getId()), segunda, dias.get(f.getId()));
                     DashboardAdminDTO.FuncionarioResumoDTO r =
                             new DashboardAdminDTO.FuncionarioResumoDTO();
                     r.setNome(f.getNome());

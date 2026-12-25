@@ -2,30 +2,38 @@ package com.app.registro_ponto.servico;
 
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import com.app.registro_ponto.dominio.Cpf;
+import com.app.registro_ponto.dominio.PadraoDeJornada;
 import com.app.registro_ponto.dominio.PoliticaDeSenha;
 import com.app.registro_ponto.dto.FuncionarioAtualizacaoDTO;
 import com.app.registro_ponto.dto.FuncionarioDTO;
 import com.app.registro_ponto.dto.FuncionarioResumoDTO;
+import com.app.registro_ponto.dto.PadraoDeJornadaDTO;
 import com.app.registro_ponto.dto.VinculoEmLoteDTO;
 import com.app.registro_ponto.modelo.Cargo;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Funcionario;
+import com.app.registro_ponto.modelo.SolicitacaoRecuperacaoSenha.MotivoDeEncerramento;
 import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.observabilidade.EventosDeSeguranca;
 import com.app.registro_ponto.repositorio.CargoRepositorio;
 import com.app.registro_ponto.repositorio.EstabelecimentoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.UsuarioRepositorio;
+import com.app.registro_ponto.servico.JornadaServico.NovaJornada;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,7 +45,7 @@ public class FuncionarioServico {
 
     private static final Logger LOG = LoggerFactory.getLogger(FuncionarioServico.class);
     private static final int TAMANHO_MAXIMO_DO_LOTE = 200;
-    private static final int CARGA_PADRAO = 44;
+    private static final BigDecimal CARGA_PADRAO = BigDecimal.valueOf(44);
 
     /** Alteração sem usuário autenticado (carga inicial do sistema, por exemplo). */
     private static final String SEM_AUTOR = "sistema";
@@ -50,6 +58,8 @@ public class FuncionarioServico {
     private final EstabelecimentoRepositorio estabelecimentoRepositorio;
     private final GeradorDeSenhaProvisoria geradorDeSenha;
     private final JornadaServico jornadaServico;
+    private final RecuperacaoSenhaServico recuperacao;
+    private final GuardaDeAcesso guarda;
     private final Clock relogio;
 
     public FuncionarioServico(
@@ -61,7 +71,11 @@ public class FuncionarioServico {
             EstabelecimentoRepositorio estabelecimentoRepositorio,
             GeradorDeSenhaProvisoria geradorDeSenha,
             JornadaServico jornadaServico,
+            RecuperacaoSenhaServico recuperacao,
+            GuardaDeAcesso guarda,
             Clock relogio) {
+        this.recuperacao = recuperacao;
+        this.guarda = guarda;
         this.funcionarioRepositorio = funcionarioRepositorio;
         this.cargoRepositorio = cargoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
@@ -84,9 +98,8 @@ public class FuncionarioServico {
         boolean senhaGerada = dto.getSenha() == null || dto.getSenha().isBlank();
         String senhaBruta = senhaGerada ? geradorDeSenha.gerar() : dto.getSenha();
         PoliticaDeSenha.validar(senhaBruta, dto.getMatricula(), dto.getMatricula());
-        int carga =
-                dto.getCargaHorariaSemanal() != null ? dto.getCargaHorariaSemanal() : CARGA_PADRAO;
-        JornadaServico.validarCarga(carga);
+        PadraoDeJornada padrao = paraDominio(dto.getPadraoDeJornada());
+        BigDecimal carga = cargaDoCadastro(dto.getCargaHorariaSemanal(), padrao);
         if (funcionarioRepositorio.existsByMatricula(dto.getMatricula())) {
             throw new IllegalArgumentException("Matrícula já cadastrada.");
         }
@@ -106,6 +119,8 @@ public class FuncionarioServico {
         f.setTurno(
                 dto.getTurno() != null && !dto.getTurno().isBlank() ? dto.getTurno() : "Comercial");
         f.setCargaHorariaSemanal(carga);
+        f.setPrimeiroDiaDeTrabalho(
+                jornadaServico.validarPrimeiroDia(dto.getPrimeiroDiaDeTrabalho(), true));
         if (dto.getCargoId() != null) {
             Cargo cargo =
                     cargoRepositorio
@@ -118,7 +133,7 @@ public class FuncionarioServico {
             f.setCargo(null);
         }
         f = gravarFuncionario(f);
-        jornadaServico.registrarInicial(f, carga, quemAltera());
+        jornadaServico.registrarInicial(f, carga, padrao, quemAltera());
 
         Usuario u = new Usuario();
         u.setLogin(dto.getMatricula());
@@ -150,23 +165,32 @@ public class FuncionarioServico {
                                         "Usuário de login não encontrado para este funcionário."));
         exigirAdminSeAlvoForAdmin(u);
         if (dto.getPerfil() != null && !dto.getPerfil().isBlank()) {
-            exigirAdminParaAtribuir(parsePerfil(dto.getPerfil(), u.getPerfil()));
+            exigirAdminParaTrocarPerfil(u.getPerfil(), parsePerfil(dto.getPerfil(), u.getPerfil()));
             exigirAdminParaMudarOProprioPerfil(f);
         }
+        if (dto.getNovaSenha() != null && !dto.getNovaSenha().isBlank()) {
+            exigirAdminParaDefinirSenhaDeRh(u);
+        }
         if (deixaDeSerAdministradorAtivo(u, dto)) {
-            exigirOutroAdministradorAtivo(u);
+            guarda.exigirOutroAdministradorAtivo(u);
         }
 
-        LocalDate cargaDesde =
-                dto.getCargaHorariaSemanal() == null
-                        ? null
-                        : jornadaServico.validarNovaCarga(
-                                dto.getCargaHorariaSemanal(), dto.getCargaVigenteDesde());
+        Optional<NovaJornada> novaJornada =
+                jornadaServico.validarNovaJornada(
+                        f,
+                        dto.getCargaHorariaSemanal(),
+                        paraDominio(dto.getPadraoDeJornada()),
+                        Boolean.TRUE.equals(dto.getRemoverPadraoDeJornada()),
+                        dto.getCargaVigenteDesde());
         Cpf novoCpf = cpfParaAtualizar(f, dto.getCpf());
         Estabelecimento novoEstabelecimento =
                 dto.getEstabelecimentoId() == null
                         ? null
                         : buscarEstabelecimento(dto.getEstabelecimentoId());
+        LocalDate novoPrimeiroDia =
+                dto.getPrimeiroDiaDeTrabalho() == null
+                        ? null
+                        : jornadaServico.validarPrimeiroDia(dto.getPrimeiroDiaDeTrabalho(), false);
 
         if (dto.getNome() != null && !dto.getNome().isBlank()) {
             f.setNome(dto.getNome().trim());
@@ -174,13 +198,12 @@ public class FuncionarioServico {
         if (dto.getTurno() != null && !dto.getTurno().isBlank()) {
             f.setTurno(dto.getTurno().trim());
         }
-        if (cargaDesde != null) {
-            jornadaServico.registrarNovaCarga(
-                    f, dto.getCargaHorariaSemanal(), cargaDesde, quemAltera());
-            // A coluna do cadastro acompanha a carga de hoje; uma carga futura só vale na data.
-            if (cargaDesde.equals(LocalDate.now(relogio))) {
-                f.setCargaHorariaSemanal(dto.getCargaHorariaSemanal());
-            }
+        if (novoPrimeiroDia != null) {
+            f.setPrimeiroDiaDeTrabalho(novoPrimeiroDia);
+        }
+
+        if (novaJornada.isPresent()) {
+            registrarJornada(f, novaJornada.get());
         }
 
         if (Boolean.TRUE.equals(dto.getRemoverCargo())) {
@@ -270,7 +293,7 @@ public class FuncionarioServico {
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
         Usuario alvo = usuarioDe(f);
         exigirAdminSeAlvoForAdmin(alvo);
-        exigirOutroAdministradorAtivo(alvo);
+        guarda.exigirOutroAdministradorAtivo(alvo);
         aplicarAtivo(f, false);
         f = funcionarioRepositorio.save(f);
         return toResumo(f);
@@ -289,6 +312,25 @@ public class FuncionarioServico {
         return toResumo(f);
     }
 
+    /**
+     * Gera uma senha provisória aleatória (a mesma do cadastro) e devolve o texto uma única vez,
+     * para o RH entregar à pessoa. Encerra o pedido "Esqueci minha senha", se houver.
+     */
+    @Transactional
+    public String gerarSenhaProvisoria(Long id) {
+        Funcionario f =
+                funcionarioRepositorio
+                        .findById(id)
+                        .orElseThrow(
+                                () -> new IllegalArgumentException("Funcionário não encontrado."));
+        Usuario alvo = usuarioDe(f);
+        exigirAdminSeAlvoForAdmin(alvo);
+        exigirAdminParaDefinirSenhaDeRh(alvo);
+        String senha = geradorDeSenha.gerar();
+        redefinirSenha(f, senha);
+        return senha;
+    }
+
     @Transactional
     public void redefinirSenha(Long id, String novaSenha) {
         if (novaSenha == null || novaSenha.isBlank()) {
@@ -299,7 +341,9 @@ public class FuncionarioServico {
                         .findById(id)
                         .orElseThrow(
                                 () -> new IllegalArgumentException("Funcionário não encontrado."));
-        exigirAdminSeAlvoForAdmin(usuarioDe(f));
+        Usuario alvo = usuarioDe(f);
+        exigirAdminSeAlvoForAdmin(alvo);
+        exigirAdminParaDefinirSenhaDeRh(alvo);
         redefinirSenha(f, novaSenha.trim());
     }
 
@@ -307,10 +351,7 @@ public class FuncionarioServico {
         f.setAtivo(ativo);
         usuarioRepositorio
                 .findByFuncionarioId(f.getId())
-                .ifPresent(u -> {
-                    u.setAtivo(ativo);
-                    usuarioRepositorio.save(u);
-                });
+                .ifPresent(u -> guarda.aplicarAtivo(u, ativo));
     }
 
     private void redefinirSenha(Funcionario f, String novaSenha) {
@@ -324,6 +365,10 @@ public class FuncionarioServico {
         // Definida por outra pessoa: continua provisória e derruba os tokens que a conta já tinha.
         u.definirSenha(passwordEncoder.encode(novaSenha), true, Instant.now(relogio));
         usuarioRepositorio.save(u);
+        Usuario autor = permissaoServico.usuarioAtual().orElse(null);
+        EventosDeSeguranca.senhaDefinidaPeloRh(u.getId(), autor == null ? null : autor.getId());
+        recuperacao.encerrarPendenteDe(
+                u.getId(), MotivoDeEncerramento.SENHA_REDEFINIDA_PELO_RH, autor);
     }
 
     /**
@@ -331,10 +376,12 @@ public class FuncionarioServico {
      * inteira, não uma por funcionário.
      */
     @Transactional(readOnly = true)
-    public Page<FuncionarioResumoDTO> listarTodos(int pagina, int tamanho) {
+    public Page<FuncionarioResumoDTO> listarTodos(Boolean ativo, int pagina, int tamanho) {
+        Pageable pedido = PaginacaoDaApi.pedido(pagina, tamanho, Sort.by("nome").ascending());
         Page<Funcionario> encontrados =
-                funcionarioRepositorio.findAllComCargo(
-                        PaginacaoDaApi.pedido(pagina, tamanho, Sort.by("nome").ascending()));
+                ativo == null
+                        ? funcionarioRepositorio.findAllComCargo(pedido)
+                        : funcionarioRepositorio.findComCargoPorSituacao(ativo, pedido);
         List<Long> ids = encontrados.getContent().stream().map(Funcionario::getId).toList();
         Map<Long, Usuario> usuarios =
                 ids.isEmpty()
@@ -374,13 +421,36 @@ public class FuncionarioServico {
         Usuario.Perfil perfil = u == null ? Usuario.Perfil.FUNCIONARIO : u.getPerfil();
         FuncionarioResumoDTO dto = FuncionarioResumoDTO.from(f, perfil.name(), perfil.getLabel());
         dto.setCargaHorariaSemanal(jornadaServico.cargaDeHoje(vigencias));
+        dto.setPadraoDeJornada(PadraoDeJornadaDTO.de(jornadaServico.padraoDeHoje(vigencias)));
         jornadaServico
                 .proximaVigencia(vigencias)
                 .ifPresent(v -> {
                     dto.setProximaCargaHorariaSemanal(v.cargaSemanal());
                     dto.setProximaCargaVigenteDesde(v.desde());
+                    dto.setProximoPadraoDeJornada(PadraoDeJornadaDTO.de(v.padrao()));
                 });
         return dto;
+    }
+
+    private void registrarJornada(Funcionario f, NovaJornada nova) {
+        jornadaServico.registrarNovaJornada(f, nova, quemAltera());
+        // A coluna do cadastro acompanha a carga de hoje; uma carga futura só vale na data.
+        if (nova.desde().equals(LocalDate.now(relogio))) {
+            f.setCargaHorariaSemanal(nova.carga());
+        }
+    }
+
+    private static PadraoDeJornada paraDominio(PadraoDeJornadaDTO dto) {
+        return dto == null ? null : dto.paraDominio();
+    }
+
+    private static BigDecimal cargaDoCadastro(BigDecimal informada, PadraoDeJornada padrao) {
+        if (padrao != null) {
+            return JornadaServico.cargaDoPadrao(informada, padrao);
+        }
+        BigDecimal carga = informada != null ? informada : CARGA_PADRAO;
+        JornadaServico.validarCarga(carga);
+        return carga;
     }
 
     /** Login de quem faz a alteração, guardado no histórico da carga. */
@@ -473,23 +543,30 @@ public class FuncionarioServico {
     }
 
     /**
-     * Antes de desativar ou rebaixar um administrador ativo, confere (com as linhas bloqueadas) que
-     * sobra outro. Quem não é administrador ativo passa direto.
+     * Quem define a senha de uma conta RH pode usá-la, e o RH trata marcações: só um administrador
+     * define.
      */
-    private void exigirOutroAdministradorAtivo(Usuario alvo) {
-        if (alvo == null || alvo.getPerfil() != Usuario.Perfil.ADMIN || !alvo.isAtivo()) {
-            return;
-        }
-        boolean haOutro =
-                usuarioRepositorio.administradoresAtivosBloqueados().stream()
-                        .anyMatch(admin -> !admin.getId().equals(alvo.getId()));
-        if (!haOutro) {
-            LOG.warn("Recusado: desativar ou rebaixar o último administrador ativo");
-            throw new UltimoAdministradorException();
+    private void exigirAdminParaDefinirSenhaDeRh(Usuario alvo) {
+        if (alvo != null && alvo.getPerfil() == Usuario.Perfil.RH && !permissaoServico.ehAdmin()) {
+            negar("redefinir a senha de uma conta RH");
         }
     }
 
-    /** Só um administrador concede os perfis ADMIN e AUDITOR. */
+    /**
+     * Sair do perfil RH também é do administrador: rebaixar a conta e redefinir a senha em seguida
+     * contornaria a regra acima. Reenviar o perfil atual não é uma troca.
+     */
+    private void exigirAdminParaTrocarPerfil(Usuario.Perfil atual, Usuario.Perfil novo) {
+        if (atual == novo) {
+            return;
+        }
+        exigirAdminParaAtribuir(novo);
+        if (atual == Usuario.Perfil.RH && !permissaoServico.ehAdmin()) {
+            negar("alterar o perfil de uma conta RH");
+        }
+    }
+
+    /** Só um administrador concede os perfis ADMIN, AUDITOR e RH. */
     private void exigirAdminParaAtribuir(Usuario.Perfil perfil) {
         if (permissaoServico.ehAdmin()) {
             return;
@@ -499,6 +576,9 @@ public class FuncionarioServico {
         }
         if (perfil == Usuario.Perfil.AUDITOR) {
             negar("atribuir o perfil de auditor");
+        }
+        if (perfil == Usuario.Perfil.RH) {
+            negar("atribuir o perfil de RH");
         }
     }
 

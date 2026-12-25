@@ -19,13 +19,28 @@ import org.springframework.util.StreamUtils;
 class FrontSemInlineTest {
 
     private static final List<String> PAGINAS =
-            List.of("static/index.html", "static/dashboard.html", "static/trocar-senha.html");
+            List.of(
+                    "static/index.html",
+                    "static/dashboard.html",
+                    "static/trocar-senha.html",
+                    "static/esqueci-senha.html");
     private static final List<String> SCRIPTS =
             List.of(
                     "static/js/api.js",
                     "static/js/auth.js",
                     "static/js/dashboard.js",
-                    "static/js/trocar-senha.js");
+                    "static/js/acessos.js",
+                    "static/js/espelho.js",
+                    "static/js/senha-visivel.js",
+                    "static/js/padrao-jornada.js",
+                    "static/js/escalas.js",
+                    "static/js/tratamento.js",
+                    "static/js/pwa.js",
+                    "static/sw.js",
+                    "static/js/bloqueio-ui.js",
+                    "static/js/tabelas-responsivas.js",
+                    "static/js/trocar-senha.js",
+                    "static/js/esqueci-senha.js");
 
     private static final Pattern ESTILO_INLINE =
             Pattern.compile("\sstyle\s*=", Pattern.CASE_INSENSITIVE);

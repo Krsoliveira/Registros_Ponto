@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -27,12 +28,16 @@ public class Funcionario {
     @Column(nullable = false)
     private String turno;
 
-    @Column(name = "carga_horaria_semanal", nullable = false)
+    @Column(name = "carga_horaria_semanal", nullable = false, precision = 5, scale = 2)
     @NotNull
-    private Integer cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
 
     @Column(nullable = false)
     private boolean ativo = true;
+
+    /** Primeiro dia em que o esperado de trabalho passa a contar (# início de jornada). */
+    @Column(name = "primeiro_dia_de_trabalho", nullable = false)
+    private LocalDate primeiroDiaDeTrabalho;
 
     @CreationTimestamp
     @Column(name = "data_cadastro", updatable = false)
@@ -52,11 +57,21 @@ public class Funcionario {
 
     public Funcionario() {}
 
-    public Funcionario(String matricula, String nome, String turno, Integer cargaHorariaSemanal) {
+    public Funcionario(
+            String matricula, String nome, String turno, BigDecimal cargaHorariaSemanal) {
         this.matricula = matricula;
         this.nome = nome;
         this.turno = turno != null ? turno : "Comercial";
-        this.cargaHorariaSemanal = cargaHorariaSemanal != null ? cargaHorariaSemanal : 44;
+        this.cargaHorariaSemanal =
+                cargaHorariaSemanal != null ? cargaHorariaSemanal : BigDecimal.valueOf(44);
+    }
+
+    public Funcionario(String matricula, String nome, String turno, Integer cargaHorariaSemanal) {
+        this(
+                matricula,
+                nome,
+                turno,
+                cargaHorariaSemanal == null ? null : BigDecimal.valueOf(cargaHorariaSemanal));
     }
 
     public Long getId() {
@@ -91,11 +106,11 @@ public class Funcionario {
         this.turno = turno;
     }
 
-    public Integer getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
+    public void setCargaHorariaSemanal(BigDecimal cargaHorariaSemanal) {
         this.cargaHorariaSemanal = cargaHorariaSemanal;
     }
 
@@ -105,6 +120,14 @@ public class Funcionario {
 
     public void setAtivo(boolean ativo) {
         this.ativo = ativo;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
     }
 
     public LocalDate getDataCadastro() {

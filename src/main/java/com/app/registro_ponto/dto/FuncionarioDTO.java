@@ -1,10 +1,17 @@
 package com.app.registro_ponto.dto;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
 public class FuncionarioDTO {
     private String matricula;
     private String nome;
     private String turno;
-    private Integer cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
+
+    /** Jornada em ciclo (opcional). Com ela, a carga semanal é a média do ciclo. */
+    private PadraoDeJornadaDTO padraoDeJornada;
+
     private Long cargoId;
     private String senha;
 
@@ -15,6 +22,9 @@ public class FuncionarioDTO {
 
     /** ADMIN | RH | FUNCIONARIO — opcional no cadastro (padrão FUNCIONARIO) */
     private String perfil;
+
+    /** Dia em que o esperado de trabalho passa a contar; padrão = hoje. */
+    private LocalDate primeiroDiaDeTrabalho;
 
     public String getMatricula() {
         return matricula;
@@ -40,11 +50,11 @@ public class FuncionarioDTO {
         this.turno = turno;
     }
 
-    public Integer getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(Integer cargaHorariaSemanal) {
+    public void setCargaHorariaSemanal(BigDecimal cargaHorariaSemanal) {
         this.cargaHorariaSemanal = cargaHorariaSemanal;
     }
 
@@ -86,5 +96,21 @@ public class FuncionarioDTO {
 
     public void setPerfil(String perfil) {
         this.perfil = perfil;
+    }
+
+    public LocalDate getPrimeiroDiaDeTrabalho() {
+        return primeiroDiaDeTrabalho;
+    }
+
+    public void setPrimeiroDiaDeTrabalho(LocalDate primeiroDiaDeTrabalho) {
+        this.primeiroDiaDeTrabalho = primeiroDiaDeTrabalho;
+    }
+
+    public PadraoDeJornadaDTO getPadraoDeJornada() {
+        return padraoDeJornada;
+    }
+
+    public void setPadraoDeJornada(PadraoDeJornadaDTO padraoDeJornada) {
+        this.padraoDeJornada = padraoDeJornada;
     }
 }

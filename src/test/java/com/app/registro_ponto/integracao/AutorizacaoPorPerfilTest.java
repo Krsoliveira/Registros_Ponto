@@ -1,6 +1,9 @@
 package com.app.registro_ponto.integracao;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
@@ -86,6 +89,24 @@ class AutorizacaoPorPerfilTest extends IntegracaoBase {
                                         "{\"perfis\":[\"ADMIN\",\"RH\"]}")))
                 .isEqualTo(403);
         assertThat(status(consultar(token, "/api/dashboard/admin"))).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("tratar marcações nunca pode ser concedido ao perfil funcionário")
+    void tratarMarcacaoNaoVaiParaFuncionario() throws Exception {
+        String token = entrar(criarUsuario(Perfil.ADMIN));
+        String caminho = "/api/permissoes/recursos/TRATAR_MARCACAO";
+
+        assertThat(status(substituir(token, caminho, "{\"perfis\":[\"ADMIN\",\"FUNCIONARIO\"]}")))
+                .isEqualTo(400);
+        assertThat(status(substituir(token, caminho, "{\"perfis\":[\"ADMIN\",\"AUDITOR\"]}")))
+                .isEqualTo(400);
+        consultar(token, caminho)
+                .andExpect(
+                        org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
+                                .isOk())
+                .andExpect(jsonPath("$.perfisPermitidos", not(hasItem("FUNCIONARIO"))))
+                .andExpect(jsonPath("$.todosPerfis[*].codigo", not(hasItem("FUNCIONARIO"))));
     }
 
     @Test

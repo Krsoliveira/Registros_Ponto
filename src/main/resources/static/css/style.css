@@ -132,9 +132,23 @@ a {
   margin-bottom: 32px;
 }
 
-.login-icon {
-  font-size: 2.5rem;
-  margin-bottom: 12px;
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+}
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sidebar-logo .brand-mark {
+  width: 32px;
+  height: 32px;
+  margin: 0;
 }
 
 .login-header h1 {
@@ -202,6 +216,39 @@ select option {
 }
 .styled-select {
   cursor: pointer;
+}
+
+/* Campo de senha com o botão de mostrar (senha-visivel.js). */
+.senha-campo {
+  position: relative;
+}
+.senha-campo input {
+  padding-right: 92px;
+}
+.senha-botao {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  padding: 8px 10px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.senha-botao:hover {
+  color: var(--text);
+}
+.senha-botao:focus-visible {
+  outline: 2px solid var(--primary);
+}
+/* O Edge tem o próprio botão de revelar: sem isto ficariam dois. */
+input::-ms-reveal {
+  display: none;
 }
 
 .btn-full {
@@ -292,9 +339,6 @@ select option {
   align-items: center;
   gap: 10px;
   border-bottom: 1px solid var(--glass-border);
-}
-.logo-icon {
-  font-size: 1.5rem;
 }
 
 .sidebar-nav {
@@ -634,6 +678,7 @@ select option {
 }
 .badge {
   display: inline-block;
+  white-space: nowrap;
   padding: 2px 10px;
   border-radius: 20px;
   font-size: 0.72rem;
@@ -647,6 +692,14 @@ select option {
 .badge-out {
   background: rgba(248, 113, 113, 0.15);
   color: var(--danger);
+}
+.badge-desconsiderada {
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--text-muted);
+}
+del {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
 }
 .badge-aberto {
   background: rgba(251, 146, 60, 0.15);
@@ -822,6 +875,45 @@ select option {
   text-align: right;
   color: var(--text-muted);
 }
+/* Tratamento de marcações pelo RH. */
+.tratamento-incluir {
+  margin: 20px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+}
+.tratamento-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 7.5rem auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tratamento-aviso {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+.tratamento-alvo {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.tratamento-previa {
+  margin-top: 20px;
+  padding: 16px;
+  border: 2px solid var(--primary);
+  border-radius: 10px;
+}
+.tratamento-previa ul {
+  margin: 6px 0 12px 20px;
+}
+@media (max-width: 600px) {
+  .tratamento-linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tratamento-linha select {
+    grid-column: 1 / -1;
+  }
+}
 #minhasInclusoes {
   margin-top: 20px;
 }
@@ -836,6 +928,16 @@ select option {
 }
 .ponto-msg.error {
   color: var(--danger);
+}
+.ponto-msg.warning {
+  color: var(--warning);
+}
+.ponto-msg:empty {
+  display: none;
+}
+/* Aviso que abre o painel: sem a margem de cima da mensagem comum. */
+.panel-body > .ponto-msg:first-child {
+  margin-top: 0;
 }
 
 /* --- CADASTRO FORM --- */
@@ -1196,6 +1298,16 @@ select option {
   display: flex;
   flex-direction: column;
 }
+/* Flex em vez de grade: a matrícula só aparece para quem tem cadastro, e no celular os campos quebram. */
+.espelho-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+.espelho-row .field-group {
+  flex: 1 1 200px;
+}
 .user-details {
   flex: 1;
   min-width: 0;
@@ -1361,4 +1473,161 @@ select option {
 .acoes-da-linha {
   display: flex;
   gap: 6px;
+}
+
+/* --- CELULAR: TABELA EMPILHADA, ALVOS DE TOQUE E ESPACOS (ux) ---
+   Tabela com 3 ou mais colunas deixa de rolar por dentro do painel: cada linha vira um cartao, com o
+   nome da coluna ao lado do dado (js/tabelas-responsivas.js marca a tabela e copia o cabecalho para
+   data-label). Assim o Local e os botoes de acao nunca ficam fora da tela. O cabecalho continua no
+   HTML, so escondido (leitor de tela). */
+@media (max-width: 600px) {
+  .tabela-empilhada,
+  .tabela-empilhada tbody,
+  .tabela-empilhada tr {
+    display: block;
+    width: 100%;
+  }
+  .tabela-empilhada thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tabela-empilhada tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .tabela-empilhada tr:last-child {
+    border-bottom: none;
+  }
+  .tabela-empilhada td {
+    display: block;
+    position: relative;
+    padding: 4px 0 4px 42%;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+    min-height: 1.4em;
+  }
+  .tabela-empilhada td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 38%;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    overflow-wrap: normal;
+  }
+  /* Sem rotulo (aviso de lista vazia, botoes de acao): usa a largura toda. */
+  .tabela-empilhada td:not([data-label]) {
+    padding-left: 0;
+  }
+  .tabela-empilhada td:not([data-label])::before {
+    content: none;
+  }
+  .tabela-empilhada tr:hover td {
+    background: none;
+  }
+  /* Sem rolagem lateral, a sombra de "tem mais conteudo" so deixaria faixas claras nas bordas. */
+  .panel-body {
+    background: none;
+  }
+  .tabela-empilhada .acoes-da-linha {
+    flex-wrap: wrap;
+  }
+  .link-mapa {
+    overflow-wrap: anywhere;
+  }
+  /* Alvo de toque: 44 px (WCAG 2.2, recomendacao de uso no celular). */
+  .btn-sm,
+  .btn-cancelar {
+    min-height: 44px;
+  }
+  /* O botao que o aviso manda usar nao pode parecer um chip desativado no canto. */
+  #btnAbrirInclusao {
+    width: 100%;
+    justify-content: center;
+  }
+  /* "Pagina x de y" e os dois botoes quebram juntos, sem uma linha sozinha para o "Proxima". */
+  #audFuncPaginacao,
+  #audPaginacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+/* Os quatro horarios da escala em pares (2x2) no celular, em vez de quatro linhas inteiras. */
+@media (max-width: 768px) {
+  .field-row.horarios-da-escala {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* --- PADRÃO DE JORNADA (cadastro e edição) --- */
+.padrao-bloco {
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+  min-width: 0;
+}
+.padrao-bloco legend {
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.padrao-atalhos {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.padrao-dias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0 10px;
+}
+.padrao-dias input {
+  width: 100%;
+}
+.padrao-feriado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  min-height: 44px;
+}
+.padrao-feriado input {
+  width: auto;
+}
+.padrao-aviso {
+  margin: -6px 0 18px;
+}
+.field-group input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* --- FUNCIONÁRIOS: ações da linha, filtro e botões do formulário --- */
+.acoes-da-linha {
+  white-space: nowrap;
+}
+.acoes-da-linha .btn-sm + .btn-sm {
+  margin-left: 6px;
+}
+.func-filtro {
+  max-width: 220px;
+}
+.form-acoes {
+  display: flex;
+  gap: 10px;
+}
+.form-acoes .btn-full {
+  flex: 1;
 }

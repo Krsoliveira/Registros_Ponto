@@ -1,11 +1,13 @@
 package com.app.registro_ponto.dto;
 
+import com.app.registro_ponto.dominio.CalculoDaJornada;
+import java.math.BigDecimal;
 import java.util.List;
 
 public class ResumoDTO {
     private String nomeFuncionario;
     private String turno;
-    private int cargaHorariaSemanal;
+    private BigDecimal cargaHorariaSemanal;
     private double totalHoras;
     private double horasExtras;
     private double saldoBancoHoras;
@@ -22,14 +24,14 @@ public class ResumoDTO {
     public ResumoDTO(
             String nomeFuncionario,
             String turno,
-            int cargaHorariaSemanal,
+            BigDecimal cargaHorariaSemanal,
             double totalHoras,
             double horasExtras,
             double saldoBancoHoras,
             List<RegistroPontoDTO> registros) {
         this.nomeFuncionario = nomeFuncionario;
         this.turno = turno;
-        this.cargaHorariaSemanal = cargaHorariaSemanal;
+        this.cargaHorariaSemanal = CalculoDaJornada.paraResposta(cargaHorariaSemanal);
         this.totalHoras = totalHoras;
         this.horasExtras = horasExtras;
         this.saldoBancoHoras = saldoBancoHoras;
@@ -52,12 +54,12 @@ public class ResumoDTO {
         this.turno = v;
     }
 
-    public int getCargaHorariaSemanal() {
+    public BigDecimal getCargaHorariaSemanal() {
         return cargaHorariaSemanal;
     }
 
-    public void setCargaHorariaSemanal(int v) {
-        this.cargaHorariaSemanal = v;
+    public void setCargaHorariaSemanal(BigDecimal v) {
+        this.cargaHorariaSemanal = CalculoDaJornada.paraResposta(v);
     }
 
     public double getTotalHoras() {

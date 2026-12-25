@@ -13,6 +13,7 @@ import com.app.registro_ponto.servico.InclusaoDeMarcacaoServico;
 import com.app.registro_ponto.servico.PaginacaoDaApi;
 import com.app.registro_ponto.servico.PendenciasDaEquipeServico;
 import com.app.registro_ponto.servico.RegistroPontoServico;
+import com.app.registro_ponto.servico.TratamentoDeMarcacaoServico;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
@@ -33,6 +34,7 @@ public class RegistroPontoControlador {
     private final BancoHorasServico bancoHorasServico;
     private final InclusaoDeMarcacaoServico inclusoes;
     private final PendenciasDaEquipeServico pendenciasDaEquipe;
+    private final TratamentoDeMarcacaoServico tratamentos;
     private final Clock relogio;
 
     public RegistroPontoControlador(
@@ -40,11 +42,13 @@ public class RegistroPontoControlador {
             BancoHorasServico bancoHorasServico,
             InclusaoDeMarcacaoServico inclusoes,
             PendenciasDaEquipeServico pendenciasDaEquipe,
+            TratamentoDeMarcacaoServico tratamentos,
             Clock relogio) {
         this.registroPontoServico = registroPontoServico;
         this.bancoHorasServico = bancoHorasServico;
         this.inclusoes = inclusoes;
         this.pendenciasDaEquipe = pendenciasDaEquipe;
+        this.tratamentos = tratamentos;
         this.relogio = relogio;
     }
 
@@ -54,6 +58,7 @@ public class RegistroPontoControlador {
         TiposDisponiveisDTO tipos =
                 registroPontoServico.getTiposDisponiveis(resolverMatricula(usuario));
         tipos.setInclusaoDeMarcacaoHabilitada(inclusoes.habilitada());
+        tipos.setTratamentoDeMarcacaoHabilitado(tratamentos.habilitada());
         tipos.setDiasDaJanelaDeInclusao(JanelaDeTratamento.DIAS);
         return ResponseEntity.ok(tipos);
     }
