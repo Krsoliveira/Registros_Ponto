@@ -36,8 +36,14 @@ async function carregarFerias() {
   const pedido = ++consultaDeFerias;
   const corpo = document.querySelector('#tableFerias tbody');
   corpo.replaceChildren();
+  const tabelaOcorrencias = document.getElementById('tableFeriasOcorrencias');
+  const msgOcorrencias = document.getElementById('feriasOcorrenciasMsg');
+  tabelaOcorrencias.querySelector('tbody').replaceChildren();
+  tabelaOcorrencias.hidden = true;
+  msgOcorrencias.textContent = id ? 'Carregando ocorrências…' : 'Selecione um colaborador.';
   cancelarFormularioDeFerias();
   if (!id) return;
+  carregarOcorrenciasDeFerias(id, pedido, tabelaOcorrencias, msgOcorrencias);
   try {
     const res = await API.get(`/ferias?funcionarioId=${id}`);
     if (!res.ok) throw new Error(await motivoDaRecusa(res));
@@ -66,6 +72,24 @@ async function carregarFerias() {
     });
   } catch (e) {
     if (pedido === consultaDeFerias) mensagemDeFerias(e.message || 'Erro de conexão.', 'error');
+  }
+}
+
+async function carregarOcorrenciasDeFerias(id, pedido, tabela, mensagem) {
+  try {
+    const res = await API.get(`/ferias/ocorrencias?funcionarioId=${id}`);
+    if (!res.ok) throw new Error(await motivoDaRecusa(res));
+    const lista = await res.json();
+    if (pedido !== consultaDeFerias) return;
+    mensagem.textContent = lista.length ? 'Dias com marcações durante férias.' : 'Nenhuma ocorrência.';
+    tabela.hidden = !lista.length;
+    lista.forEach((ocorrencia) => {
+      const linha = tabela.querySelector('tbody').insertRow();
+      linha.insertCell().textContent = dataBr(ocorrencia.data);
+      linha.insertCell().textContent = ocorrencia.marcacoes;
+    });
+  } catch (e) {
+    if (pedido === consultaDeFerias) mensagem.textContent = e.message || 'Erro ao carregar ocorrências.';
   }
 }
 

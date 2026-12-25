@@ -104,12 +104,6 @@ public class InclusaoDeMarcacaoServico {
         registroPontoServico.exigirCadastroCompleto(funcionario);
         String justificativa = justificativaValida(pedido);
         List<Nova> novas = novasValidas(pedido);
-        if (novas.stream()
-                .map(n -> n.hora().toLocalDate())
-                .distinct()
-                .anyMatch(dia -> jornada.feriasAte(funcionario.getId(), dia).isPresent())) {
-            throw new IllegalArgumentException("Para registrar trabalho em férias, procure o RH.");
-        }
         exigirDiasNaoTratados(funcionario, novas);
         exigirSequenciaCoerente(funcionario, novas);
         return gravar(ator, funcionario, novas, justificativa, "", null);

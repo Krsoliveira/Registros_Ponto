@@ -8,6 +8,7 @@ import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.repositorio.*;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class FeriasServico {
     private final RegistroPontoRepositorio registros;
     private final TratamentoMarcacaoRepositorio tratamentos;
     private final TrilhaServico trilha;
+    private final MarcacoesEfetivas marcacoesEfetivas;
     private final Clock relogio;
 
     public FeriasServico(
@@ -31,6 +33,7 @@ public class FeriasServico {
             RegistroPontoRepositorio registros,
             TratamentoMarcacaoRepositorio tratamentos,
             TrilhaServico trilha,
+            MarcacoesEfetivas marcacoesEfetivas,
             Clock relogio) {
         this.periodos = periodos;
         this.cancelamentos = cancelamentos;
@@ -38,6 +41,7 @@ public class FeriasServico {
         this.registros = registros;
         this.tratamentos = tratamentos;
         this.trilha = trilha;
+        this.marcacoesEfetivas = marcacoesEfetivas;
         this.relogio = relogio;
     }
 
@@ -47,6 +51,29 @@ public class FeriasServico {
             throw new IllegalArgumentException("Funcionário não encontrado.");
         }
         return periodos.historico(funcionarioId).stream().map(FeriasDTO::de).toList();
+    }
+
+    /** Dias de trabalho com marcações efetivas dentro dos períodos de férias. */
+    @Transactional(readOnly = true)
+    public List<FeriasDTO.Ocorrencia> ocorrencias(Long funcionarioId) {
+        if (funcionarioId == null || !funcionarios.existsById(funcionarioId)) {
+            throw new IllegalArgumentException("Funcionário não encontrado.");
+        }
+        LocalDate hoje = LocalDate.now(relogio);
+        Map<LocalDate, Long> porDia = new TreeMap<>(Comparator.reverseOrder());
+        for (FeriasPeriodo periodo : periodos.historico(funcionarioId)) {
+            LocalDate fim = periodo.fimEfetivo().isAfter(hoje) ? hoje : periodo.fimEfetivo();
+            if (fim.isBefore(periodo.getInicio())) continue;
+            marcacoesEfetivas
+                    .doFuncionario(
+                            funcionarioId,
+                            periodo.getInicio().atStartOfDay(),
+                            fim.atTime(LocalTime.MAX))
+                    .forEach(m -> porDia.merge(m.getHoraMarcacao().toLocalDate(), 1L, Long::sum));
+        }
+        return porDia.entrySet().stream()
+                .map(e -> new FeriasDTO.Ocorrencia(e.getKey(), e.getValue()))
+                .toList();
     }
 
     @Transactional

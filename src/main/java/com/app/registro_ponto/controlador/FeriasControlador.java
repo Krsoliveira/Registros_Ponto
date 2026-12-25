@@ -23,6 +23,11 @@ public class FeriasControlador {
         return ferias.historico(funcionarioId);
     }
 
+    @GetMapping("/ocorrencias")
+    public List<FeriasDTO.Ocorrencia> ocorrencias(@RequestParam Long funcionarioId) {
+        return ferias.ocorrencias(funcionarioId);
+    }
+
     @PostMapping
     public FeriasDTO criar(
             @AuthenticationPrincipal Usuario ator, @RequestBody FeriasDTO.Criar pedido) {

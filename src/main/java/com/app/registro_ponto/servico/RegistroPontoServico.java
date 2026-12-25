@@ -73,12 +73,7 @@ public class RegistroPontoServico {
     public TiposDisponiveisDTO getTiposDisponiveis(String matricula) {
         Funcionario f = buscarFuncionario(matricula);
         TiposDisponiveisDTO dto = tiposDoDia(f);
-        jornadaServico
-                .feriasAte(f.getId(), LocalDate.now(relogio))
-                .ifPresent(ate -> {
-                    dto.setFeriasAte(ate);
-                    dto.setTipos(List.of());
-                });
+        jornadaServico.feriasAte(f.getId(), LocalDate.now(relogio)).ifPresent(dto::setFeriasAte);
         Optional<String> pendencia = pendenciaDoCadastro(f);
         dto.setCadastroCompleto(pendencia.isEmpty());
         dto.setPendenciaDoCadastro(pendencia.orElse(null));
@@ -169,10 +164,6 @@ public class RegistroPontoServico {
     public String baterPonto(String matricula, BaterPontoRequestDTO req) {
         Funcionario f = buscarFuncionarioBloqueado(matricula);
         exigirCadastroCompleto(f);
-        if (jornadaServico.feriasAte(f.getId(), LocalDate.now(relogio)).isPresent()) {
-            throw new IllegalArgumentException(
-                    "Marcação indisponível durante as férias. Procure o RH.");
-        }
         TiposDisponiveisDTO disponiveis = getTiposDisponiveis(matricula);
 
         TipoMarcacao tipo;
