@@ -1,0 +1,11 @@
+{
+  "name": "registro-ponto-testes-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test src/test/javascript/html-seguro.test.cjs"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0"
+  }
+}

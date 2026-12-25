@@ -46,3 +46,5 @@ lib/auth/
 .env
 
 frontend-deps/node_modules/
+# Dependências dos testes de JavaScript
+/node_modules/
