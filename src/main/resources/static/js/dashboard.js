@@ -209,14 +209,14 @@ function formatarInstanteComFuso(iso) {
 function auditoriaPaginacao(seletor, p, irPara) {
   const box = document.querySelector(seletor);
   if (!p || p.total === 0) {
-    box.innerHTML = '';
+    box.replaceChildren();
     return;
   }
   const anterior = p.pagina > 0;
   const proxima = p.pagina + 1 < p.totalPaginas;
-  box.innerHTML = `Página ${p.pagina + 1} de ${p.totalPaginas} · ${p.total} no total
+  renderizarHtml(box, `Página ${p.pagina + 1} de ${p.totalPaginas} · ${p.total} no total
     <button type="button" class="btn-sm" data-ir="${p.pagina - 1}" ${anterior ? '' : 'disabled'}>Anterior</button>
-    <button type="button" class="btn-sm" data-ir="${p.pagina + 1}" ${proxima ? '' : 'disabled'}>Próxima</button>`;
+    <button type="button" class="btn-sm" data-ir="${p.pagina + 1}" ${proxima ? '' : 'disabled'}>Próxima</button>`);
   box.querySelectorAll('button[data-ir]').forEach((b) =>
     b.addEventListener('click', () => irPara(parseInt(b.dataset.ir, 10)))
   );
@@ -231,12 +231,12 @@ async function auditoriaCarregarFuncionarios(pagina) {
         (busca ? `&busca=${encodeURIComponent(busca)}` : '')
     );
     if (!res.ok) {
-      tbody.innerHTML = `<tr><td colspan="2">${escapeHtml(await res.text())}</td></tr>`;
+      renderizarHtml(tbody, `<tr><td colspan="2">${escapeHtml(await res.text())}</td></tr>`);
       return;
     }
     const p = await res.json();
     auditoriaFuncionarios = p.itens;
-    tbody.innerHTML = p.itens.length
+    renderizarHtml(tbody, p.itens.length
       ? p.itens
           .map(
             (f) => `
@@ -246,7 +246,7 @@ async function auditoriaCarregarFuncionarios(pagina) {
             </tr>`
           )
           .join('')
-      : '<tr><td colspan="2">Nenhum funcionário encontrado.</td></tr>';
+      : '<tr><td colspan="2">Nenhum funcionário encontrado.</td></tr>');
     auditoriaPaginacao('#audFuncPaginacao', p, auditoriaCarregarFuncionarios);
   } catch (e) {
     console.error(e);
@@ -260,8 +260,8 @@ function auditoriaSelecionar(id) {
   auditoriaAlvo = f;
   document.getElementById('audAlvoNome').textContent = f.nome;
   document.getElementById('btnConsultarAuditoria').disabled = false;
-  document.querySelector('#tableAuditoriaMarcacoes tbody').innerHTML = '';
-  document.getElementById('audPaginacao').innerHTML = '';
+  document.querySelector('#tableAuditoriaMarcacoes tbody').replaceChildren();
+  document.getElementById('audPaginacao').replaceChildren();
   const msg = document.getElementById('audMsg');
   msg.textContent = '';
   definirMensagem(msg, '');
@@ -287,14 +287,14 @@ async function auditoriaConsultar(pagina) {
         `&pagina=${pagina}&tamanho=${AUDITORIA_TAMANHO_MARCACOES}`
     );
     if (!res.ok) {
-      tbody.innerHTML = '';
-      document.getElementById('audPaginacao').innerHTML = '';
+      tbody.replaceChildren();
+      document.getElementById('audPaginacao').replaceChildren();
       msg.textContent = (await res.text()) || 'Não foi possível consultar.';
       msg.classList.add('error');
       return;
     }
     const p = await res.json();
-    tbody.innerHTML = p.itens.length
+    renderizarHtml(tbody, p.itens.length
       ? p.itens
           .map(
             (m) => `
@@ -307,7 +307,7 @@ async function auditoriaConsultar(pagina) {
             </tr>`
           )
           .join('')
-      : '<tr><td colspan="5">Nenhuma marcação no período.</td></tr>';
+      : '<tr><td colspan="5">Nenhuma marcação no período.</td></tr>');
     auditoriaPaginacao('#audPaginacao', p, auditoriaConsultar);
     msg.textContent = `Consulta registrada na trilha (${new Date().toLocaleTimeString('pt-BR')}).`;
     msg.classList.add('success');
@@ -586,12 +586,12 @@ function renderTopExtras(lista) {
   const tbody = document.querySelector('#tableTopExtras tbody');
   const empty = document.getElementById('emptyTopExtras');
   if (!lista || !lista.length) {
-    tbody.innerHTML = '';
+    tbody.replaceChildren();
     empty.style.display = 'block';
     return;
   }
   empty.style.display = 'none';
-  tbody.innerHTML = lista
+  renderizarHtml(tbody, lista
     .map(
       (f) => `
         <tr>
@@ -600,7 +600,7 @@ function renderTopExtras(lista) {
             <td class="texto-sucesso negrito">+${f.horasExtras.toFixed(1)}h</td>
         </tr>`
     )
-    .join('');
+    .join(''));
 }
 
 function renderUltimosRegistros(lista) {
@@ -613,7 +613,7 @@ function renderUltimosRegistros(lista) {
     RETORNO_INTERMEDIARIO: 'badge-blue',
     SAIDA_FINAL: 'badge-out',
   };
-  tbody.innerHTML = (lista || [])
+  renderizarHtml(tbody, (lista || [])
     .map(
       (r) => `
         <tr>
@@ -623,7 +623,7 @@ function renderUltimosRegistros(lista) {
             <td class="texto-suave fs-80">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
-    .join('');
+    .join(''));
   if (!tbody.children.length) {
     tbody.replaceChildren(linhaUnicaDaTabela(4, 'Nenhum registro recente.'));
   }
@@ -807,7 +807,7 @@ function adicionarLinhaDeInclusao() {
   remover.type = 'button';
   remover.className = 'btn-cancelar inclusao-remover';
   remover.setAttribute('aria-label', 'Tirar esta marcação');
-  remover.innerHTML = '<i class="bi bi-x-lg"></i>';
+  renderizarHtml(remover, '<i class="bi bi-x-lg"></i>');
   remover.onclick = () => {
     if (linhas.children.length > 1) linha.remove();
     atualizarBotaoDeMaisMarcacao();
@@ -1201,7 +1201,7 @@ function renderHistorico(lista) {
     RETORNO_INTERMEDIARIO: 'badge-blue',
     SAIDA_FINAL: 'badge-out',
   };
-  tbody.innerHTML = (lista || [])
+  renderizarHtml(tbody, (lista || [])
     .map(
       (r) => `
         <tr>
@@ -1210,7 +1210,7 @@ function renderHistorico(lista) {
             <td class="texto-suave fs-80">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
         </tr>`
     )
-    .join('');
+    .join(''));
   if (!tbody.children.length) {
     tbody.replaceChildren(linhaUnicaDaTabela(3, 'Nenhuma marcação recente.'));
   }
@@ -1250,8 +1250,7 @@ async function carregarTiposPonto() {
     if (!res.ok) {
       const msg = await res.text();
       document.getElementById('statusTextPonto').textContent = 'Não disponível';
-      document.getElementById('tiposBtns').innerHTML =
-        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><br>${escapeHtml(msg || 'Erro ao carregar marcações.')}</div>`;
+      renderizarHtml(document.getElementById('tiposBtns'), `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><br>${escapeHtml(msg || 'Erro ao carregar marcações.')}</div>`);
       return;
     }
     const d = await res.json();
@@ -1273,8 +1272,7 @@ async function carregarTiposPonto() {
   } catch (e) {
     console.error(e);
     document.getElementById('statusTextPonto').textContent = 'Erro de conexão';
-    document.getElementById('tiposBtns').innerHTML =
-      '<div class="empty-state"><i class="bi bi-wifi-off"></i><br>Erro de conexão com o servidor.</div>';
+    renderizarHtml(document.getElementById('tiposBtns'), '<div class="empty-state"><i class="bi bi-wifi-off"></i><br>Erro de conexão com o servidor.</div>');
   }
 }
 
@@ -1289,7 +1287,7 @@ function mostrarAvisoDeCadastro(d) {
     : emFerias
     ? `Você está em férias até ${dataBr(d.feriasAte)}. Se trabalhar, registre o ponto. A ocorrência será sinalizada ao RH.`
     : '';
-  if (incompleto) document.getElementById('tiposBtns').innerHTML = '';
+  if (incompleto) document.getElementById('tiposBtns').replaceChildren();
   return incompleto;
 }
 
@@ -1312,23 +1310,21 @@ function avisoEsqueciEntrada(d) {
 
 function renderTiposBtns(d) {
   const container = document.getElementById('tiposBtns');
-  container.innerHTML = '';
+  container.replaceChildren();
 
   if (d.turnoEncerrado) {
-    container.innerHTML =
-      '<div class="empty-state"><i class="bi bi-check-circle"></i><br>Turno encerrado. Até amanhã!</div>';
+    renderizarHtml(container, '<div class="empty-state"><i class="bi bi-check-circle"></i><br>Turno encerrado. Até amanhã!</div>');
     return;
   }
   if (!d.tipos || !d.tipos.length) {
-    container.innerHTML =
-      '<div class="empty-state">Nenhuma marcação disponível.</div>';
+    renderizarHtml(container, '<div class="empty-state">Nenhuma marcação disponível.</div>');
     return;
   }
 
   d.tipos.forEach((t) => {
     const btn = document.createElement('button');
     btn.className = `btn-tipo btn-tipo-${t.cor}`;
-    btn.innerHTML = `<i class="bi ${getTipoIcon(t.tipo)}"></i><span>${escapeHtml(t.label)}</span>`;
+    renderizarHtml(btn, `<i class="bi ${getTipoIcon(t.tipo)}"></i><span>${escapeHtml(t.label)}</span>`);
     btn.onclick = () => selecionarTipo(t);
     container.appendChild(btn);
   });
@@ -1355,7 +1351,7 @@ function selecionarTipo(tipoInfo) {
   document.getElementById('nomeLocalInput').value = '';
 
   const badge = document.getElementById('tipoSelecionadoBadge');
-  badge.innerHTML = `<i class="bi ${getTipoIcon(tipoInfo.tipo)}"></i> ${escapeHtml(tipoInfo.label)}`;
+  renderizarHtml(badge, `<i class="bi ${getTipoIcon(tipoInfo.tipo)}"></i> ${escapeHtml(tipoInfo.label)}`);
   badge.className = `tipo-selecionado tipo-${tipoInfo.cor}`;
 
   solicitarGeolocalizacao();
@@ -1370,14 +1366,12 @@ function cancelarSelecao() {
 
 function solicitarGeolocalizacao() {
   const geoStatus = document.getElementById('geoStatus');
-  geoStatus.innerHTML =
-    '<i class="bi bi-hourglass-split"></i> Obtendo localização...';
+  renderizarHtml(geoStatus, '<i class="bi bi-hourglass-split"></i> Obtendo localização...');
   geoStatus.className = 'geo-status geo-loading';
 
   if (!navigator.geolocation) {
-    geoStatus.innerHTML =
-      '<i class="bi bi-exclamation-triangle"></i> Geolocalização não suportada neste navegador.<br>' +
-      '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>';
+    renderizarHtml(geoStatus, '<i class="bi bi-exclamation-triangle"></i> Geolocalização não suportada neste navegador.<br>' +
+      '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>');
     geoStatus.className = 'geo-status geo-error';
     return;
   }
@@ -1388,15 +1382,14 @@ function solicitarGeolocalizacao() {
         latitude: pos.coords.latitude,
         longitude: pos.coords.longitude,
       };
-      geoStatus.innerHTML = `<i class="bi bi-geo-alt-fill"></i> Localização obtida ✓ (${geoCoords.latitude.toFixed(4)}, ${geoCoords.longitude.toFixed(4)})`;
+      renderizarHtml(geoStatus, `<i class="bi bi-geo-alt-fill"></i> Localização obtida ✓ (${geoCoords.latitude.toFixed(4)}, ${geoCoords.longitude.toFixed(4)})`);
       geoStatus.className = 'geo-status geo-ok';
       verificarPodeConfirmar();
     },
     () => {
-      geoStatus.innerHTML =
-        '<i class="bi bi-geo-alt-fill"></i> Permissão de localização negada.<br>' +
+      renderizarHtml(geoStatus, '<i class="bi bi-geo-alt-fill"></i> Permissão de localização negada.<br>' +
         '<button class="btn-geo-retry" data-acao="solicitarGeolocalizacao"><i class="bi bi-arrow-clockwise"></i> Tentar novamente</button>' +
-        '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>';
+        '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>');
       geoStatus.className = 'geo-status geo-error';
     },
     { timeout: 10000, enableHighAccuracy: true }
@@ -1406,8 +1399,7 @@ function solicitarGeolocalizacao() {
 function prosseguirSemGeo() {
   geoCoords = { latitude: null, longitude: null };
   const geoStatus = document.getElementById('geoStatus');
-  geoStatus.innerHTML =
-    '<i class="bi bi-geo-alt"></i> Registro sem localização GPS';
+  renderizarHtml(geoStatus, '<i class="bi bi-geo-alt"></i> Registro sem localização GPS');
   geoStatus.className = 'geo-status geo-skip';
   verificarPodeConfirmar();
 }
@@ -1497,12 +1489,12 @@ function renderCompensacoes(lista) {
   const tbody = document.querySelector('#tableCompensacoes tbody');
   const empty = document.getElementById('emptyCompensacoes');
   if (!lista || !lista.length) {
-    tbody.innerHTML = '';
+    tbody.replaceChildren();
     empty.style.display = 'block';
     return;
   }
   empty.style.display = 'none';
-  tbody.innerHTML = lista
+  renderizarHtml(tbody, lista
     .map(
       (c) => `
         <tr>
@@ -1512,7 +1504,7 @@ function renderCompensacoes(lista) {
             <td>${escapeHtml(c.motivo)}</td>
         </tr>`
     )
-    .join('');
+    .join(''));
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1576,9 +1568,9 @@ async function preencherGruposNoFormCargo() {
     const res = await API.get('/cargos/grupos');
     if (!res.ok) return;
     const grupos = await res.json();
-    sel.innerHTML = grupos
+    renderizarHtml(sel, grupos
       .map((g) => `<option value="${escapeHtml(g.codigo)}">${escapeHtml(g.nome)}</option>`)
-      .join('');
+      .join(''));
   } catch (e) {
     console.error(e);
   }
@@ -1589,14 +1581,14 @@ async function preencherCargoDaEdicao(f) {
   const sel = document.getElementById('e-cargo');
   const opcao = (id, nome) => `<option value="${id}">${escapeHtml(nome)}</option>`;
   const atual = f.cargo ? opcao(f.cargo.id, f.cargo.grupoNome) : '';
-  sel.innerHTML = '<option value="">— Sem cargo —</option>' + atual;
+  renderizarHtml(sel, '<option value="">— Sem cargo —</option>' + atual);
   sel.value = f.cargo ? String(f.cargo.id) : '';
   try {
     const res = await API.get('/cargos?somenteAtivos=true');
     if (!res.ok || funcionarioEmEdicao !== f) return;
     const outros = (await res.json()).filter((c) => !f.cargo || c.id !== f.cargo.id);
     const escolhido = sel.value;
-    sel.insertAdjacentHTML('beforeend', outros.map((c) => opcao(c.id, c.grupoNome)).join(''));
+    adicionarHtml(sel, outros.map((c) => opcao(c.id, c.grupoNome)).join(''));
     sel.value = escolhido;
   } catch (e) {
     console.error(e);
@@ -1618,11 +1610,10 @@ async function preencherSelectCargosFuncionario() {
     const res = await API.get('/cargos?somenteAtivos=true');
     if (!res.ok) return;
     const lista = await res.json();
-    sel.innerHTML =
-      '<option value="">— Sem cargo —</option>' +
+    renderizarHtml(sel, '<option value="">— Sem cargo —</option>' +
       lista
         .map((c) => `<option value="${c.id}">${escapeHtml(c.grupoNome)}</option>`)
-        .join('');
+        .join(''));
     if (atual) sel.value = atual;
   } catch (e) {
     console.error(e);
@@ -1805,8 +1796,7 @@ async function carregarFuncionarios(pagina = 0) {
       },
       carregarFuncionarios
     );
-    document.querySelector('#tableFuncionarios tbody').innerHTML =
-      funcionariosCarregados.map(linhaDeFuncionario).join('');
+    renderizarHtml(document.querySelector('#tableFuncionarios tbody'), funcionariosCarregados.map(linhaDeFuncionario).join(''));
     // Só inativos não têm pendência: o painel continua com o que foi carregado antes.
     if (situacao !== 'false') renderPendencias();
     carregarPedidosDeSenha();
@@ -1904,7 +1894,7 @@ function preencherSelectsDeEstabelecimento() {
       const sel = document.getElementById(id);
       if (!sel) return;
       const atual = sel.value;
-      sel.innerHTML = opcoes;
+      renderizarHtml(sel, opcoes);
       if (atual) sel.value = atual;
     }
   );
@@ -1945,7 +1935,7 @@ async function carregarPedidosDeSenha() {
     pedidosDeSenhaCarregados = pedidos;
     document.getElementById('painelPedidosSenha').classList.toggle('oculto', !pedidos.length);
     document.getElementById('pedidosSenhaTotal').textContent = pedidos.length;
-    document.querySelector('#tablePedidosSenha tbody').innerHTML = pedidos
+    renderizarHtml(document.querySelector('#tablePedidosSenha tbody'), pedidos
       .map(
         (p) => `
             <tr>
@@ -1958,7 +1948,7 @@ async function carregarPedidosDeSenha() {
                 </td>
             </tr>`
       )
-      .join('');
+      .join(''));
   } catch (e) {}
 }
 
@@ -1999,7 +1989,7 @@ function renderPendencias() {
     : 'none';
   document.getElementById('pendenciasTotal').textContent = pendentes.length;
   document.getElementById('pendenciasTodos').checked = false;
-  document.querySelector('#tablePendencias tbody').innerHTML = pendentes
+  renderizarHtml(document.querySelector('#tablePendencias tbody'), pendentes
     .map(({ f, faltas }) => {
       const selecionavel = faltas.includes('Estabelecimento');
       return `
@@ -2010,7 +2000,7 @@ function renderPendencias() {
                 <td><button type="button" class="btn-sm" data-acao="editarFuncionario" data-id="${f.id}">Completar</button></td>
             </tr>`;
     })
-    .join('');
+    .join(''));
 }
 
 function editarFuncionario(id) {
@@ -2221,8 +2211,7 @@ async function carregarEstabelecimentos() {
     const res = await API.get('/estabelecimentos?tamanho=100');
     if (!res.ok) return;
     estabelecimentosCarregados = await res.json();
-    document.querySelector('#tableEstabelecimentos tbody').innerHTML =
-      estabelecimentosCarregados.map(linhaDeEstabelecimento).join('');
+    renderizarHtml(document.querySelector('#tableEstabelecimentos tbody'), estabelecimentosCarregados.map(linhaDeEstabelecimento).join(''));
   } catch (e) {
     console.error(e);
   }
@@ -2475,7 +2464,7 @@ async function carregarPermissoesCrud() {
     }
     const data = await res.json();
     const permitidos = new Set(data.perfisPermitidos || []);
-    box.innerHTML = (data.todosPerfis || [])
+    renderizarHtml(box, (data.todosPerfis || [])
       .map((p) => {
         const checked = permitidos.has(p.codigo) ? 'checked' : '';
         const disabled = p.codigo === 'ADMIN' ? 'disabled' : '';
@@ -2485,7 +2474,7 @@ async function carregarPermissoesCrud() {
             <span>${escapeHtml(p.label)} <small>(${escapeHtml(p.codigo)})</small></span>
           </label>`;
       })
-      .join('');
+      .join(''));
   } catch (e) {
     msg.textContent = 'Erro ao carregar permissões.';
     definirMensagem(msg, 'error');
@@ -2572,7 +2561,7 @@ async function buscarRelatorio() {
         'Digite a matrícula do funcionário. O relatório atualiza enquanto você digita.'
       );
       ocultarResultadoRelatorio();
-      document.querySelector('#tableRelatorio tbody').innerHTML = '';
+      document.querySelector('#tableRelatorio tbody').replaceChildren();
       return;
     }
     url += `&matricula=${encodeURIComponent(matricula)}`;
@@ -2586,7 +2575,7 @@ async function buscarRelatorio() {
     if (!res.ok) {
       mostrarRelatorioErro(text || 'Não foi possível carregar o relatório.');
       ocultarResultadoRelatorio();
-      document.querySelector('#tableRelatorio tbody').innerHTML = '';
+      document.querySelector('#tableRelatorio tbody').replaceChildren();
       return;
     }
     let data;
@@ -2622,7 +2611,7 @@ async function buscarRelatorio() {
       RETORNO_INTERMEDIARIO: 'badge-blue',
       SAIDA_FINAL: 'badge-out',
     };
-    document.querySelector('#tableRelatorio tbody').innerHTML = (
+    renderizarHtml(document.querySelector('#tableRelatorio tbody'), (
       data.registros || []
     )
       .map(
@@ -2634,7 +2623,7 @@ async function buscarRelatorio() {
                 <td class="texto-suave">${celulaDeLocal(r.nomeLocal, r.latitude, r.longitude, r.localizacaoRestrita)}</td>
             </tr>`
       )
-      .join('');
+      .join(''));
     const corpoDoRelatorio = document.querySelector('#tableRelatorio tbody');
     if (!corpoDoRelatorio.children.length) {
       corpoDoRelatorio.replaceChildren(linhaUnicaDaTabela(4, 'Nenhuma marcação neste período.'));
@@ -2705,21 +2694,20 @@ async function carregarFeriados() {
   const estabelecimentoId = document.getElementById('fer-estabelecimento').value;
   const ano = parseInt(document.getElementById('fer-ano').value, 10);
   if (!estabelecimentoId || Number.isNaN(ano)) {
-    corpo.innerHTML =
-      '<tr><td colspan="4" class="texto-suave">Escolha o estabelecimento e o ano.</td></tr>';
+    renderizarHtml(corpo, '<tr><td colspan="4" class="texto-suave">Escolha o estabelecimento e o ano.</td></tr>');
     return;
   }
   try {
     const res = await API.get(`/feriados?estabelecimentoId=${estabelecimentoId}&ano=${ano}`);
     if (!res.ok) {
-      corpo.innerHTML = `<tr><td colspan="4">${escapeHtml(await res.text())}</td></tr>`;
+      renderizarHtml(corpo, `<tr><td colspan="4">${escapeHtml(await res.text())}</td></tr>`);
       return;
     }
     const datas = await res.json();
-    corpo.innerHTML = datas.map(linhaDeFeriado).join('');
+    renderizarHtml(corpo, datas.map(linhaDeFeriado).join(''));
   } catch (e) {
     console.error(e);
-    corpo.innerHTML = '<tr><td colspan="4">Erro de conexão.</td></tr>';
+    renderizarHtml(corpo, '<tr><td colspan="4">Erro de conexão.</td></tr>');
   }
 }
 

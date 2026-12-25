@@ -19,7 +19,7 @@ async function abrirEscalas() {
 
 function linhaUnicaDeEscalas(texto) {
   const corpo = document.querySelector('#tableEscalas tbody');
-  corpo.innerHTML = `<tr><td colspan="4" class="texto-suave">${escapeHtml(texto)}</td></tr>`;
+  renderizarHtml(corpo, `<tr><td colspan="4" class="texto-suave">${escapeHtml(texto)}</td></tr>`);
 }
 
 // Só o 400 traz um texto escrito para a pessoa; os demais erros ganham uma frase própria.
@@ -51,9 +51,9 @@ async function carregarEscalas() {
       linhaUnicaDeEscalas('Nenhuma escala ativa neste estabelecimento.');
       return;
     }
-    document.querySelector('#tableEscalas tbody').innerHTML = escalasCarregadas
+    renderizarHtml(document.querySelector('#tableEscalas tbody'), escalasCarregadas
       .map(linhaDeEscala)
-      .join('');
+      .join(''));
   } catch (e) {
     console.error(e);
     if (pedido === pedidoDeEscalas) linhaUnicaDeEscalas('Erro de conexão.');

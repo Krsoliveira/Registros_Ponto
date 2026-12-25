@@ -38,6 +38,14 @@ jobs:
           chmod +x mvnw
           ./mvnw -B validate
 
+      - name: Validar sanitizador e Trusted Types no Chromium
+        working-directory: frontend-deps
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run verificar
+          npx playwright install --with-deps chromium
+          npm test
+
       - name: Build and test
         run: ./mvnw -B clean verify
         env:

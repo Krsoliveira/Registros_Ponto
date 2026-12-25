@@ -44,3 +44,5 @@ lib/auth/
 
 # Variáveis de ambiente locais
 .env
+
+frontend-deps/node_modules/
