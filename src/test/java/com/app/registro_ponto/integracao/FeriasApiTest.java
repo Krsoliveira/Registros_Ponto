@@ -49,7 +49,7 @@ class FeriasApiTest extends IntegracaoBase {
     }
 
     @Test
-    void bloqueiaPontoMostraNoEspelhoEPermiteRetorno() throws Exception {
+    void permitePontoSinalizaNoEspelhoERhEPermiteRetorno() throws Exception {
         Usuario alvo = criarUsuario(Perfil.FUNCIONARIO);
         String funcionario = entrar(alvo);
         String rh = entrar(criarUsuario(Perfil.RH));
@@ -58,7 +58,8 @@ class FeriasApiTest extends IntegracaoBase {
 
         var tipos = resposta(consultar(funcionario, "/api/ponto/tipos-disponiveis"));
         assertThat(tipos.getContentAsString()).contains("\"feriasAte\":\"" + hoje().plusDays(2));
-        assertThat(resposta(baterPonto(funcionario, "ENTRADA")).getStatus()).isEqualTo(400);
+        assertThat(JSON.readTree(tipos.getContentAsString()).get("tipos").size()).isPositive();
+        assertThat(resposta(baterPonto(funcionario, "ENTRADA")).getStatus()).isEqualTo(200);
         var dias = jornada.diasDe(alvo.getFuncionario(), hoje(), hoje().plusDays(3));
         assertThat(
                         CalculoDaJornada.horasNoDia(
@@ -67,10 +68,19 @@ class FeriasApiTest extends IntegracaoBase {
         assertThat(
                         espelho.montar(alvo.getFuncionario().getMatricula(), YearMonth.from(hoje()))
                                 .dias())
-                .anyMatch(d -> d.data().equals(hoje()) && d.avisos().contains("Férias"));
+                .anyMatch(d ->
+                        d.data().equals(hoje())
+                                && d.avisos().contains("Férias")
+                                && d.avisos().contains("Trabalho durante férias"));
+        var ocorrencias = resposta(consultar(rh, "/api/ferias/ocorrencias?funcionarioId=" + id));
+        assertThat(ocorrencias.getStatus()).isEqualTo(200);
+        var ocorrencia = JSON.readTree(ocorrencias.getContentAsString()).get(0);
+        assertThat(ocorrencia.get("data").asText()).isEqualTo(hoje().toString());
+        assertThat(ocorrencia.get("marcacoes").asLong()).isEqualTo(1);
 
         String cancelar =
-                "{\"efetivoDesde\":\"%s\",\"motivo\":\"RETORNO_ANTECIPADO\"}".formatted(hoje());
+                "{\"efetivoDesde\":\"%s\",\"motivo\":\"RETORNO_ANTECIPADO\"}"
+                        .formatted(hoje().plusDays(1));
         assertThat(
                         resposta(enviar(rh, "/api/ferias/" + periodo + "/cancelamento", cancelar))
                                 .getStatus())
@@ -79,7 +89,8 @@ class FeriasApiTest extends IntegracaoBase {
                         resposta(enviar(rh, "/api/ferias/" + periodo + "/cancelamento", cancelar))
                                 .getStatus())
                 .isEqualTo(400);
-        assertThat(resposta(baterPonto(funcionario, "ENTRADA")).getStatus()).isEqualTo(200);
+        assertThat(jornada.feriasAte(id, hoje())).isPresent();
+        assertThat(jornada.feriasAte(id, hoje().plusDays(1))).isEmpty();
     }
 
     @Test
@@ -109,13 +120,14 @@ class FeriasApiTest extends IntegracaoBase {
             String token = entrar(criarUsuario(perfil));
             exigirNegado(enviar(token, "/api/ferias", pedido));
             exigirNegado(consultar(token, "/api/ferias?funcionarioId=" + id));
+            exigirNegado(consultar(token, "/api/ferias/ocorrencias?funcionarioId=" + id));
         }
         exigirNegado(enviar(null, "/api/ferias", pedido));
         criar(entrar(criarUsuario(Perfil.ADMIN)), id, hoje().plusDays(1), hoje().plusDays(2));
     }
 
     @Test
-    void cadastroEMarcacaoSimultaneosNaoPassamJuntos() throws Exception {
+    void cadastroEMarcacaoSimultaneosPreservamRegistro() throws Exception {
         Usuario alvo = criarUsuario(Perfil.FUNCIONARIO);
         String funcionario = entrar(alvo);
         String rh = entrar(criarUsuario(Perfil.RH));
@@ -133,7 +145,8 @@ class FeriasApiTest extends IntegracaoBase {
                         return resposta(baterPonto(funcionario, "ENTRADA")).getStatus();
                     });
             largada.countDown();
-            assertThat(List.of(ferias.get(), ponto.get())).containsExactlyInAnyOrder(200, 400);
+            assertThat(ponto.get()).isEqualTo(200);
+            assertThat(ferias.get()).isIn(200, 400);
         }
     }
 

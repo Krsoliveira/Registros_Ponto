@@ -15,6 +15,8 @@ public record FeriasDTO(
 
     public record Cancelar(LocalDate efetivoDesde, Motivo motivo) {}
 
+    public record Ocorrencia(LocalDate data, long marcacoes) {}
+
     public static FeriasDTO de(FeriasPeriodo f) {
         var c = f.getCancelamento();
         return new FeriasDTO(

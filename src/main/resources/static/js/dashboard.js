@@ -1284,13 +1284,13 @@ function mostrarAvisoDeCadastro(d) {
   const incompleto = d.cadastroCompleto === false;
   const emFerias = Boolean(d.feriasAte);
   aviso.style.display = incompleto || emFerias ? 'block' : 'none';
-  aviso.textContent = emFerias
-    ? `Você está em férias até ${dataBr(d.feriasAte)}. Para registrar trabalho excepcional, procure o RH.`
-    : incompleto
+  aviso.textContent = incompleto
     ? `${d.pendenciaDoCadastro || 'Cadastro incompleto.'} Procure o RH para completar o cadastro antes de marcar o ponto.`
+    : emFerias
+    ? `Você está em férias até ${dataBr(d.feriasAte)}. Se trabalhar, registre o ponto. A ocorrência será sinalizada ao RH.`
     : '';
-  if (incompleto || emFerias) document.getElementById('tiposBtns').innerHTML = '';
-  return incompleto || emFerias;
+  if (incompleto) document.getElementById('tiposBtns').innerHTML = '';
+  return incompleto;
 }
 
 function avisoEsqueciEntrada(d) {

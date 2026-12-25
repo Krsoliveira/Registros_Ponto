@@ -178,10 +178,18 @@ public class EspelhoServico {
     private Map<LocalDate, List<String>> avisosDe(
             Funcionario f, List<Marcacao> efetivas, Periodo periodo, LocalDate hoje) {
         Map<LocalDate, List<String>> avisos = new HashMap<>();
+        var diasComMarcacao =
+                efetivas.stream()
+                        .map(m -> m.getHoraMarcacao().toLocalDate())
+                        .collect(java.util.stream.Collectors.toSet());
         periodo.inicio()
                 .datesUntil(periodo.fim().toLocalDate().plusDays(1))
                 .filter(periodo.dias().emFerias())
-                .forEach(dia -> avisos.computeIfAbsent(dia, d -> new ArrayList<>()).add("Férias"));
+                .forEach(dia -> {
+                    var avisosDoDia = avisos.computeIfAbsent(dia, d -> new ArrayList<>());
+                    avisosDoDia.add("Férias");
+                    if (diasComMarcacao.contains(dia)) avisosDoDia.add("Trabalho durante férias");
+                });
         jornadaServico
                 .feriadosDoPeriodo(f, periodo.inicio(), periodo.fim().toLocalDate())
                 .forEach(d ->

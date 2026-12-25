@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
+import com.app.registro_ponto.servico.BancoHorasServico;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -41,6 +42,45 @@ class InclusaoDeMarcacaoApiTest extends IntegracaoBase {
             "Esqueci de bater a saída por causa de uma reunião longa";
 
     @Autowired private DataSource fonteDaAplicacao;
+    @Autowired private BancoHorasServico bancoHoras;
+
+    @Test
+    @DisplayName("Inclusões durante férias contam como trabalho com jornada esperada zero")
+    void inclusaoDuranteFerias() throws Exception {
+        Usuario u = criarUsuario(Perfil.FUNCIONARIO);
+        String funcionario = entrar(u);
+        String rh = entrar(criarUsuario(Perfil.RH));
+        LocalDate hoje = LocalDate.now(ZONA);
+        String ferias =
+                "{\"funcionarioId\":%d,\"inicio\":\"%s\",\"fim\":\"%s\"}"
+                        .formatted(u.getFuncionario().getId(), hoje, hoje);
+        assertThat(enviar(rh, "/api/ferias", ferias).andReturn().getResponse().getStatus())
+                .isEqualTo(200);
+        assertThat(
+                        incluir(
+                                        funcionario,
+                                        pedido(
+                                                JUSTIFICATIVA,
+                                                "ENTRADA",
+                                                hoje("00:00"),
+                                                "SAIDA_FINAL",
+                                                hoje("00:01")))
+                                .getStatus())
+                .isEqualTo(200);
+        var banco = bancoHoras.getBancoHoras(u.getFuncionario().getMatricula());
+        assertThat(banco.getTotalEsperado()).isZero();
+        assertThat(banco.getTotalTrabalhado()).isPositive();
+        assertThat(banco.getSaldo())
+                .isEqualTo(
+                        Math.round(
+                                        (banco.getTotalTrabalhado() - banco.getTotalCompensado())
+                                                * 100.0)
+                                / 100.0);
+        String ocorrencias =
+                get(rh, "/api/ferias/ocorrencias?funcionarioId=" + u.getFuncionario().getId())
+                        .getContentAsString();
+        assertThat(ocorrencias).contains("\"marcacoes\":2");
+    }
 
     private JdbcTemplate jdbc() {
         return new JdbcTemplate(fonteDaAplicacao);

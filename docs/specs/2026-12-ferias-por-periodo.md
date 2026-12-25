@@ -9,7 +9,7 @@
 - **RN-01** RH e administrador com permissão de cadastro podem consultar e cadastrar férias. O início e o fim são inclusivos, com início hoje ou no futuro.
 - **RN-02** O cadastro recusa sobreposição e períodos que já contenham marcações originais ou incluídas. O bloqueio do funcionário serializa cadastro e marcação.
 - **RN-03** A jornada esperada é zero nos dias de férias, inclusive para jornadas em ciclo. Banco de horas e espelho usam a mesma regra. O espelho identifica os dias.
-- **RN-04** A marcação comum e a inclusão pelo próprio funcionário são recusadas durante as férias. O trabalho excepcional deve ser registrado pelo RH no tratamento de marcações, quando habilitado.
+- **RN-04** A marcação comum e a inclusão pelo próprio funcionário seguem disponíveis durante as férias, sujeitas às demais validações. O espelho e a consulta do RH sinalizam os dias com marcações efetivas durante as férias. As horas trabalhadas entram no saldo, com jornada esperada zero nesses dias.
 - **RN-05** O cancelamento informa o primeiro dia fora das férias e o motivo. A data deve estar entre hoje e o fim do período e não pode anteceder o início. Os dias anteriores permanecem válidos.
 - **RN-06** Períodos e cancelamentos são preservados no banco. Cada operação registra um evento na mesma transação. Nenhuma marcação original ou cadeia de hash é alterada.
 
@@ -19,7 +19,7 @@
 | --- | --- |
 | RN-01 e RN-02 | `FeriasApiTest` cobre permissões, datas, sobreposição, marcação existente e concorrência |
 | RN-03 | `FeriasNaJornadaTest` cobre jornada semanal e em ciclo, e `FeriasApiTest` confere o espelho |
-| RN-04 e RN-05 | `FeriasApiTest` verifica bloqueio e retorno após cancelamento |
+| RN-04 e RN-05 | `FeriasApiTest` verifica marcação, sinalização, permissões e retorno após cancelamento |
 | RN-06 | `FeriasApiTest` verifica bloqueio de alteração pelos papéis da aplicação e do dono |
 
 ## Reversão
