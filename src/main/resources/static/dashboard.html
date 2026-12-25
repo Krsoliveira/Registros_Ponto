@@ -1655,6 +1655,15 @@
                 </thead>
                 <tbody></tbody>
               </table>
+              <div class="paginacao" role="group" aria-label="Páginas de marcações">
+                <button type="button" class="btn-sm" id="tratamentoAnterior" disabled>Anterior</button>
+                <span id="tratamentoPagina" role="status" aria-live="polite">Escolha o funcionário.</span>
+                <button type="button" class="btn-sm" id="tratamentoProxima" disabled>Próxima</button>
+              </div>
+              <p>
+                <span id="tratamentoSelecionadas" role="status" aria-live="polite">0 selecionadas</span>
+                <button type="button" class="btn-sm" id="tratamentoLimparSelecao" disabled>Limpar seleção</button>
+              </p>
               <fieldset class="tratamento-incluir">
                 <legend>Marcações certas a incluir (opcional)</legend>
                 <div id="tratamentoLinhas"></div>
