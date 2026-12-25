@@ -46,6 +46,11 @@ jobs:
           npx playwright install --with-deps chromium
           npm test
 
+      - name: Testar análise de HTML do frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+
       - name: Build and test
         run: ./mvnw -B clean verify
         env:
@@ -88,7 +93,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Semgrep
-        run: semgrep scan --config p/java --config p/owasp-top-ten --metrics=off --error --exclude target .
+        # A fixture contém inserções inseguras intencionais para testar a regra local.
+        run: semgrep scan --config p/java --config p/owasp-top-ten --metrics=off --error --exclude target --exclude config/semgrep/frontend-xss.js .
+
+      - name: Testar regras de XSS do frontend
+        run: |
+          semgrep --test --config config/semgrep/frontend-xss.yml config/semgrep/frontend-xss.js
+          semgrep scan --config config/semgrep/frontend-xss.yml --metrics=off --error src/main/resources/static/js
 
   imagem:
     name: Imagens (Docker, Trivy e fumaça)
