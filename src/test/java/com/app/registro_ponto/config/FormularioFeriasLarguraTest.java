@@ -24,7 +24,8 @@ class FormularioFeriasLarguraTest {
                         StandardCharsets.UTF_8);
 
         assertThat(css)
-                .contains(".field-row > * {\n  min-width: 0;\n}")
-                .contains(".field-row input,\n.field-row select {\n  min-width: 0;\n}");
+                .containsPattern("\\.field-row\\s*>\\s*\\*\\s*\\{[^}]*min-width:\\s*0")
+                .containsPattern(
+                        "\\.field-row\\s+input\\s*,\\s*\\.field-row\\s+select\\s*\\{[^}]*min-width:\\s*0");
     }
 }

@@ -22,6 +22,8 @@
 | RN-04 e RN-05 | `FeriasApiTest` verifica marcação, sinalização, permissões e retorno após cancelamento. `InclusaoDeMarcacaoApiTest.inclusaoDuranteFerias` cobre a inclusão com jornada esperada zero. `FeriasNaTelaTest` confere o texto da aba Férias do RH (#276) |
 | RN-06 | `FeriasApiTest` verifica bloqueio de alteração pelos papéis da aplicação e do dono |
 
+O formulário da aba cabe no painel em 1280 px e empilha em 390 px. `e2e/ferias-largura.spec.cjs` mede isso (#275).
+
 ## Reversão
 
 A V23 adiciona tabelas e tipos de evento. Antes de voltar a aplicação, suspenda novos cadastros e confira os períodos e saldos afetados com o RH. A versão anterior ignora férias no cálculo e não reconhece os novos tipos de evento. Planeje a compatibilidade da leitura da trilha antes de reverter. Preserve os registros e a migração aplicada.
