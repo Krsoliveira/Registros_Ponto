@@ -18,11 +18,16 @@
     const motivo = new URLSearchParams(window.location.search).get('motivo');
     const texto = MOTIVOS[motivo];
     if (!texto) return;
+    mostrarErroDoLogin(texto);
+    window.history.replaceState(null, '', '/index.html');
+})();
+
+function mostrarErroDoLogin(texto) {
     const aviso = document.getElementById('loginError');
     aviso.textContent = texto;
     aviso.style.display = 'block';
-    window.history.replaceState(null, '', '/index.html');
-})();
+    aviso.focus();
+}
 
 const TELA_DO_LOGIN = {
     msg: document.getElementById('loginError'),
@@ -30,6 +35,7 @@ const TELA_DO_LOGIN = {
     rotulo: document.getElementById('loginBtn').textContent
 };
 Bloqueio.retomar('login', TELA_DO_LOGIN);
+if (TELA_DO_LOGIN.msg.style.display === 'block') TELA_DO_LOGIN.msg.focus();
 
 // O bloqueio é por conta: outra pessoa no mesmo computador não pode ficar presa na contagem de
 // quem errou. Trocou o login, o botão volta e o servidor decide de novo.
@@ -73,12 +79,10 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
             window.location.href = data.precisaTrocarSenha ? '/trocar-senha.html' : '/dashboard.html';
         } else {
             const msg = await response.text();
-            errorDiv.textContent = msg || 'Login ou senha incorretos.';
-            errorDiv.style.display = 'block';
+            mostrarErroDoLogin(msg || 'Login ou senha incorretos.');
         }
     } catch (err) {
-        errorDiv.textContent = 'Erro de conexão. Verifique o servidor.';
-        errorDiv.style.display = 'block';
+        mostrarErroDoLogin('Erro de conexão. Verifique o servidor.');
     } finally {
         if (!Bloqueio.ativo('login')) {
             btn.textContent = TELA_DO_LOGIN.rotulo;
