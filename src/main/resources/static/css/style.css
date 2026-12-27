@@ -953,6 +953,15 @@ del {
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
+/* O item da grade não encolhe abaixo do conteúdo intrínseco. Sem isto, o campo de data
+   estoura o painel estreito (aba Férias em 1280 px) e o .panel-body rola na horizontal. */
+.field-row > * {
+  min-width: 0;
+}
+.field-row input,
+.field-row select {
+  min-width: 0;
+}
 .btn-sm {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--glass-border);
