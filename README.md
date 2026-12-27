@@ -146,9 +146,10 @@ CI em todo push e PR ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 
 ## Fluxo de trabalho
 
-`feat/`, `fix/`, `chore/` ou `docs/` → **`develop`** (staging) → **`main`** (produção, só por release).
+`feat/`, `fix/`, `chore/` ou `docs/` → **`develop`** (staging) → **`release/AAAA.MM.DD`** → **`main`** (produção, só por release).
 Um PR por entrega, com base na `develop` atualizada, Conventional Commits e **merge commit** (nunca squash,
 [ADR-0005](docs/adr/0005-fluxo-de-trabalho-com-issues.md)). Toda mudança passa pelo staging antes da release.
+O PR de release sai da branch `release/…`, não da `develop`, para o GitHub poder apagar a branch mergeada sem remover a `develop`.
 
 ## Próximos passos
 
@@ -160,7 +161,7 @@ frontend [#97](https://github.com/Krsoliveira/Registros_Ponto/issues/97). Antes 
 - Geolocalização e LGPD: consentimento, relatório de impacto, guarda da coordenada e transparência ao titular —
   #78, #80, #81, #108.
 - Comprovante e arquivos fiscais assinados (AFD, AEJ), Hora Legal e backup testado — itens do REP-P na spec.
-- Release `develop` → `main` e o ambiente de produção.
+- Release `release/AAAA.MM.DD` → `main` e o ambiente de produção.
 
 ## Licença
 

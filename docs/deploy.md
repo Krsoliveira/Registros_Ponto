@@ -156,8 +156,8 @@ o IP do cliente volta a ser o do proxy (limite compartilhado): ajuste a faixa no
 
 Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só com dados fictícios** até a #78 e a #80.
 
-1. **Release:** PR `develop` → `main` com **merge commit** (nunca squash), com o staging validado.
-   O repositório **não** apaga a branch ao mergear; confira antes (um merge `develop` → `main` apagaria a `develop`).
+1. **Release:** branch `release/AAAA.MM.DD` a partir da `develop`, PR dessa branch para a `main` com **merge commit** (nunca squash), com o staging validado.
+   O GitHub apaga a branch de release depois do merge. Não abra o PR a partir da `develop`: isso apagaria a `develop`.
 2. **Duplicar o staging:** `railway environment new production --duplicate staging`. **Pela CLI, a duplicação aplica
    na hora** (a documentação fala em mudanças *staged*): o Postgres sobe e `app`/`proxy` entram na fila com a branch
    e os segredos do staging. Cancele já os dois deploys, por id e só no ambiente novo:
@@ -192,7 +192,7 @@ Feita em 28/11/2026 (`ponto.krsoliveira.com.br`, release `v2026.11.28`), **só c
 
 1. `pg_dump -Fc` do banco **antes** de uma release com migração, e conferir a restauração em um banco à parte
    (roteiro e exemplo medido em [`ensaios/2026-11-rollback-da-v4.md`](ensaios/2026-11-rollback-da-v4.md)).
-2. Merge na `develop` → staging publica → fumaça → release para a `main`.
+2. Merge na `develop` → staging publica → fumaça → branch `release/AAAA.MM.DD` → PR para a `main`.
 3. Acompanhar o deploy: Flyway aplicou? readiness verde? Erros 5xx no log?
 
 **Antes de voltar para uma versão anterior à V20** (permissão `TRATAR_MARCACAO`, ADR-0010), rode no banco:
