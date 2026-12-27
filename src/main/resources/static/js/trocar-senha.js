@@ -15,6 +15,31 @@
   function mostrarErro(texto) {
     msg.textContent = texto;
     msg.style.display = 'block';
+    msg.focus();
+  }
+
+  // Indicador só pelo comprimento: a política não pede maiúscula, número nem símbolo.
+  function atualizarForca() {
+    const senha = document.getElementById('novaSenha').value;
+    const aviso = document.getElementById('forcaSenha');
+    const user = API.getUser() || {};
+    let texto = '';
+    if (senha) {
+      const normalizada = senha.trim().toLowerCase();
+      const login = String(user.login || '').trim().toLowerCase();
+      const matricula = String(user.matricula || '').trim().toLowerCase();
+      const tamanho = senha.trim().length;
+      if (tamanho < 10) {
+        texto = 'Força: curta demais. Use ao menos 10 caracteres.';
+      } else if (normalizada === login || (matricula && normalizada === matricula)) {
+        texto = 'Força: insuficiente. Não use o login nem a matrícula.';
+      } else if (tamanho < 14) {
+        texto = 'Força: aceitável. Uma frase mais longa deixa a senha mais forte.';
+      } else {
+        texto = 'Força: boa. O comprimento ajuda mais que símbolos.';
+      }
+    }
+    if (aviso.textContent !== texto) aviso.textContent = texto;
   }
 
   const tela = { msg, botao: btn, rotulo: btn.textContent };
@@ -40,7 +65,10 @@
     if (aviso.textContent !== texto) aviso.textContent = texto;
   }
 
-  form.addEventListener('input', avisarConferencia);
+  form.addEventListener('input', () => {
+    avisarConferencia();
+    atualizarForca();
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

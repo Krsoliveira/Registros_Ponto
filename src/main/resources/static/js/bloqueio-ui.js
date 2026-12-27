@@ -1,7 +1,8 @@
 // ============================================================
 // Contagem regressiva do bloqueio por excesso de tentativas (HTTP 429 + Retry-After).
-// Quem bloqueia é o servidor; a tela só mostra quanto falta. A mensagem fica fixa (leitor de tela
-// anuncia uma vez) e a contagem aparece no botão. Guarda apenas o instante do fim, nunca o login.
+// Quem bloqueia é o servidor; a tela só mostra quanto falta. A mensagem diz o prazo uma vez
+// (leitor de tela anuncia uma vez) e a contagem segue no botão. Guarda apenas o instante do fim,
+// nunca o login.
 // ============================================================
 
 const Bloqueio = (() => {
@@ -59,7 +60,8 @@ const Bloqueio = (() => {
       botao.textContent = `Aguarde ${duracao(falta)}`;
     };
     ativos[escopo] = { botao, rotulo, relogio: setInterval(passo, 1000) };
-    mostrar(msg, `${TEXTOS[escopo]} Tente de novo quando o botão voltar.`);
+    const prazo = duracao(restante(escopo));
+    mostrar(msg, `${TEXTOS[escopo]} Aguarde ${prazo} e tente de novo.`);
     passo();
   }
 

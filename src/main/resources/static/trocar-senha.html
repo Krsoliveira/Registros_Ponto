@@ -29,6 +29,16 @@
             <p class="login-subtitle">A senha que você recebeu é provisória. Escolha uma nova para continuar.</p>
         </div>
 
+        <div class="login-hint regras-senha">
+            <p>Antes de salvar, a senha precisa:</p>
+            <ul>
+                <li>ter ao menos 10 caracteres;</li>
+                <li>ser diferente do login e da matrícula;</li>
+                <li>ficar fora da lista de senhas comuns.</li>
+            </ul>
+            <p>Uma frase longa vale mais que uma senha curta cheia de símbolos.</p>
+        </div>
+
         <form id="trocaForm">
             <div class="field-group">
                 <label for="senhaAtual">Senha atual (a provisória)</label>
@@ -36,21 +46,18 @@
             </div>
             <div class="field-group">
                 <label for="novaSenha">Nova senha</label>
-                <input type="password" data-revelavel id="novaSenha" autocomplete="new-password" minlength="10" required>
+                <input type="password" data-revelavel id="novaSenha" autocomplete="new-password" minlength="10" required aria-describedby="forcaSenha">
+                <p id="forcaSenha" class="field-help" role="status"></p>
             </div>
             <div class="field-group">
                 <label for="confirmacao">Repita a nova senha</label>
                 <input type="password" data-revelavel id="confirmacao" autocomplete="new-password" minlength="10" required>
                 <p id="conferencia" class="field-help" role="status"></p>
             </div>
-            <div id="trocaMsg" class="msg-error oculto" role="alert"></div>
+            <p id="avisoSessao" class="field-help">Ao salvar, as outras sessões desta conta são encerradas.</p>
+            <div id="trocaMsg" class="msg-error oculto" role="alert" tabindex="-1"></div>
             <button type="submit" class="btn-full" id="trocaBtn">Salvar nova senha</button>
         </form>
-
-        <p class="login-hint">
-            Use ao menos 10 caracteres. Uma frase longa é melhor que uma senha curta e cheia de símbolos.
-            Não use a matrícula nem senhas comuns como 1234567890.
-        </p>
         <p class="login-hint"><a href="#" id="sair">Sair</a></p>
     </div>
 

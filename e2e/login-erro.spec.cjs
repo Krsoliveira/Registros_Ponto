@@ -35,10 +35,14 @@ test('o bloqueio do login é anunciado e recebe o foco', async ({ page }, info) 
   await page.locator('#login').fill('conta-ficticia');
   await page.locator('#senha').fill('senha-errada');
   await page.locator('#loginBtn').click();
-  await erroAnunciado(
-    page,
-    'O login ficou pausado após várias tentativas incorretas, mesmo com a senha certa. Tente de novo quando o botão voltar.',
+  const aviso = page.locator('#loginError');
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toHaveAttribute('role', 'alert');
+  await expect(aviso).toHaveText(
+    /O login ficou pausado após várias tentativas incorretas, mesmo com a senha certa\. Aguarde (29|30) s e tente de novo\./,
   );
+  await expect(aviso).toBeFocused();
+  await expect(page.locator('#loginBtn')).toHaveText(/Aguarde \d+ s/);
 });
 
 test('o aviso de sessão encerrada recebe o foco ao abrir o login', async ({ page }, info) => {
