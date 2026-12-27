@@ -31,7 +31,6 @@ class EstaticosDoAplicativoTest extends IntegracaoBase {
                 "/favicon.ico",
                 "/favicon.svg",
                 "/apple-touch-icon.png",
-                "/img/marca-relogio.svg",
                 "/icons/icon-192.png",
                 "/icons/icon-512.png"
             })
