@@ -1384,6 +1384,21 @@ function cancelarSelecao() {
   document.getElementById('pontoForm').style.display = 'none';
 }
 
+const BOTAO_TENTAR_GEO =
+  '<button type="button" class="btn-geo-retry" data-acao="solicitarGeolocalizacao"><i class="bi bi-arrow-clockwise"></i> Tentar novamente</button>';
+const BOTAO_SEM_GPS =
+  '<button type="button" class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>';
+
+function precisaoEmMetros(valor) {
+  const metros = Number(valor);
+  if (!Number.isFinite(metros) || metros < 0) return null;
+  return Math.round(metros);
+}
+
+function coordenadaExibida(valor) {
+  return Number(valor).toFixed(6);
+}
+
 function solicitarGeolocalizacao() {
   const geoStatus = document.getElementById('geoStatus');
   renderizarHtml(geoStatus, '<i class="bi bi-hourglass-split"></i> Obtendo localização...');
@@ -1391,7 +1406,7 @@ function solicitarGeolocalizacao() {
 
   if (!navigator.geolocation) {
     renderizarHtml(geoStatus, '<i class="bi bi-exclamation-triangle"></i> Geolocalização não suportada neste navegador.<br>' +
-      '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>');
+      BOTAO_SEM_GPS);
     geoStatus.className = 'geo-status geo-error';
     return;
   }
@@ -1402,14 +1417,32 @@ function solicitarGeolocalizacao() {
         latitude: pos.coords.latitude,
         longitude: pos.coords.longitude,
       };
-      renderizarHtml(geoStatus, `<i class="bi bi-geo-alt-fill"></i> Localização obtida ✓ (${geoCoords.latitude.toFixed(4)}, ${geoCoords.longitude.toFixed(4)})`);
-      geoStatus.className = 'geo-status geo-ok';
+      const precisao = precisaoEmMetros(pos.coords.accuracy);
+      if (precisao == null) {
+        renderizarHtml(geoStatus,
+          `<i class="bi bi-geo-alt-fill"></i> Localização obtida (${escapeHtml(coordenadaExibida(geoCoords.latitude))}, ${escapeHtml(coordenadaExibida(geoCoords.longitude))}). O aparelho não informou a precisão.<br>` +
+          BOTAO_TENTAR_GEO + BOTAO_SEM_GPS);
+        geoStatus.className = 'geo-status geo-warn';
+      } else if (precisao <= 100) {
+        renderizarHtml(geoStatus,
+          `<i class="bi bi-geo-alt-fill"></i> Localização obtida ✓ (${escapeHtml(coordenadaExibida(geoCoords.latitude))}, ${escapeHtml(coordenadaExibida(geoCoords.longitude))}), precisão de cerca de ${escapeHtml(String(precisao))} m`);
+        geoStatus.className = 'geo-status geo-ok';
+      } else if (precisao <= 1000) {
+        renderizarHtml(geoStatus,
+          `<i class="bi bi-exclamation-triangle"></i> Precisão baixa: cerca de ${escapeHtml(String(precisao))} m (${escapeHtml(coordenadaExibida(geoCoords.latitude))}, ${escapeHtml(coordenadaExibida(geoCoords.longitude))}). Você pode tentar de novo ou marcar com esta posição.<br>` +
+          BOTAO_TENTAR_GEO + BOTAO_SEM_GPS);
+        geoStatus.className = 'geo-status geo-warn';
+      } else {
+        renderizarHtml(geoStatus,
+          `<i class="bi bi-exclamation-triangle"></i> Precisão de cerca de ${escapeHtml(String(precisao))} m (${escapeHtml(coordenadaExibida(geoCoords.latitude))}, ${escapeHtml(coordenadaExibida(geoCoords.longitude))}). Um computador sem GPS estima a posição por Wi-Fi ou IP. Prefira o celular com GPS ligado.<br>` +
+          BOTAO_TENTAR_GEO + BOTAO_SEM_GPS);
+        geoStatus.className = 'geo-status geo-error';
+      }
       verificarPodeConfirmar();
     },
     () => {
       renderizarHtml(geoStatus, '<i class="bi bi-geo-alt-fill"></i> Permissão de localização negada.<br>' +
-        '<button class="btn-geo-retry" data-acao="solicitarGeolocalizacao"><i class="bi bi-arrow-clockwise"></i> Tentar novamente</button>' +
-        '<button class="btn-geo-skip" data-acao="prosseguirSemGeo">Prosseguir sem GPS</button>');
+        BOTAO_TENTAR_GEO + BOTAO_SEM_GPS);
       geoStatus.className = 'geo-status geo-error';
     },
     { timeout: 10000, enableHighAccuracy: true }
