@@ -105,6 +105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await setupUI(user);
+  sincronizarGaveta();
   startClock();
   setDefaultDate();
 
@@ -426,20 +427,72 @@ async function logout() {
   window.location.href = '/index.html';
 }
 
+function gavetaNoCelular() {
+  return window.matchMedia('(max-width: 768px)').matches;
+}
+
+function sincronizarGaveta() {
+  const gaveta = document.getElementById('sidebar');
+  const principal = document.querySelector('.main-content');
+  if (!gaveta || !principal) return;
+  const aberta = gaveta.classList.contains('open');
+  gaveta.inert = gavetaNoCelular() && !aberta;
+  principal.inert = gavetaNoCelular() && aberta;
+}
+
+function itensDaGaveta() {
+  const botao = document.getElementById('sidebarToggle');
+  const dentro = [...document.querySelectorAll('#sidebar a[href], #sidebar button')].filter(
+    (el) => el.getClientRects().length > 0
+  );
+  // A ordem segue o HTML: links e Sair, depois o botão que fecha a gaveta.
+  return [...dentro, botao].filter((el) => el && el.getClientRects().length > 0);
+}
+
 function toggleSidebar(abrir) {
   const gaveta = document.getElementById('sidebar');
-  const aberta = typeof abrir === 'boolean' ? abrir : !gaveta.classList.contains('open');
+  const estavaAberta = gaveta.classList.contains('open');
+  const aberta = typeof abrir === 'boolean' ? abrir : !estavaAberta;
   gaveta.classList.toggle('open', aberta);
   document.getElementById('sidebarOverlay').classList.toggle('active', aberta);
   const botao = document.getElementById('sidebarToggle');
   botao.setAttribute('aria-expanded', String(aberta));
   botao.setAttribute('aria-label', aberta ? 'Fechar menu' : 'Abrir menu');
   botao.querySelector('i').className = aberta ? 'bi bi-x-lg' : 'bi bi-list';
+  sincronizarGaveta();
+  if (!gavetaNoCelular() || aberta === estavaAberta) return;
+  if (aberta) {
+    const primeiro = itensDaGaveta().find((el) => el !== botao);
+    (primeiro || botao).focus();
+  } else {
+    botao.focus();
+  }
 }
 
-// No celular a gaveta cobre a tela: fecha com Esc e ao escolher uma tela (ver showView).
+// No celular a gaveta cobre a tela: o foco fica nela, Esc fecha e escolher uma tela também (ver showView).
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') toggleSidebar(false);
+  const gaveta = document.getElementById('sidebar');
+  if (!gaveta || !gavetaNoCelular() || !gaveta.classList.contains('open')) return;
+  if (e.key === 'Escape') {
+    toggleSidebar(false);
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const itens = itensDaGaveta();
+  if (!itens.length) return;
+  const atual = itens.indexOf(document.activeElement);
+  if (e.shiftKey && atual <= 0) {
+    e.preventDefault();
+    itens[itens.length - 1].focus();
+  } else if (!e.shiftKey && (atual === itens.length - 1 || atual === -1)) {
+    e.preventDefault();
+    itens[0].focus();
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (!gavetaNoCelular()) toggleSidebar(false);
+  sincronizarGaveta();
 });
 
 // ── VIEW ROUTING ─────────────────────────────────────────────

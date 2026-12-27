@@ -1074,8 +1074,8 @@ del {
   background: var(--primary);
   border: none;
   color: #fff;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   font-size: 1.2rem;
   cursor: pointer;
@@ -1227,9 +1227,12 @@ del {
 .geo-error .btn-geo-retry,
 .geo-error .btn-geo-skip,
 .geo-skip .btn-geo-skip {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   margin-top: 8px;
-  padding: 5px 12px;
+  padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid currentColor;
   background: transparent;
@@ -1400,7 +1403,7 @@ del {
   }
   /* Título e data dividem a linha e, sem espaço, a data desce: nenhuma largura estoura a página (#99). */
   .top-bar {
-    padding: 14px 16px 14px 60px;
+    padding: 14px 16px 14px 68px;
     flex-wrap: wrap;
     gap: 8px 12px;
   }
@@ -1661,6 +1664,22 @@ del {
 .field-group input:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* Em 320 px o relógio da marcação, com 3,5 rem e espaçamento, passava da largura da página (#99). */
+@media (max-width: 360px) {
+  .view {
+    padding: 12px;
+  }
+  .ponto-card {
+    padding: 24px 12px;
+  }
+  .ponto-clock,
+  #pontoClock {
+    font-size: 2.25rem;
+    letter-spacing: 0;
+    max-width: 100%;
+  }
 }
 
 /* --- FUNCIONÁRIOS: ações da linha, filtro e botões do formulário --- */
