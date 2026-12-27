@@ -78,6 +78,7 @@ const ACOES = {
 document.addEventListener('click', (evento) => {
   const navegacao = evento.target.closest('.nav-item[data-view]');
   if (navegacao) {
+    evento.preventDefault();
     showView(navegacao.dataset.view, navegacao);
     return;
   }
@@ -302,7 +303,7 @@ async function auditoriaConsultar(pagina) {
                 <td>${m.nsr == null ? '--' : escapeHtml(String(m.nsr))}</td>
                 <td>${riscada(m, escapeHtml(formatarInstanteComFuso(m.instanteMarcacao)))}</td>
                 <td>${riscada(m, escapeHtml(m.tipoLabel))}${seloDeDesconsiderada(m)}</td>
-                <td class="texto-suave fs-80">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}</td>
+                <td class="texto-suave fs-80">${celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)}${avisoDaCoordenada(m.latitude, m.longitude)}</td>
                 <td><code title="${escapeHtml(m.hash || '')}">${escapeHtml((m.hash || '').slice(0, 12))}${m.hash ? '…' : ''}</code></td>
             </tr>`
           )
@@ -1234,6 +1235,20 @@ function celulaDeLocal(nomeLocal, latitude, longitude, restrita) {
   if (!temCoordenadas) return `${nome}<br><small>sem localização</small>`;
   const url = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`;
   return `${nome}<br><a class="link-mapa" href="${url}" target="_blank" rel="noopener noreferrer" title="Abrir no mapa (OpenStreetMap)"><i class="bi bi-geo-alt"></i> ${lat.toFixed(5)}, ${lon.toFixed(5)}</a>`;
+}
+
+function avisoDaCoordenada(latitude, longitude) {
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  const temCoordenadas =
+    latitude != null &&
+    longitude != null &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180;
+  if (!temCoordenadas) return '';
+  return '<br><small class="aviso-coordenada">A coordenada é um indício para conferir a jornada, não uma prova.</small>';
 }
 
 // ── BATER PONTO ──────────────────────────────────────────────

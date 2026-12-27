@@ -207,6 +207,11 @@ select:focus {
   border-color: var(--primary);
   background: rgba(0, 0, 0, 0.35);
 }
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 input::placeholder {
   color: rgba(148, 163, 184, 0.6);
 }
@@ -254,7 +259,8 @@ input::-ms-reveal {
 .btn-full {
   width: 100%;
   padding: 14px;
-  background: var(--primary);
+  /* Branco sobre --primary fica em 4,46:1, abaixo do mínimo 4,5:1 do texto. */
+  background: var(--primary-hover);
   color: #fff;
   border: none;
   border-radius: 10px;
@@ -270,7 +276,7 @@ input::-ms-reveal {
   margin-top: 4px;
 }
 .btn-full:hover {
-  background: var(--primary-hover);
+  background: #4338ca;
   transform: translateY(-1px);
 }
 .btn-full:active {
@@ -304,6 +310,17 @@ input::-ms-reveal {
   color: var(--text-muted);
   font-size: 0.78rem;
   margin-top: 20px;
+}
+.regras-senha {
+  text-align: left;
+  margin: 0 0 18px;
+}
+.regras-senha ul {
+  margin: 6px 0 6px 1.2em;
+}
+.aviso-coordenada {
+  display: block;
+  margin-top: 4px;
 }
 
 /* ============================================================
@@ -371,6 +388,10 @@ input::-ms-reveal {
 .nav-item:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
+}
+.nav-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .nav-item.active {
   background: rgba(99, 102, 241, 0.2);

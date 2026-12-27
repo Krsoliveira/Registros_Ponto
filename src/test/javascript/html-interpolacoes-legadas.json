@@ -31,6 +31,11 @@
   ],
   [
     "dashboard.js",
+    "avisoDaCoordenada(m.latitude, m.longitude)",
+    "775f2803f93a7d70"
+  ],
+  [
+    "dashboard.js",
     "c.horasCompensadas",
     "b7068f6779eb3b09"
   ],
@@ -47,7 +52,7 @@
   [
     "dashboard.js",
     "celulaDeLocal(m.nomeLocal, m.latitude, m.longitude, false)",
-    "d4d0f72ffc1cf7c6"
+    "775f2803f93a7d70"
   ],
   [
     "dashboard.js",
@@ -197,7 +202,7 @@
   [
     "dashboard.js",
     "m.nsr == null ? '--' : escapeHtml(String(m.nsr))",
-    "d4d0f72ffc1cf7c6"
+    "775f2803f93a7d70"
   ],
   [
     "dashboard.js",
@@ -277,12 +282,12 @@
   [
     "dashboard.js",
     "riscada(m, escapeHtml(formatarInstanteComFuso(m.instanteMarcacao)))",
-    "d4d0f72ffc1cf7c6"
+    "775f2803f93a7d70"
   ],
   [
     "dashboard.js",
     "riscada(m, escapeHtml(m.tipoLabel))",
-    "d4d0f72ffc1cf7c6"
+    "775f2803f93a7d70"
   ],
   [
     "dashboard.js",
@@ -317,7 +322,7 @@
   [
     "dashboard.js",
     "seloDeDesconsiderada(m)",
-    "d4d0f72ffc1cf7c6"
+    "775f2803f93a7d70"
   ],
   [
     "dashboard.js",
