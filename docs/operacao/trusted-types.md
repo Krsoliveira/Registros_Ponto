@@ -1,8 +1,8 @@
 # Trusted Types no frontend
 
-A CSP exige Trusted Types nos navegadores compatíveis e permite apenas a política interna do DOMPurify. O frontend usa `textContent` ou `replaceChildren` para texto e limpeza. Fragmentos HTML passam por `renderizarHtml` ou `adicionarHtml`, que sanitizam o conteúdo e inserem nós no contexto adequado.
+A CSP exige Trusted Types nos navegadores compatíveis e permite duas políticas: a interna do DOMPurify e `ponto-sw`. O frontend usa `textContent` ou `replaceChildren` para texto e limpeza. Fragmentos HTML passam por `renderizarHtml` ou `adicionarHtml`, que sanitizam o conteúdo e inserem nós no contexto adequado.
 
-Não crie políticas que devolvam a entrada sem sanitização. A CSP continua necessária nos navegadores que não aplicam Trusted Types.
+A política `ponto-sw` só aceita `/sw.js` da própria origem, sem consulta nem fragmento. O registro do service worker passa por ela. Não crie políticas que devolvam a entrada sem sanitização ou sem essa conferência. A CSP continua necessária nos navegadores que não aplicam Trusted Types.
 
 ## Validação
 
