@@ -19,7 +19,7 @@ const cspBase = "default-src 'self'; script-src 'self'; style-src 'self'; img-sr
   + "form-action 'self'; frame-ancestors 'none'";
 
 http.createServer((req, res) => {
-  const trustedTypes = "require-trusted-types-for 'script'; trusted-types dompurify";
+  const trustedTypes = "require-trusted-types-for 'script'; trusted-types dompurify ponto-sw";
   const modo = process.env.TESTAR_TRUSTED_TYPES;
   res.setHeader('Content-Security-Policy', modo === 'report' ? cspBase : cspBase + '; ' + trustedTypes);
   if (modo === 'report') {

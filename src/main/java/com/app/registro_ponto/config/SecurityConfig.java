@@ -38,13 +38,14 @@ public class SecurityConfig {
      * estilo. Funciona porque o front não tem manipulador nem estilo inline e serve fontes, ícones
      * e Chart.js de {@code /vendor}. {@code style.display} e afins pelo JS (CSSOM) não são
      * bloqueados. O link para o OpenStreetMap é navegação, não carga de recurso, então não precisa
-     * de liberação. Trusted Types limita a criação de HTML confiável ao sanitizador local.
+     * de liberação. Trusted Types limita o HTML confiável ao sanitizador local e a URL do service
+     * worker à política {@code ponto-sw}.
      */
     private static final String POLITICA_DE_CONTEUDO =
             "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
                     + " font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self';"
                     + " form-action 'self'; frame-ancestors 'none';"
-                    + " require-trusted-types-for 'script'; trusted-types dompurify";
+                    + " require-trusted-types-for 'script'; trusted-types dompurify ponto-sw";
 
     private final JwtFiltro jwtFiltro;
 
