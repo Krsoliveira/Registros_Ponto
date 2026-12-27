@@ -49,7 +49,7 @@ public final class CalculoDaJornada {
     /** Horas esperadas num dia; zero antes do primeiro dia de trabalho e antes das vigências. */
     public static double horasNoDia(
             List<Vigencia> vigencias, LocalDate dia, DiasDoFuncionario dias) {
-        if (dia.isBefore(dias.primeiroDia())) {
+        if (dia.isBefore(dias.primeiroDia()) || dias.emFerias().test(dia)) {
             return 0;
         }
         return vigenciaEm(vigencias, dia)

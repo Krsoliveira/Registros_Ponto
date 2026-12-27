@@ -1,5 +1,6 @@
 package com.app.registro_ponto.dto;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class TiposDisponiveisDTO {
@@ -27,6 +28,16 @@ public class TiposDisponiveisDTO {
      * O estabelecimento do funcionário (ou null se ainda não tem): a tela lista as escalas dele.
      */
     private Long estabelecimentoId;
+
+    private LocalDate feriasAte;
+
+    public LocalDate getFeriasAte() {
+        return feriasAte;
+    }
+
+    public void setFeriasAte(LocalDate feriasAte) {
+        this.feriasAte = feriasAte;
+    }
 
     public Long getEstabelecimentoId() {
         return estabelecimentoId;

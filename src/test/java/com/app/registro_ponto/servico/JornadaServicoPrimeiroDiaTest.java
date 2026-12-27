@@ -41,7 +41,12 @@ class JornadaServicoPrimeiroDiaTest {
                 Clock.fixed(
                         SEGUNDA.atStartOfDay(ZoneId.of("America/Sao_Paulo")).toInstant(),
                         ZoneId.of("America/Sao_Paulo"));
-        servico = new JornadaServico(jornadas, calendario, relogio);
+        servico =
+                new JornadaServico(
+                        jornadas,
+                        calendario,
+                        relogio,
+                        org.mockito.Mockito.mock(FeriasServico.class));
         lenient()
                 .when(calendario.feriadosDe(nullable(Long.class), any(), any()))
                 .thenReturn(d -> false);
@@ -57,7 +62,12 @@ class JornadaServicoPrimeiroDiaTest {
                         ZoneId.of("America/Sao_Paulo"));
 
         LocalDate padrao =
-                new JornadaServico(jornadas, calendario, noite).validarPrimeiroDia(null, true);
+                new JornadaServico(
+                                jornadas,
+                                calendario,
+                                noite,
+                                org.mockito.Mockito.mock(FeriasServico.class))
+                        .validarPrimeiroDia(null, true);
 
         assertThat(padrao).isEqualTo(LocalDate.of(2026, 12, 16));
     }

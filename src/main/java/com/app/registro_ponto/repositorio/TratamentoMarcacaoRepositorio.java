@@ -13,6 +13,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface TratamentoMarcacaoRepositorio extends JpaRepository<TratamentoMarcacao, Long> {
 
+    boolean existsByFuncionarioIdAndHoraDeclaradaGreaterThanEqualAndHoraDeclaradaLessThan(
+            Long funcionarioId, LocalDateTime inicio, LocalDateTime fimExclusivo);
+
     /** As inclusões do funcionário no período que contam: fora as desconsideradas (ADR-0010). */
     @Query(
             "select t from TratamentoMarcacao t where t.funcionario.id = :funcionarioId"

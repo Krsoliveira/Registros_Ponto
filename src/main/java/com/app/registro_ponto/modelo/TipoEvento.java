@@ -13,5 +13,7 @@ public enum TipoEvento {
     ESCALA_ATUALIZADA,
     ESCALA_DESATIVADA,
     /** O RH desconsiderou uma marcação (a original continua gravada e deixa de contar). */
-    MARCACAO_DESCONSIDERADA
+    MARCACAO_DESCONSIDERADA,
+    FERIAS_CADASTRADAS,
+    FERIAS_CANCELADAS
 }

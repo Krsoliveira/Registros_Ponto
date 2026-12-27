@@ -11,11 +11,10 @@ import com.app.registro_ponto.dto.TratamentoResultadoDTO;
 import com.app.registro_ponto.modelo.DesconsideracaoMarcacao;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.OrigemDaMarcacao;
-import com.app.registro_ponto.modelo.RegistroPonto;
 import com.app.registro_ponto.modelo.RegistroPonto.TipoMarcacao;
 import com.app.registro_ponto.modelo.TipoEvento;
-import com.app.registro_ponto.modelo.TratamentoMarcacao;
 import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.repositorio.ConsultaDeMarcacoesParaTratar;
 import com.app.registro_ponto.repositorio.DesconsideracaoMarcacaoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
 import com.app.registro_ponto.repositorio.RegistroPontoRepositorio;
@@ -36,6 +35,8 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -56,8 +57,7 @@ public class TratamentoDeMarcacaoServico {
     static final int MOTIVO_MAXIMO = 500;
     static final int ALVOS_POR_PEDIDO = 6;
 
-    /** Teto da lista do RH: hoje e os 30 dias anteriores, com folga sobre o uso real (#219). */
-    static final int MARCACOES_POR_CONSULTA = 300;
+    static final int TAMANHO_MAXIMO_DA_PAGINA = 300;
 
     private static final DateTimeFormatter FMT_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -68,6 +68,7 @@ public class TratamentoDeMarcacaoServico {
     private final TratamentoMarcacaoRepositorio inclusoes;
     private final DesconsideracaoMarcacaoRepositorio desconsideracoes;
     private final MarcacoesEfetivas efetivas;
+    private final ConsultaDeMarcacoesParaTratar consulta;
     private final TrilhaServico trilha;
     private final InclusaoDeMarcacaoServico inclusao;
     private final RegistroPontoServico registroPontoServico;
@@ -80,6 +81,7 @@ public class TratamentoDeMarcacaoServico {
             TratamentoMarcacaoRepositorio inclusoes,
             DesconsideracaoMarcacaoRepositorio desconsideracoes,
             MarcacoesEfetivas efetivas,
+            ConsultaDeMarcacoesParaTratar consulta,
             TrilhaServico trilha,
             InclusaoDeMarcacaoServico inclusao,
             RegistroPontoServico registroPontoServico) {
@@ -90,6 +92,7 @@ public class TratamentoDeMarcacaoServico {
         this.inclusoes = inclusoes;
         this.desconsideracoes = desconsideracoes;
         this.efetivas = efetivas;
+        this.consulta = consulta;
         this.trilha = trilha;
         this.inclusao = inclusao;
         this.registroPontoServico = registroPontoServico;
@@ -109,7 +112,8 @@ public class TratamentoDeMarcacaoServico {
      * que um tratamento gravado entre elas faça a mesma marcação aparecer duas vezes.
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public List<MarcacaoParaTratarDTO> marcacoesParaTratar(Usuario ator, String matricula) {
+    public Page<MarcacaoParaTratarDTO> marcacoesParaTratar(
+            Usuario ator, String matricula, Integer pagina, Integer tamanho) {
         exigirHabilitada();
         Funcionario funcionario =
                 funcionarios
@@ -120,35 +124,15 @@ public class TratamentoDeMarcacaoServico {
         LocalDateTime inicio =
                 LocalDate.now(relogio).minusDays(JanelaDeTratamento.DIAS).atStartOfDay();
         LocalDateTime fim = LocalDateTime.now(relogio);
-        List<MarcacaoParaTratarDTO> itens = new ArrayList<>();
-        efetivas.doFuncionario(funcionario.getId(), inicio, fim)
-                .forEach(m -> itens.add(paraTratar(m, false, null)));
-        efetivas.desconsideradasDoFuncionario(funcionario.getId(), inicio, fim)
-                .forEach(d -> itens.add(paraTratar(d.marcacao(), true, d.motivo())));
-        return itens.stream()
-                .sorted(
-                        java.util.Comparator.comparing(MarcacaoParaTratarDTO::horaMarcacao)
-                                .reversed())
-                .limit(MARCACOES_POR_CONSULTA)
-                .toList();
-    }
-
-    private static MarcacaoParaTratarDTO paraTratar(
-            Marcacao marcacao, boolean desconsiderada, String motivo) {
-        boolean incluida = marcacao.incluida();
-        Long id =
-                incluida
-                        ? ((TratamentoMarcacao) marcacao).getId()
-                        : ((RegistroPonto) marcacao).getId();
-        TipoMarcacao tipo = marcacao.getTipoMarcacao();
-        return new MarcacaoParaTratarDTO(
-                id,
-                (incluida ? OrigemDaMarcacao.INCLUSAO : OrigemDaMarcacao.REGISTRO).name(),
-                tipo.name(),
-                tipo.getLabel(),
-                marcacao.getHoraMarcacao().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
-                desconsiderada,
-                motivo);
+        // Sem parâmetros, clientes antigos continuam recebendo até 300 itens.
+        int padrao = pagina == null && tamanho == null ? TAMANHO_MAXIMO_DA_PAGINA : 100;
+        var pedido =
+                PageRequest.of(
+                        pagina == null ? 0 : Math.max(0, pagina),
+                        tamanho == null
+                                ? padrao
+                                : Math.min(TAMANHO_MAXIMO_DA_PAGINA, Math.max(1, tamanho)));
+        return consulta.pagina(funcionario.getId(), inicio, fim, pedido);
     }
 
     @Transactional

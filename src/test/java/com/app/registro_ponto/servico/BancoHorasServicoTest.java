@@ -57,7 +57,8 @@ class BancoHorasServicoTest {
                 new JornadaServico(
                         mock(JornadaFuncionarioRepositorio.class),
                         new CalendarioServico(mock(FeriadoRepositorio.class)),
-                        relogio);
+                        relogio,
+                        org.mockito.Mockito.mock(FeriasServico.class));
         MarcacoesEfetivas efetivas =
                 new MarcacoesEfetivas(
                         registros,

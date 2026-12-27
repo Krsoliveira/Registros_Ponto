@@ -5,6 +5,7 @@ import com.app.registro_ponto.dto.MarcacaoParaTratarDTO;
 import com.app.registro_ponto.dto.TratamentoRequestDTO;
 import com.app.registro_ponto.dto.TratamentoResultadoDTO;
 import com.app.registro_ponto.modelo.Usuario;
+import com.app.registro_ponto.servico.PaginacaoDaApi;
 import com.app.registro_ponto.servico.TratamentoDeMarcacaoServico;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -33,8 +34,12 @@ public class TratamentoDeMarcacaoControlador {
     @GetMapping("/marcacoes")
     @PreAuthorize("@permissaoServico.temRecurso('TRATAR_MARCACAO')")
     public ResponseEntity<List<MarcacaoParaTratarDTO>> marcacoes(
-            @AuthenticationPrincipal Usuario usuario, @RequestParam String matricula) {
-        return ResponseEntity.ok(tratamentos.marcacoesParaTratar(usuario, matricula));
+            @AuthenticationPrincipal Usuario usuario,
+            @RequestParam String matricula,
+            @RequestParam(required = false) Integer pagina,
+            @RequestParam(required = false) Integer tamanho) {
+        return PaginacaoDaApi.resposta(
+                tratamentos.marcacoesParaTratar(usuario, matricula, pagina, tamanho));
     }
 
     @PostMapping

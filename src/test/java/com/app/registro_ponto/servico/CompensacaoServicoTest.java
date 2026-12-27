@@ -13,7 +13,11 @@ import com.app.registro_ponto.modelo.Compensacao;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.repositorio.CompensacaoRepositorio;
 import com.app.registro_ponto.repositorio.FuncionarioRepositorio;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +37,9 @@ class CompensacaoServicoTest {
     void preparar() {
         compensacoes = mock(CompensacaoRepositorio.class);
         FuncionarioRepositorio funcionarios = mock(FuncionarioRepositorio.class);
-        servico = new CompensacaoServico(compensacoes, funcionarios);
+        Clock relogio =
+                Clock.fixed(Instant.parse("2026-03-15T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+        servico = new CompensacaoServico(compensacoes, funcionarios, relogio);
         Funcionario f = new Funcionario(MATRICULA, "Maria Teste", "Comercial", 40);
         f.setId(1L);
         when(funcionarios.findByMatricula(MATRICULA)).thenReturn(Optional.of(f));
@@ -58,6 +64,13 @@ class CompensacaoServicoTest {
         assertThat(salva.getHorasCompensadas()).isEqualTo(2.0);
         assertThat(salva.getTipo()).isEqualTo(Compensacao.TipoCompensacao.CHEGAR_TARDE);
         assertThat(salva.getDataCompensacao()).isEqualTo(LocalDate.of(2026, 3, 15));
+    }
+
+    @Test
+    @DisplayName("a criação usa o horário do relógio da aplicação")
+    void horarioDeCriacaoUsaRelogio() {
+        assertThat(servico.registrar(MATRICULA, pedidoValido()).getCriadoEm())
+                .isEqualTo(LocalDateTime.of(2026, 3, 15, 12, 0));
     }
 
     @Test
