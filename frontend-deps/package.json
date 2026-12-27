@@ -1,0 +1,16 @@
+{
+  "name": "registro-ponto-frontend-deps",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "vendor": "node vendor.cjs",
+    "verificar": "node vendor.cjs --check",
+    "test": "node --test trusted-types.test.cjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.2"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

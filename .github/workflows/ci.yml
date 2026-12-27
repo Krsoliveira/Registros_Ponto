@@ -14,6 +14,31 @@ permissions:
   contents: read
 
 jobs:
+  navegador-xss:
+    name: Navegador (XSS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Instalar dependências de teste
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Testar XSS nas telas
+        run: npm test
+      - name: Publicar relatório em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-xss
+          path: e2e/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
   build-and-test:
     name: Build & Test (Java 21)
     runs-on: ubuntu-latest
@@ -37,6 +62,19 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B validate
+
+      - name: Validar sanitizador e Trusted Types no Chromium
+        working-directory: frontend-deps
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run verificar
+          npx playwright install --with-deps chromium
+          npm test
+
+      - name: Testar análise de HTML do frontend
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
 
       - name: Build and test
         run: ./mvnw -B clean verify
@@ -80,7 +118,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Semgrep
-        run: semgrep scan --config p/java --config p/owasp-top-ten --metrics=off --error --exclude target .
+        # A fixture contém inserções inseguras intencionais para testar a regra local.
+        run: semgrep scan --config p/java --config p/owasp-top-ten --metrics=off --error --exclude target --exclude config/semgrep/frontend-xss.js .
+
+      - name: Testar regras de XSS do frontend
+        run: |
+          semgrep --test --config config/semgrep/frontend-xss.yml config/semgrep/frontend-xss.js
+          semgrep scan --config config/semgrep/frontend-xss.yml --metrics=off --error src/main/resources/static/js
 
   imagem:
     name: Imagens (Docker, Trivy e fumaça)

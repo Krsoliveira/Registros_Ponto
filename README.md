@@ -1,5 +1,23 @@
 # PontoApp — Registro de Ponto
 
+Como manter o ponto de uma equipe confiável e auditável quando uma marcação precisa ser corrigida? O PontoApp preserva o registro original, identifica os ajustes e permite conferir a integridade da cadeia de marcações.
+
+O sistema foi desenvolvido com referência aos requisitos do REP-P. **Não afirma conformidade legal.** As decisões e pendências estão descritas na [documentação do projeto](docs/specs/2026-11-rep-p-registro-imutavel.md).
+
+![Fluxo demonstrativo de marcação e relatório](docs/imagens/fluxo.gif)
+
+*Demonstração local da interface com respostas e dados fictícios.*
+
+### Veja o sistema em uso
+
+| Funcionário | RH |
+|---|---|
+| ![Tela de marcação](docs/imagens/funcionario.png) | ![Tratamento de marcações pelo RH](docs/imagens/rh.png) |
+| Auditor | Espelho mensal |
+| ![Consulta e conferência da cadeia pelo auditor](docs/imagens/auditor.png) | [![Primeira página do espelho](docs/imagens/espelho.png)](docs/imagens/espelho-demo.pdf) |
+
+As telas usam respostas fictícias locais. O [PDF demonstrativo](docs/imagens/espelho-demo.pdf) foi gerado pelo renderizador do sistema. A demonstração não publica credenciais.
+
 [![CI](https://github.com/Krsoliveira/Registros_Ponto/actions/workflows/ci.yml/badge.svg)](https://github.com/Krsoliveira/Registros_Ponto/actions/workflows/ci.yml)
 
 Sistema de **controle de ponto eletrônico** para equipes de 30 ou mais pessoas, modelado a partir dos requisitos
@@ -146,4 +164,4 @@ frontend [#97](https://github.com/Krsoliveira/Registros_Ponto/issues/97). Antes 
 
 ## Licença
 
-Projeto educacional e de portfólio. Uso livre para demonstração.
+Projeto disponibilizado sob a [licença MIT](LICENSE). Componentes de terceiros mantêm suas respectivas licenças.

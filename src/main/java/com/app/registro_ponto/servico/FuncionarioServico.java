@@ -377,7 +377,8 @@ public class FuncionarioServico {
      */
     @Transactional(readOnly = true)
     public Page<FuncionarioResumoDTO> listarTodos(Boolean ativo, int pagina, int tamanho) {
-        Pageable pedido = PaginacaoDaApi.pedido(pagina, tamanho, Sort.by("nome").ascending());
+        Sort ordem = Sort.by(Sort.Order.asc("nome").ignoreCase(), Sort.Order.asc("id"));
+        Pageable pedido = PaginacaoDaApi.pedido(pagina, tamanho, ordem);
         Page<Funcionario> encontrados =
                 ativo == null
                         ? funcionarioRepositorio.findAllComCargo(pedido)

@@ -73,6 +73,7 @@ public class RegistroPontoServico {
     public TiposDisponiveisDTO getTiposDisponiveis(String matricula) {
         Funcionario f = buscarFuncionario(matricula);
         TiposDisponiveisDTO dto = tiposDoDia(f);
+        jornadaServico.feriasAte(f.getId(), LocalDate.now(relogio)).ifPresent(dto::setFeriasAte);
         Optional<String> pendencia = pendenciaDoCadastro(f);
         dto.setCadastroCompleto(pendencia.isEmpty());
         dto.setPendenciaDoCadastro(pendencia.orElse(null));

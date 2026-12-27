@@ -4,6 +4,7 @@ import com.app.registro_ponto.dominio.CalculoDaJornada;
 import com.app.registro_ponto.dominio.CalculoDaJornada.Vigencia;
 import com.app.registro_ponto.dominio.DiasDoFuncionario;
 import com.app.registro_ponto.dominio.PadraoDeJornada;
+import com.app.registro_ponto.modelo.FeriasPeriodo;
 import com.app.registro_ponto.modelo.Funcionario;
 import com.app.registro_ponto.modelo.JornadaFuncionario;
 import com.app.registro_ponto.repositorio.JornadaFuncionarioRepositorio;
@@ -40,20 +41,29 @@ public class JornadaServico {
     private final JornadaFuncionarioRepositorio jornadas;
     private final CalendarioServico calendario;
     private final Clock relogio;
+    private final FeriasServico ferias;
 
     public JornadaServico(
-            JornadaFuncionarioRepositorio jornadas, CalendarioServico calendario, Clock relogio) {
+            JornadaFuncionarioRepositorio jornadas,
+            CalendarioServico calendario,
+            Clock relogio,
+            FeriasServico ferias) {
         this.jornadas = jornadas;
         this.calendario = calendario;
         this.relogio = relogio;
+        this.ferias = ferias;
     }
 
     /** Primeiro dia de trabalho e feriados do funcionário no período. */
     @Transactional(readOnly = true)
     public DiasDoFuncionario diasDe(Funcionario f, LocalDate inicio, LocalDate fim) {
+        List<FeriasPeriodo> periodos =
+                ferias.noPeriodo(List.of(f.getId()), inicio, fim)
+                        .getOrDefault(f.getId(), List.of());
         return new DiasDoFuncionario(
                 primeiroDiaDeTrabalhoDe(f),
-                calendario.feriadosDe(estabelecimentoDe(f), inicio, fim));
+                calendario.feriadosDe(estabelecimentoDe(f), inicio, fim),
+                dia -> periodos.stream().anyMatch(p -> p.contem(dia)));
     }
 
     /** Os dias de vários funcionários, com uma consulta de feriados só. */
@@ -65,14 +75,25 @@ public class JornadaServico {
                         funcionarios.stream().map(JornadaServico::estabelecimentoDe).toList(),
                         inicio,
                         fim);
+        Map<Long, List<FeriasPeriodo>> periodos =
+                ferias.noPeriodo(
+                        funcionarios.stream().map(Funcionario::getId).toList(), inicio, fim);
         Map<Long, DiasDoFuncionario> porFuncionario = new HashMap<>();
         funcionarios.forEach(f ->
                 porFuncionario.put(
                         f.getId(),
                         new DiasDoFuncionario(
                                 primeiroDiaDeTrabalhoDe(f),
-                                porEstabelecimento.get(estabelecimentoDe(f)))));
+                                porEstabelecimento.get(estabelecimentoDe(f)),
+                                dia ->
+                                        periodos.getOrDefault(f.getId(), List.of()).stream()
+                                                .anyMatch(p -> p.contem(dia)))));
         return porFuncionario;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<LocalDate> feriasAte(Long funcionarioId, LocalDate dia) {
+        return ferias.ateQuando(funcionarioId, dia);
     }
 
     /** Os dias do período em que há jornada esperada para o funcionário. */

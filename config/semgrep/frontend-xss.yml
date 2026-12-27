@@ -1,0 +1,32 @@
+rules:
+  - id: frontend-dados-em-html
+    languages: [javascript]
+    severity: ERROR
+    message: Dados externos chegam a uma API que interpreta HTML. Use textContent ou escapeHtml no contexto adequado.
+    mode: taint
+    pattern-sources:
+      - pattern: await $RES.json()
+      - pattern: await $RES.text()
+      - pattern: API.getUser()
+      - pattern: localStorage.getItem(...)
+      - pattern: location.search
+      - pattern: location.hash
+      - pattern: window.location.search
+      - pattern: window.location.hash
+      - pattern: document.getElementById(...).value
+    pattern-sanitizers:
+      - pattern: escapeHtml(...)
+        exact: true
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $EL.innerHTML = $HTML
+              - pattern: $EL.outerHTML = $HTML
+              - pattern: $EL.insertAdjacentHTML($POS, $HTML)
+              - pattern: document.write($HTML)
+          # Evita tratar a saída de funções de renderização como texto cru.
+          # Templates são verificados também pelo teste de interpolação.
+          - metavariable-regex:
+              metavariable: $HTML
+              regex: '^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$'
+          - focus-metavariable: $HTML

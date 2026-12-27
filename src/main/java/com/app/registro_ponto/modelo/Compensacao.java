@@ -9,7 +9,8 @@ import java.time.LocalDateTime;
 public class Compensacao {
 
     public enum TipoCompensacao {
-        CHEGAR_TARDE, SAIR_CEDO;
+        CHEGAR_TARDE,
+        SAIR_CEDO;
 
         public String getLabel() {
             return this == CHEGAR_TARDE ? "Chegar Mais Tarde" : "Sair Mais Cedo";
@@ -38,28 +39,63 @@ public class Compensacao {
     private LocalDate dataCompensacao;
 
     @Column(name = "criado_em", nullable = false)
-    private LocalDateTime criadoEm = LocalDateTime.now();
+    private LocalDateTime criadoEm;
 
     public Compensacao() {}
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public Funcionario getFuncionario() { return funcionario; }
-    public void setFuncionario(Funcionario funcionario) { this.funcionario = funcionario; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getMotivo() { return motivo; }
-    public void setMotivo(String motivo) { this.motivo = motivo; }
+    public Funcionario getFuncionario() {
+        return funcionario;
+    }
 
-    public Double getHorasCompensadas() { return horasCompensadas; }
-    public void setHorasCompensadas(Double horasCompensadas) { this.horasCompensadas = horasCompensadas; }
+    public void setFuncionario(Funcionario funcionario) {
+        this.funcionario = funcionario;
+    }
 
-    public TipoCompensacao getTipo() { return tipo; }
-    public void setTipo(TipoCompensacao tipo) { this.tipo = tipo; }
+    public String getMotivo() {
+        return motivo;
+    }
 
-    public LocalDate getDataCompensacao() { return dataCompensacao; }
-    public void setDataCompensacao(LocalDate dataCompensacao) { this.dataCompensacao = dataCompensacao; }
+    public void setMotivo(String motivo) {
+        this.motivo = motivo;
+    }
 
-    public LocalDateTime getCriadoEm() { return criadoEm; }
-    public void setCriadoEm(LocalDateTime criadoEm) { this.criadoEm = criadoEm; }
+    public Double getHorasCompensadas() {
+        return horasCompensadas;
+    }
+
+    public void setHorasCompensadas(Double horasCompensadas) {
+        this.horasCompensadas = horasCompensadas;
+    }
+
+    public TipoCompensacao getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(TipoCompensacao tipo) {
+        this.tipo = tipo;
+    }
+
+    public LocalDate getDataCompensacao() {
+        return dataCompensacao;
+    }
+
+    public void setDataCompensacao(LocalDate dataCompensacao) {
+        this.dataCompensacao = dataCompensacao;
+    }
+
+    public LocalDateTime getCriadoEm() {
+        return criadoEm;
+    }
+
+    public void setCriadoEm(LocalDateTime criadoEm) {
+        this.criadoEm = criadoEm;
+    }
 }

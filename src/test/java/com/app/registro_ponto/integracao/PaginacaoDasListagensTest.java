@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.app.registro_ponto.modelo.Estabelecimento;
 import com.app.registro_ponto.modelo.Usuario;
 import com.app.registro_ponto.modelo.Usuario.Perfil;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
@@ -100,20 +103,33 @@ class PaginacaoDasListagensTest extends IntegracaoBase {
     }
 
     @Test
-    @DisplayName("a lista sai em ordem de nome")
+    @DisplayName("nomes ignoram caixa e empatam pelo id, inclusive entre páginas")
     void ordemPorNome() throws Exception {
         String rh = entrar(criarUsuario(Perfil.RH));
-        for (int i = 0; i < 3; i++) {
-            criarUsuario(Perfil.FUNCIONARIO);
+        String prefixo = "Ordenacao244-" + UUID.randomUUID() + " ";
+        List<Long> ids = new ArrayList<>();
+        for (String nome : List.of("zebra", "Alfa", "alfa", "Beta")) {
+            var funcionario = criarUsuario(Perfil.FUNCIONARIO).getFuncionario();
+            funcionario.setNome(prefixo + nome);
+            funcionarios.save(funcionario);
+            ids.add(funcionario.getId());
         }
-
-        String json = get(rh, "/api/funcionarios?tamanho=200").getContentAsString();
-        Matcher nomes = Pattern.compile("\"nome\":\"([^\"]+)\"").matcher(json);
-        String anterior = "";
-        while (nomes.find()) {
-            String nome = nomes.group(1);
-            assertThat(nome.compareToIgnoreCase(anterior)).isGreaterThanOrEqualTo(0);
-            anterior = nome;
+        List<Long> todos = new ArrayList<>();
+        for (int pagina = 0; ; pagina++) {
+            var resposta = get(rh, "/api/funcionarios?ativo=true&tamanho=100&pagina=" + pagina);
+            assertThat(resposta.getStatus()).isEqualTo(200);
+            var itens = JSON.readTree(resposta.getContentAsString());
+            itens.forEach(item -> todos.add(item.get("id").asLong()));
+            if (itens.size() < 100) break;
+        }
+        List<Long> esperados = List.of(ids.get(1), ids.get(2), ids.get(3), ids.get(0));
+        assertThat(todos.stream().filter(ids::contains).toList())
+                .containsExactlyElementsOf(esperados);
+        for (Long id : esperados) {
+            int posicao = todos.indexOf(id);
+            var pagina = get(rh, "/api/funcionarios?ativo=true&tamanho=1&pagina=" + posicao);
+            assertThat(JSON.readTree(pagina.getContentAsString()).get(0).get("id").asLong())
+                    .isEqualTo(id);
         }
     }
 

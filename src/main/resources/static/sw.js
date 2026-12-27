@@ -1,6 +1,6 @@
 // Casca instalável. A API nunca entra no cache: ponto, sessão e relatórios ficam sempre na rede.
-// v2: a troca do nome faz o `activate` apagar o cache antigo, que tinha JS e CSS servidos sem perguntar à rede.
-const CACHE = 'ponto-estatico-v2';
+// A versão do cache descarta os arquivos estáticos da versão anterior.
+const CACHE = 'ponto-estatico-v3';
 
 // Página, script e estilo mudam a cada deploy: vão primeiro à rede (o servidor responde 304 com ETag
 // quando nada mudou) e o cache só vale quando a rede cai. Fonte e imagem vêm de /vendor, com versão

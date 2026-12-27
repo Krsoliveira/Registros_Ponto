@@ -5,10 +5,35 @@
 const MINIMO_DO_MOTIVO = 10;
 const MAXIMO_DE_ALVOS = 6;
 const TAMANHO_DA_PAGINA_DE_NOMES = 200;
+const TAMANHO_DA_PAGINA_DE_MARCACOES = 50;
 
 // Trocar de funcionário com a lista anterior ainda a caminho: só a última resposta vale.
 let pedidoDeMarcacoes = 0;
 let marcacoesParaTratar = [];
+let paginaDeMarcacoes = 0;
+const alvosSelecionados = new Map();
+
+function chaveDaMarcacao(m) {
+  return `${m.origem}:${m.id}`;
+}
+
+function atualizarSelecaoDeTratamento() {
+  document.getElementById('tratamentoSelecionadas').textContent =
+    `${alvosSelecionados.size} de ${MAXIMO_DE_ALVOS} selecionadas`;
+  document.getElementById('tratamentoLimparSelecao').disabled = !alvosSelecionados.size;
+}
+
+function atualizarPaginacaoDeMarcacoes(total, carregando = false) {
+  const anterior = document.getElementById('tratamentoAnterior');
+  const proxima = document.getElementById('tratamentoProxima');
+  const texto = document.getElementById('tratamentoPagina');
+  const paginas = Math.ceil(total / TAMANHO_DA_PAGINA_DE_MARCACOES);
+  anterior.disabled = carregando || paginaDeMarcacoes === 0;
+  proxima.disabled = carregando || paginaDeMarcacoes + 1 >= paginas;
+  texto.textContent = carregando ? 'Carregando…' : total
+    ? `Página ${paginaDeMarcacoes + 1} de ${paginas} · ${total} marcações`
+    : 'Nenhuma marcação.';
+}
 
 // O menu só aparece com a permissão E a chave ligada: as duas são conferidas de novo no servidor.
 async function mostrarMenuDeTratamento() {
@@ -93,26 +118,33 @@ function listaUnicaDeMarcacoes(texto) {
   document.querySelector('#tableTratamento tbody').replaceChildren(linha);
 }
 
-async function carregarMarcacoesParaTratar() {
+async function carregarMarcacoesParaTratar(pagina = 0) {
   const pedido = ++pedidoDeMarcacoes;
   const matricula = document.getElementById('tratamentoFuncionario').value;
+  paginaDeMarcacoes = pagina;
   marcacoesParaTratar = [];
   esconderPrevia();
   if (!matricula) {
     listaUnicaDeMarcacoes('Escolha o funcionário.');
+    atualizarPaginacaoDeMarcacoes(0);
+    document.getElementById('tratamentoPagina').textContent = 'Escolha o funcionário.';
     return;
   }
   listaUnicaDeMarcacoes('Carregando...');
+  atualizarPaginacaoDeMarcacoes(0, true);
   try {
     const res = await API.get(
-      `/ponto/tratamentos/marcacoes?matricula=${encodeURIComponent(matricula)}`
+      `/ponto/tratamentos/marcacoes?matricula=${encodeURIComponent(matricula)}&pagina=${pagina}&tamanho=${TAMANHO_DA_PAGINA_DE_MARCACOES}`
     );
     const resultado = res.ok ? await res.json() : await motivoDaRecusa(res);
     if (pedido !== pedidoDeMarcacoes) return;
     if (!res.ok) {
       listaUnicaDeMarcacoes(resultado);
+      atualizarPaginacaoDeMarcacoes(0);
+      document.getElementById('tratamentoPagina').textContent = 'Não foi possível carregar a página.';
       return;
     }
+    atualizarPaginacaoDeMarcacoes(Number(res.headers.get('X-Total-Count') || resultado.length));
     marcacoesParaTratar = resultado;
     if (!resultado.length) {
       listaUnicaDeMarcacoes('Nenhuma marcação nos últimos 30 dias.');
@@ -123,7 +155,11 @@ async function carregarMarcacoesParaTratar() {
       .replaceChildren(...resultado.map(linhaDeMarcacaoParaTratar));
   } catch (e) {
     console.error(e);
-    if (pedido === pedidoDeMarcacoes) listaUnicaDeMarcacoes('Erro de conexão.');
+    if (pedido === pedidoDeMarcacoes) {
+      listaUnicaDeMarcacoes('Erro de conexão.');
+      atualizarPaginacaoDeMarcacoes(0);
+      document.getElementById('tratamentoPagina').textContent = 'Erro ao carregar a página.';
+    }
   }
 }
 
@@ -165,6 +201,7 @@ function linhaDeMarcacaoParaTratar(m, indice) {
     caixa.type = 'checkbox';
     caixa.className = 'tratamento-alvo';
     caixa.dataset.indice = String(indice);
+    caixa.checked = alvosSelecionados.has(chaveDaMarcacao(m));
     caixa.setAttribute(
       'aria-label',
       `Desconsiderar ${m.tipoLabel} de ${dataEHora(m.horaMarcacao)}`
@@ -180,9 +217,7 @@ function linhaDeMarcacaoParaTratar(m, indice) {
 }
 
 function alvosEscolhidos() {
-  return [...document.querySelectorAll('.tratamento-alvo:checked')].map(
-    (caixa) => marcacoesParaTratar[Number(caixa.dataset.indice)]
-  );
+  return [...alvosSelecionados.values()];
 }
 
 function adicionarLinhaDeTratamento() {
@@ -363,6 +398,8 @@ function atualizarContadorDoMotivo() {
 }
 
 function limparFormularioDeTratamento() {
+  alvosSelecionados.clear();
+  atualizarSelecaoDeTratamento();
   document.getElementById('tratamentoLinhas').replaceChildren();
   document.getElementById('tratamentoMotivo').value = '';
   atualizarContadorDoMotivo();
@@ -375,7 +412,31 @@ document.addEventListener('DOMContentLoaded', () => {
   formulario.addEventListener('submit', conferirTratamento);
   // Qualquer mudança invalida a prévia: confirma-se só o que foi conferido.
   formulario.addEventListener('input', esconderPrevia);
-  document.getElementById('tableTratamento').addEventListener('change', esconderPrevia);
+  document.getElementById('tableTratamento').addEventListener('change', (evento) => {
+    const caixa = evento.target.closest('.tratamento-alvo');
+    if (!caixa) return;
+    const marcacao = marcacoesParaTratar[Number(caixa.dataset.indice)];
+    if (!marcacao) return;
+    const chave = chaveDaMarcacao(marcacao);
+    if (caixa.checked && alvosSelecionados.size >= MAXIMO_DE_ALVOS) {
+      caixa.checked = false;
+      mostrarMensagemDeTratamento(`No máximo ${MAXIMO_DE_ALVOS} marcações por pedido.`, 'error');
+    } else if (caixa.checked) {
+      alvosSelecionados.set(chave, marcacao);
+    } else {
+      alvosSelecionados.delete(chave);
+    }
+    atualizarSelecaoDeTratamento();
+    esconderPrevia();
+  });
+  document.getElementById('tratamentoAnterior').addEventListener('click', () => carregarMarcacoesParaTratar(paginaDeMarcacoes - 1));
+  document.getElementById('tratamentoProxima').addEventListener('click', () => carregarMarcacoesParaTratar(paginaDeMarcacoes + 1));
+  document.getElementById('tratamentoLimparSelecao').addEventListener('click', () => {
+    alvosSelecionados.clear();
+    document.querySelectorAll('.tratamento-alvo').forEach((caixa) => { caixa.checked = false; });
+    atualizarSelecaoDeTratamento();
+    esconderPrevia();
+  });
   document.getElementById('tratamentoMotivo').addEventListener('input', atualizarContadorDoMotivo);
   document
     .getElementById('tratamentoFuncionario')
