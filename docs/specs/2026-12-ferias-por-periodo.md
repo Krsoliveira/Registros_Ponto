@@ -1,7 +1,7 @@
 # Férias por período
 
 - **Issue** [#258](https://github.com/Krsoliveira/Registros_Ponto/issues/258)
-- **Risco** Alto. Altera a jornada esperada, o bloqueio de marcação e o schema.
+- **Risco** Alto. Altera a jornada esperada e o schema. A marcação comum continua disponível durante as férias.
 - **Decisão** Plano aprovado em 25/12/2026.
 
 ## Regras
@@ -19,7 +19,7 @@
 | --- | --- |
 | RN-01 e RN-02 | `FeriasApiTest` cobre permissões, datas, sobreposição, marcação existente e concorrência |
 | RN-03 | `FeriasNaJornadaTest` cobre jornada semanal e em ciclo, e `FeriasApiTest` confere o espelho |
-| RN-04 e RN-05 | `FeriasApiTest` verifica marcação, sinalização, permissões e retorno após cancelamento |
+| RN-04 e RN-05 | `FeriasApiTest` verifica marcação, sinalização, permissões e retorno após cancelamento. `InclusaoDeMarcacaoApiTest.inclusaoDuranteFerias` cobre a inclusão com jornada esperada zero. `FeriasNaTelaTest` confere o texto da aba Férias do RH (#276) |
 | RN-06 | `FeriasApiTest` verifica bloqueio de alteração pelos papéis da aplicação e do dono |
 
 ## Reversão
