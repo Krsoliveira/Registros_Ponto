@@ -288,6 +288,10 @@ input::-ms-reveal {
   text-align: center;
   padding: 8px 0;
 }
+.msg-error:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 .msg-success {
   color: var(--success);
   font-size: 0.85rem;

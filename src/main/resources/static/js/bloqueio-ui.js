@@ -30,6 +30,8 @@ const Bloqueio = (() => {
   function mostrar(elemento, texto) {
     elemento.textContent = texto;
     elemento.style.display = 'block';
+    // O login marca o aviso com tabindex para o foco chegar até o erro (#106).
+    if (elemento.hasAttribute('tabindex')) elemento.focus();
   }
 
   // Encerra a contagem e devolve o botão; a mensagem quem decide é quem chamou.
