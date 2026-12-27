@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * O espelho de ponto do mês em PDF (#231). Cada um baixa o próprio; o de outra pessoa, só quem tem
- * a permissão de cadastro; o auditor, nenhum.
+ * a permissão de cadastro. O auditor baixa o de quem informar, e a emissão fica no log.
  */
 @RestController
 @RequestMapping("/api/espelho")
@@ -68,11 +68,14 @@ public class EspelhoControlador {
     }
 
     private String matriculaAutorizada(Usuario logado, String informada) {
-        if (logado.getPerfil() == Usuario.Perfil.AUDITOR) {
-            throw new AccessDeniedException("O auditor não baixa o espelho.");
-        }
         String propria =
                 logado.getFuncionario() == null ? null : logado.getFuncionario().getMatricula();
+        if (logado.getPerfil() == Usuario.Perfil.AUDITOR) {
+            if (informada == null || informada.isBlank()) {
+                throw new IllegalArgumentException("Informe a matrícula do funcionário.");
+            }
+            return informada.trim();
+        }
         if (informada == null || informada.isBlank()) {
             if (propria == null) {
                 throw new IllegalArgumentException("Informe a matrícula do funcionário.");

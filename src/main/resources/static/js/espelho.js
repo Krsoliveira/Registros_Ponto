@@ -84,3 +84,47 @@ document
 document
   .getElementById('formEspelho')
   .addEventListener('submit', baixarEspelho);
+
+const mesDoAuditor = document.getElementById('aud-espelho-mes');
+if (mesDoAuditor) {
+  mesDoAuditor.append(...mesesDoEspelho().map((m) => new Option(m.nome, m.valor)));
+  document
+    .getElementById('formEspelhoAuditoria')
+    .addEventListener('submit', baixarEspelhoDoAuditor);
+}
+
+async function baixarEspelhoDoAuditor(evento) {
+  evento.preventDefault();
+  const aviso = document.getElementById('audEspelhoMsg');
+  const botao = document.getElementById('btnEspelhoAuditoria');
+  if (!auditoriaAlvo) {
+    aviso.textContent = 'Escolha um funcionário.';
+    definirMensagem(aviso, 'error');
+    exibir(aviso, true);
+    return;
+  }
+  const filtro = new URLSearchParams({
+    mes: mesDoAuditor.value,
+    matricula: auditoriaAlvo.matricula,
+  });
+  botao.disabled = true;
+  aviso.textContent = 'Gerando o PDF...';
+  definirMensagem(aviso, '');
+  exibir(aviso, true);
+  try {
+    const res = await API.get(`/espelho?${filtro}`);
+    if (!res.ok) {
+      aviso.textContent = (await res.text()) || 'Não foi possível gerar o espelho.';
+      definirMensagem(aviso, 'error');
+      return;
+    }
+    salvarArquivo(await res.blob(), res.headers.get('Content-Disposition'));
+    aviso.textContent = 'Espelho baixado.';
+    definirMensagem(aviso, 'success');
+  } catch (e) {
+    aviso.textContent = 'Erro de conexão. Tente novamente.';
+    definirMensagem(aviso, 'error');
+  } finally {
+    botao.disabled = false;
+  }
+}

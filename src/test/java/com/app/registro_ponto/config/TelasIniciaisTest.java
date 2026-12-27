@@ -47,8 +47,11 @@ class TelasIniciaisTest {
                 .contains(
                         "<h1 class=\"page-title\" id=\"pageTitle\">",
                         "indício para conferir a jornada, não uma prova",
-                        "href=\"#\"");
+                        "href=\"#\"",
+                        "id=\"formEspelhoAuditoria\"",
+                        "Baixar espelho (PDF)");
         String script = ler("static/js/dashboard.js");
         assertThat(script).contains("avisoDaCoordenada(", "evento.preventDefault()");
+        assertThat(ler("static/js/espelho.js")).contains("baixarEspelhoDoAuditor");
     }
 }

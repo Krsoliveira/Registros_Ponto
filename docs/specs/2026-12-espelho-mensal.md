@@ -18,7 +18,7 @@ O documento segue o conteúdo do art. 84 da Portaria MTP 671/2021 até onde o si
 |---|---|
 | Quem tem `FUNCIONARIO_CRUD` (Admin e, se concedido, RH) | Baixar o espelho de qualquer funcionário |
 | Funcionário e RH sem a permissão | Baixar só o próprio |
-| Auditor | Nada |
+| Auditor | Baixar o espelho da matrícula informada. O PDF continua sem coordenada. |
 
 A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a permissão de cadastro, como pede a issue.
 
@@ -35,7 +35,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 - **RN-09** O mês corrente sai marcado como parcial, calculado até o momento da emissão.
 - **RN-10** O documento diz que não é assinado digitalmente.
 - **RN-11** Não leva coordenada nem nome do local. O CPF aparece só dentro do PDF: nunca em log, nome de arquivo, URL ou mensagem de erro.
-- **RN-12** A permissão é conferida antes de procurar o funcionário: quem não pode recebe 403, exista a matrícula ou não.
+- **RN-12** A permissão é conferida antes de procurar o funcionário: quem não pode recebe 403, exista a matrícula ou não. O auditor pode pedir qualquer matrícula; sem matrícula, a resposta é 400.
 - **RN-13** Cada emissão vai para o log de segurança, com os ids de quem baixou e do funcionário, e o mês.
 
 ## Critérios de aceite
@@ -45,7 +45,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 - **CA-03** (RN-06, RN-07) No mês corrente, com jornada em ciclo, feriado e compensação, o saldo acumulado é igual ao do banco de horas.
 - **CA-04** (RN-06, RN-08) Mês passado: os totais contam só os dias dele; mês anterior ao primeiro ponto sai zerado.
 - **CA-05** (RN-01) Mês futuro ou mal formado dá 400.
-- **CA-06** (RN-12) Funcionário pedindo a matrícula de outro (existente ou não) e auditor recebem 403; sem login, 401; quem tem a permissão e informa matrícula inexistente recebe 400.
+- **CA-06** (RN-12) Funcionário pedindo a matrícula de outro (existente ou não) recebe 403; sem login, 401; quem tem a permissão ou o perfil de auditor e informa matrícula inexistente recebe 400. O auditor sem matrícula recebe 400.
 - **CA-07** (RN-11) O PDF não tem coordenada nem local; o nome do arquivo é `espelho-<matrícula>-AAAA-MM.pdf`, só com letras, números, `-` e `_`; a resposta não é armazenada em cache.
 - **CA-08** (RN-04) Caractere que a fonte não representa (emoji no motivo ou no nome) vira `?` e o PDF é gerado.
 - **CA-09** (RN-13) O log da emissão não tem CPF nem nome.
@@ -57,7 +57,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 |---|---|
 | `GET /api/espelho?mes=AAAA-MM&matricula=` | `application/pdf` como anexo, `Cache-Control: no-store` |
 
-`matricula` é opcional: sem ela, o próprio funcionário; conta sem funcionário precisa informar (400). Sem migração.
+`matricula` é opcional para quem não é auditor: sem ela, o próprio funcionário; conta sem funcionário precisa informar (400). O auditor informa a matrícula. Sem migração.
 
 ## Fora de escopo
 
@@ -73,7 +73,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 |---|---|---|---|
 | P1 | Só PDF, ou também CSV/Excel? | Kaique | Só PDF (20/12/2026) |
 | P2 | CPF completo no PDF, como pede o art. 84, apesar de a #231 falar em não usar o CPF completo? | Kaique | Sim, só dentro do PDF (20/12/2026) |
-| P3 | O auditor baixa o espelho? | Kaique | Não nesta versão (20/12/2026) |
+| P3 | O auditor baixa o espelho? | Kaique | Não na #231 (20/12/2026). No residual gerencial da #41, o auditor baixa o PDF, com matrícula, sem assinatura e sem AFD/AEJ. |
 
 ## Riscos e rollback
 
@@ -102,7 +102,7 @@ A tela de relatório só deixa o Admin consultar outra pessoa. No espelho vale a
 | CA-03 | `saldoIgualAoDoBanco` |
 | CA-04 | `mesPassado` |
 | CA-05 | `recusas`; `EspelhoApiTest.mesInvalido` |
-| CA-06 | `EspelhoApiTest.deOutraPessoa`, `comPermissao` |
+| CA-06 | `EspelhoApiTest.deOutraPessoa`, `auditor`, `comPermissao` |
 | CA-07 | `EspelhoApiTest.proprio` |
 | CA-09 | `EspelhoApiTest.log` |
 | CA-01 | `EspelhoPdfTest.cabecalho`, `semDados` |

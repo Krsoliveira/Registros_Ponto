@@ -269,6 +269,11 @@ function auditoriaSelecionar(id) {
   document.getElementById('audCadeiaMsg').textContent = '';
   document.getElementById('btnCadeiaAuditoria').style.display =
     f.estabelecimentoId == null ? 'none' : '';
+  exibir(document.getElementById('formEspelhoAuditoria'), true);
+  const avisoEspelho = document.getElementById('audEspelhoMsg');
+  avisoEspelho.textContent = '';
+  definirMensagem(avisoEspelho, '');
+  exibir(avisoEspelho, false);
 }
 
 async function auditoriaConsultar(pagina) {
