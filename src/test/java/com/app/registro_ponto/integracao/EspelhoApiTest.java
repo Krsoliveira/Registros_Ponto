@@ -65,9 +65,27 @@ class EspelhoApiTest extends IntegracaoBase {
         assertThat(baixar(funcionario, doMes(alvo)).getStatus()).isEqualTo(403);
         assertThat(baixar(funcionario, "mes=" + mesAtual + "&matricula=NAO-EXISTE").getStatus())
                 .isEqualTo(403);
-        assertThat(baixar(auditor, doMes(alvo)).getStatus()).isEqualTo(403);
-        assertThat(baixar(auditor, "mes=" + mesAtual).getStatus()).isEqualTo(403);
+        assertThat(baixar(auditor, "mes=" + mesAtual).getStatus()).isEqualTo(400);
         assertThat(baixar(null, doMes(alvo)).getStatus()).isEqualTo(401);
+    }
+
+    @Test
+    @DisplayName("o auditor baixa o espelho da matrícula informada, e a emissão fica no log")
+    void auditor(CapturedOutput saida) throws Exception {
+        Usuario alvo = criarUsuario(Perfil.FUNCIONARIO);
+        String auditor = entrar(criarUsuario(Perfil.AUDITOR));
+
+        MockHttpServletResponse r = baixar(auditor, doMes(alvo));
+
+        assertThat(r.getStatus()).isEqualTo(200);
+        assertThat(r.getContentType()).isEqualTo("application/pdf");
+        assertThat(texto(r))
+                .contains(alvo.getFuncionario().getNome(), "não é assinado digitalmente");
+        assertThat(baixar(auditor, "mes=" + mesAtual + "&matricula=NAO-EXISTE").getStatus())
+                .isEqualTo(400);
+        assertThat(saida.getAll())
+                .contains("ESPELHO_EMITIDO")
+                .doesNotContain(alvo.getFuncionario().getCpf(), alvo.getFuncionario().getNome());
     }
 
     @Test

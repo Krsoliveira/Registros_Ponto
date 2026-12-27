@@ -227,6 +227,19 @@
                   Consultar (fica registrado)
                 </button>
               </form>
+              <form id="formEspelhoAuditoria" class="oculto">
+                <div class="field-group">
+                  <label for="aud-espelho-mes">Mês do espelho</label>
+                  <select id="aud-espelho-mes" class="styled-select"></select>
+                </div>
+                <p class="field-help">
+                  O PDF não é assinado digitalmente e não leva a coordenada.
+                </p>
+                <button type="submit" class="btn-full" id="btnEspelhoAuditoria">
+                  Baixar espelho (PDF)
+                </button>
+                <div id="audEspelhoMsg" class="ponto-msg oculto" role="status"></div>
+              </form>
               <table class="data-table mt-16" id="tableAuditoriaMarcacoes">
                 <thead>
                   <tr>

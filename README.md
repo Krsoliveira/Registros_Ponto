@@ -60,7 +60,7 @@ validação jurídica (ver [Próximos passos](#próximos-passos)).
 | **Funcionário** | Bate o ponto (entrada, intervalo, saída) com local e GPS; vê o histórico, o banco de horas e o relatório do período; é avisado de **marcação incompleta** (entrada sem saída) e pode incluir a que esqueceu, com justificativa, quando a função está ligada |
 | **RH** | Cadastra e edita funcionários (CPF, estabelecimento, cargo, perfil; contas RH só o administrador cria, promove, rebaixa ou redefine a senha); vê as **marcações incompletas da equipe**; se tiver funcionário vinculado, também bate o próprio ponto |
 | **Administrador** | Tudo do RH, mais estabelecimentos (empregador), cargos (por tipo: Gerência, Liderança, Administrativo, Operacional), permissões e painel geral. O sistema nunca fica sem um administrador ativo |
-| **Auditor** | Somente leitura: marcações, inclusões, localização (com registro de quem consultou) e conferência da cadeia de hash |
+| **Auditor** | Somente leitura: marcações, inclusões, localização (com registro de quem consultou), espelho mensal em PDF da pessoa escolhida e conferência da cadeia de hash |
 
 Outras regras visíveis na tela: marcação depois das **23:30** é aceita e sinalizada; toda listagem é paginada;
 quem perde a sessão (vencida ou derrubada por outro login) volta ao login com o motivo.

@@ -51,6 +51,14 @@ async function abrirAuditor(page, funcionarios, marcacoes) {
       if (marcacoes === 'erro') return route.fulfill({ status: 500, body: 'Não foi possível consultar.' });
       return route.fulfill({ json: pagina(marcacoes === 'vazio' ? [] : [marca]) });
     }
+    if (rota === '/api/espelho') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/pdf',
+        headers: { 'Content-Disposition': 'attachment; filename="espelho-M001-2026-12.pdf"' },
+        body: '%PDF-1.4 espelho ficticio',
+      });
+    }
     await route.fulfill({ status: 404, body: 'Rota de teste não configurada.' });
   });
   await page.goto('/dashboard.html');
@@ -171,8 +179,14 @@ test('a auditoria mostra período, resultado, coordenada e os estados vazios', a
 
   await abrirAuditor(page, 'lista', 'lista');
   await expect(page.getByRole('note')).toContainText('indício para conferir a jornada, não uma prova');
+  await expect(page.locator('#formEspelhoAuditoria')).toBeHidden();
   await page.locator('#tableAuditoriaFuncionarios button[data-acao="auditoriaSelecionar"]').click();
   await expect(page.locator('#audAlvoNome')).toHaveText('Pessoa fictícia');
+  await expect(page.locator('#formEspelhoAuditoria')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.locator('#btnEspelhoAuditoria').click();
+  await download;
+  await expect(page.locator('#audEspelhoMsg')).toHaveText('Espelho baixado.');
   await page.locator('#btnConsultarAuditoria').click();
   await expect(page.locator('#tableAuditoriaMarcacoes')).toContainText('-23.50000, -46.60000');
   await expect(page.locator('.aviso-coordenada')).toHaveText(
