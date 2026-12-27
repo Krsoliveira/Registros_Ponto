@@ -161,16 +161,6 @@
   ],
   [
     "dashboard.js",
-    "geoCoords.latitude.toFixed(4)",
-    "cfc866ffbe4c34c2"
-  ],
-  [
-    "dashboard.js",
-    "geoCoords.longitude.toFixed(4)",
-    "cfc866ffbe4c34c2"
-  ],
-  [
-    "dashboard.js",
     "getTipoIcon(t.tipo)",
     "4ecb732ea3221fd4"
   ],

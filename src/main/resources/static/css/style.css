@@ -1210,6 +1210,10 @@ del {
   color: var(--success);
   background: rgba(74, 222, 128, 0.1);
 }
+.geo-warn {
+  color: var(--warning);
+  background: rgba(251, 146, 60, 0.12);
+}
 .geo-error {
   color: var(--danger);
   background: rgba(248, 113, 113, 0.1);
@@ -1218,6 +1222,8 @@ del {
   color: #f59e0b;
   background: rgba(245, 158, 11, 0.1);
 }
+.geo-warn .btn-geo-retry,
+.geo-warn .btn-geo-skip,
 .geo-error .btn-geo-retry,
 .geo-error .btn-geo-skip,
 .geo-skip .btn-geo-skip {
@@ -1234,6 +1240,8 @@ del {
   margin-right: 6px;
   transition: opacity 0.2s;
 }
+.geo-warn .btn-geo-retry:hover,
+.geo-warn .btn-geo-skip:hover,
 .geo-error .btn-geo-retry:hover,
 .geo-error .btn-geo-skip:hover,
 .geo-skip .btn-geo-skip:hover {
