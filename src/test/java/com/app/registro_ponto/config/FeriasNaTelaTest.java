@@ -23,7 +23,12 @@ class FeriasNaTelaTest {
                         new ClassPathResource("static/dashboard.html").getInputStream(),
                         StandardCharsets.UTF_8);
 
-        assertThat(html)
+        int inicio = html.indexOf("id=\"view-ferias\"");
+        int fim = html.indexOf("</section>", inicio);
+        assertThat(inicio).isPositive();
+        assertThat(fim).isGreaterThan(inicio);
+
+        assertThat(html.substring(inicio, fim))
                 .contains(
                         "Durante as férias, a jornada esperada é zero. Se houver trabalho, a marcação comum continua disponível e a ocorrência é sinalizada ao RH.")
                 .doesNotContain("marcação comum fica indisponível");
