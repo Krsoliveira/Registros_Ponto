@@ -163,7 +163,7 @@ test('a auditoria mostra período, resultado, coordenada e os estados vazios', a
   test.skip(info.project.name !== 'com-csp', 'Os estados da auditoria não dependem da CSP.');
 
   await abrirAuditor(page, 'vazio', 'vazio');
-  await expect(page.locator('#tableAuditoriaFuncionarios tbody')).toContainText('Nenhum funcionário encontrado.');
+  await expect(page.locator('#tableAuditoriaFuncionarios tbody')).toContainText('Nenhum funcionário para auditar.');
   await expect(page.locator('#aud-inicio')).not.toHaveValue('');
   await expect(page.locator('#aud-fim')).not.toHaveValue('');
 

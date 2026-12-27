@@ -17,16 +17,25 @@ async function abrirEscalas() {
   carregarEscalas();
 }
 
-function linhaUnicaDeEscalas(texto) {
+function linhaUnicaDeEscalas(texto, tipo = 'vazio') {
   const corpo = document.querySelector('#tableEscalas tbody');
-  renderizarHtml(corpo, `<tr><td colspan="4" class="texto-suave">${escapeHtml(texto)}</td></tr>`);
+  const estado = texto.startsWith('Carregando') ? 'carregando' : tipo;
+  corpo.replaceChildren(linhaDeEstado(4, estado, texto));
 }
 
 // Só o 400 traz um texto escrito para a pessoa; os demais erros ganham uma frase própria.
 async function motivoDaRecusa(res) {
   if (res.status === 400) return res.text();
   if (res.status === 403) return 'Você não tem permissão para esta operação.';
-  return `Não foi possível concluir (erro ${res.status}). Tente de novo.`;
+  if (res.status === 429) {
+    const espera = res.headers.get('Retry-After');
+    const prazo = espera && /^\d+$/.test(espera) ? `${espera} segundos` : 'o tempo indicado';
+    return `Muitas tentativas. Aguarde ${prazo} e tente de novo.`;
+  }
+  const bruto = ((await res.text()) || '').trim();
+  return bruto
+    ? `${bruto} Tente de novo.`
+    : `Não foi possível concluir (erro ${res.status}). Tente de novo.`;
 }
 
 async function carregarEscalas() {
@@ -43,12 +52,13 @@ async function carregarEscalas() {
     const resultado = res.ok ? await res.json() : await motivoDaRecusa(res);
     if (pedido !== pedidoDeEscalas) return;
     if (!res.ok) {
-      linhaUnicaDeEscalas(resultado);
+      const tipo = res.status === 403 ? 'sem-permissao' : res.status === 429 ? 'limite' : 'erro';
+      linhaUnicaDeEscalas(resultado, tipo);
       return;
     }
     escalasCarregadas = resultado;
     if (!escalasCarregadas.length) {
-      linhaUnicaDeEscalas('Nenhuma escala ativa neste estabelecimento.');
+      linhaUnicaDeEscalas('Nenhuma escala ativa neste estabelecimento. Cadastre a primeira ao lado.');
       return;
     }
     renderizarHtml(document.querySelector('#tableEscalas tbody'), escalasCarregadas
@@ -56,7 +66,7 @@ async function carregarEscalas() {
       .join(''));
   } catch (e) {
     console.error(e);
-    if (pedido === pedidoDeEscalas) linhaUnicaDeEscalas('Erro de conexão.');
+    if (pedido === pedidoDeEscalas) linhaUnicaDeEscalas('Erro de conexão. Tente de novo.', 'erro');
   }
 }
 
@@ -160,11 +170,10 @@ async function salvarEscala(evento) {
 async function desativarEscala(id) {
   const escala = escalasCarregadas.find((e) => e.id === id);
   if (!escala) return;
-  if (
-    !confirm(
-      `Desativar a escala "${escala.nome}"? Ela deixa de aparecer para os funcionários e não há como reativar pela tela.`
-    )
-  ) {
+  if (!(await confirmarNaTela(
+    `Desativar a escala ${escala.nome}? Ela deixa de aparecer para os funcionários e não há como reativar pela tela.`,
+    'Desativar'
+  ))) {
     return;
   }
   try {
