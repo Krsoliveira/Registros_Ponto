@@ -227,19 +227,42 @@ function auditoriaPaginacao(seletor, p, irPara) {
 async function auditoriaCarregarFuncionarios(pagina) {
   const busca = document.getElementById('aud-busca').value.trim();
   const tbody = document.querySelector('#tableAuditoriaFuncionarios tbody');
+  tbody.replaceChildren(linhaDeEstado(2, 'carregando', 'Carregando funcionários…'));
   try {
     const res = await API.get(
       `/auditoria/funcionarios?pagina=${pagina}&tamanho=${AUDITORIA_TAMANHO_FUNCIONARIOS}` +
         (busca ? `&busca=${encodeURIComponent(busca)}` : '')
     );
     if (!res.ok) {
-      renderizarHtml(tbody, `<tr><td colspan="2">${escapeHtml(await res.text())}</td></tr>`);
+      const falha = await falhaDaResposta(res);
+      tbody.replaceChildren(linhaDeEstado(2, falha.tipo, falha.texto, {
+        rotulo: 'Tentar de novo',
+        aoClicar: () => auditoriaCarregarFuncionarios(pagina),
+      }));
       return;
     }
     const p = await res.json();
     auditoriaFuncionarios = p.itens;
-    renderizarHtml(tbody, p.itens.length
-      ? p.itens
+    if (!p.itens.length) {
+      const filtrado = !!busca;
+      tbody.replaceChildren(linhaDeEstado(
+        2,
+        'vazio',
+        filtrado ? 'Nenhum funcionário com essa busca.' : 'Nenhum funcionário para auditar.',
+        filtrado
+          ? {
+              rotulo: 'Limpar busca',
+              aoClicar: () => {
+                document.getElementById('aud-busca').value = '';
+                auditoriaCarregarFuncionarios(0);
+              },
+            }
+          : null
+      ));
+      auditoriaPaginacao('#audFuncPaginacao', p, auditoriaCarregarFuncionarios);
+      return;
+    }
+    renderizarHtml(tbody, p.itens
           .map(
             (f) => `
             <tr>
@@ -247,11 +270,11 @@ async function auditoriaCarregarFuncionarios(pagina) {
                 <td><button type="button" class="btn-sm" data-acao="auditoriaSelecionar" data-id="${f.id}" aria-label="Escolher ${escapeHtml(f.nome)}">Escolher</button></td>
             </tr>`
           )
-          .join('')
-      : '<tr><td colspan="2">Nenhum funcionário encontrado.</td></tr>');
+          .join(''));
     auditoriaPaginacao('#audFuncPaginacao', p, auditoriaCarregarFuncionarios);
   } catch (e) {
     console.error(e);
+    tbody.replaceChildren(linhaDeEstado(2, 'erro', 'Erro de conexão. Tente de novo.'));
   }
 }
 
@@ -294,9 +317,10 @@ async function auditoriaConsultar(pagina) {
         `&pagina=${pagina}&tamanho=${AUDITORIA_TAMANHO_MARCACOES}`
     );
     if (!res.ok) {
-      tbody.replaceChildren();
+      const falha = await falhaDaResposta(res);
+      tbody.replaceChildren(linhaDeEstado(5, falha.tipo, falha.texto));
       document.getElementById('audPaginacao').replaceChildren();
-      msg.textContent = (await res.text()) || 'Não foi possível consultar.';
+      msg.textContent = falha.texto;
       msg.classList.add('error');
       return;
     }
@@ -314,7 +338,10 @@ async function auditoriaConsultar(pagina) {
             </tr>`
           )
           .join('')
-      : '<tr><td colspan="5">Nenhuma marcação no período.</td></tr>');
+      : '');
+    if (!p.itens.length) {
+      tbody.replaceChildren(linhaDeEstado(5, 'vazio', 'Nenhuma marcação no período. Ajuste as datas e consulte de novo.'));
+    }
     auditoriaPaginacao('#audPaginacao', p, auditoriaConsultar);
     msg.textContent = `Consulta registrada na trilha (${new Date().toLocaleTimeString('pt-BR')}).`;
     msg.classList.add('success');
@@ -585,9 +612,19 @@ function showView(viewName, linkEl) {
 // ── ADMIN HOME ───────────────────────────────────────────────
 async function loadAdminHome() {
   document.getElementById('view-home-admin').style.display = 'block';
+  const estado = document.getElementById('estadoHomeAdmin');
+  mostrarBloco(estado, 'carregando', 'Carregando o painel…');
   try {
     const res = await API.get('/dashboard/admin');
-    if (!res.ok) return;
+    if (!res.ok) {
+      const falha = await falhaDaResposta(res);
+      mostrarBloco(estado, falha.tipo, falha.texto, {
+        rotulo: 'Tentar de novo',
+        aoClicar: () => loadAdminHome(),
+      });
+      return;
+    }
+    estado.replaceChildren();
     const d = await res.json();
     document.getElementById('a-totalFunc').textContent = d.totalFuncionarios;
     document.getElementById('a-pontoAberto').textContent =
@@ -601,10 +638,28 @@ async function loadAdminHome() {
     renderUltimosRegistros(d.ultimosRegistros);
   } catch (e) {
     console.error(e);
+    mostrarBloco(estado, 'erro', 'Erro de conexão. Tente de novo.', {
+      rotulo: 'Tentar de novo',
+      aoClicar: () => loadAdminHome(),
+    });
   }
 }
 
+function mostrarGraficoOuVazio(canvasId, vazioId, vazio) {
+  const canvas = document.getElementById(canvasId);
+  const aviso = document.getElementById(vazioId);
+  canvas.classList.toggle('oculto', vazio);
+  aviso.classList.toggle('oculto', !vazio);
+}
+
 function renderChartAdmin(dados) {
+  if (graficoSemHoras(dados)) {
+    if (chartAdminInstance) chartAdminInstance.destroy();
+    chartAdminInstance = null;
+    mostrarGraficoOuVazio('chartAdmin', 'vazioChartAdmin', true);
+    return;
+  }
+  mostrarGraficoOuVazio('chartAdmin', 'vazioChartAdmin', false);
   const ctx = document.getElementById('chartAdmin').getContext('2d');
   if (chartAdminInstance) chartAdminInstance.destroy();
   chartAdminInstance = new Chart(ctx, {
@@ -684,16 +739,26 @@ function renderUltimosRegistros(lista) {
     )
     .join(''));
   if (!tbody.children.length) {
-    tbody.replaceChildren(linhaUnicaDaTabela(4, 'Nenhum registro recente.'));
+    tbody.replaceChildren(linhaDeEstado(4, 'vazio', 'Nenhum registro recente. As marcações da equipe aparecem aqui.'));
   }
 }
 
 // ── FUNCIONÁRIO HOME ─────────────────────────────────────────
 async function loadFuncionarioHome() {
   document.getElementById('view-home-func').style.display = 'block';
+  const estado = document.getElementById('estadoHomeFunc');
+  mostrarBloco(estado, 'carregando', 'Carregando o painel…');
   try {
     const res = await API.get('/dashboard/funcionario');
-    if (!res.ok) return;
+    if (!res.ok) {
+      const falha = await falhaDaResposta(res);
+      mostrarBloco(estado, falha.tipo, falha.texto, {
+        rotulo: 'Tentar de novo',
+        aoClicar: () => loadFuncionarioHome(),
+      });
+      return;
+    }
+    estado.replaceChildren();
     const d = await res.json();
     document.getElementById('f-horasSemana').textContent =
       d.horasSemana.toFixed(1) + 'h';
@@ -720,6 +785,10 @@ async function loadFuncionarioHome() {
     carregarPendenciasDeMarcacao('avisoPendenciasHome');
   } catch (e) {
     console.error(e);
+    mostrarBloco(estado, 'erro', 'Erro de conexão. Tente de novo.', {
+      rotulo: 'Tentar de novo',
+      aoClicar: () => loadFuncionarioHome(),
+    });
   }
 }
 
@@ -780,7 +849,16 @@ function mostrarFeriadosDoPeriodo(feriados) {
 async function carregarPendenciasDeMarcacao(idDoAviso) {
   try {
     const res = await API.get('/ponto/pendencias');
-    if (!res.ok) return mostrarPendenciasDeMarcacao(idDoAviso, [], '');
+    if (!res.ok) {
+      mostrarPendenciasDeMarcacao(idDoAviso, [], '');
+      const aviso = document.getElementById(idDoAviso);
+      if (aviso) {
+        aviso.dataset.estado = 'parcial';
+        aviso.textContent = 'Parte dos dados não carregou: as marcações incompletas ficaram de fora. O restante da tela continua valendo.';
+        aviso.style.display = 'block';
+      }
+      return;
+    }
     mostrarPendenciasDeMarcacao(
       idDoAviso,
       await res.json(),
@@ -1153,16 +1231,17 @@ function seloDeIncluida(r) {
 // Só leitura para o RH e o admin; o texto entra por textContent (nome e mensagem vêm do servidor).
 async function carregarIncompletas() {
   const tbody = document.querySelector('#tableIncompletas tbody');
+  tbody.replaceChildren(linhaDeEstado(3, 'carregando', 'Carregando marcações incompletas…'));
   try {
     const res = await API.get('/ponto/pendencias-da-equipe');
     if (!res.ok) {
-      tbody.replaceChildren(linhaUnicaDaTabela(3, 'Não foi possível carregar.'));
+      await mostrarFalhaNaTabela(tbody, 3, res, carregarIncompletas);
       return;
     }
     const pessoas = await res.json();
     if (!pessoas.length) {
       tbody.replaceChildren(
-        linhaUnicaDaTabela(3, 'Ninguém com marcação incompleta nos últimos 30 dias.')
+        linhaDeEstado(3, 'vazio', 'Ninguém com marcação incompleta nos últimos 30 dias.')
       );
       return;
     }
@@ -1187,17 +1266,12 @@ async function carregarIncompletas() {
       })
     );
   } catch (e) {
-    tbody.replaceChildren(linhaUnicaDaTabela(3, 'Erro de conexão.'));
+    tbody.replaceChildren(linhaDeEstado(3, 'erro', 'Erro de conexão. Tente de novo.'));
   }
 }
 
 function linhaUnicaDaTabela(colunas, texto) {
-  const linha = document.createElement('tr');
-  const celula = document.createElement('td');
-  celula.colSpan = colunas;
-  celula.textContent = texto;
-  linha.appendChild(celula);
-  return linha;
+  return linhaDeEstado(colunas, 'vazio', texto);
 }
 
 function setStatusBanner(dentro, bannerId, dotId, textId) {
@@ -1211,6 +1285,13 @@ function setStatusBanner(dentro, bannerId, dotId, textId) {
 }
 
 function renderChartFunc(dados) {
+  if (graficoSemHoras(dados)) {
+    if (chartFuncInstance) chartFuncInstance.destroy();
+    chartFuncInstance = null;
+    mostrarGraficoOuVazio('chartFunc', 'vazioChartFunc', true);
+    return;
+  }
+  mostrarGraficoOuVazio('chartFunc', 'vazioChartFunc', false);
   const ctx = document.getElementById('chartFunc').getContext('2d');
   if (chartFuncInstance) chartFuncInstance.destroy();
   chartFuncInstance = new Chart(ctx, {
@@ -1271,7 +1352,7 @@ function renderHistorico(lista) {
     )
     .join(''));
   if (!tbody.children.length) {
-    tbody.replaceChildren(linhaUnicaDaTabela(3, 'Nenhuma marcação recente.'));
+    tbody.replaceChildren(linhaDeEstado(3, 'vazio', 'Nenhuma marcação recente. A primeira marcação aparece aqui.'));
   }
 }
 
@@ -1321,9 +1402,12 @@ async function carregarTiposPonto() {
   try {
     const res = await API.get('/ponto/tipos-disponiveis');
     if (!res.ok) {
-      const msg = await res.text();
+      const falha = await falhaDaResposta(res);
       document.getElementById('statusTextPonto').textContent = 'Não disponível';
-      renderizarHtml(document.getElementById('tiposBtns'), `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><br>${escapeHtml(msg || 'Erro ao carregar marcações.')}</div>`);
+      mostrarBloco(document.getElementById('tiposBtns'), falha.tipo, falha.texto, {
+        rotulo: 'Tentar de novo',
+        aoClicar: () => carregarTiposPonto(),
+      });
       return;
     }
     const d = await res.json();
@@ -1345,7 +1429,10 @@ async function carregarTiposPonto() {
   } catch (e) {
     console.error(e);
     document.getElementById('statusTextPonto').textContent = 'Erro de conexão';
-    renderizarHtml(document.getElementById('tiposBtns'), '<div class="empty-state"><i class="bi bi-wifi-off"></i><br>Erro de conexão com o servidor.</div>');
+    mostrarBloco(document.getElementById('tiposBtns'), 'erro', 'Erro de conexão com o servidor. Tente de novo.', {
+      rotulo: 'Tentar de novo',
+      aoClicar: () => carregarTiposPonto(),
+    });
   }
 }
 
@@ -1386,11 +1473,11 @@ function renderTiposBtns(d) {
   container.replaceChildren();
 
   if (d.turnoEncerrado) {
-    renderizarHtml(container, '<div class="empty-state"><i class="bi bi-check-circle"></i><br>Turno encerrado. Até amanhã!</div>');
+    mostrarBloco(container, 'vazio', 'Turno encerrado. Até amanhã!');
     return;
   }
   if (!d.tipos || !d.tipos.length) {
-    renderizarHtml(container, '<div class="empty-state">Nenhuma marcação disponível.</div>');
+    mostrarBloco(container, 'vazio', 'Nenhuma marcação disponível. Aguarde o próximo horário do turno.');
     return;
   }
 
@@ -1525,11 +1612,15 @@ document.addEventListener('DOMContentLoaded', () => {
 async function confirmarPonto() {
   const nomeLocal = document.getElementById('nomeLocalInput').value.trim();
   if (!nomeLocal) {
-    alert('Informe o nome do local.');
+    const msgDiv = document.getElementById('pontoMsg');
+    msgDiv.textContent = 'Informe o nome do local.';
+    definirMensagem(msgDiv, 'error');
     return;
   }
   if (!geoCoords) {
-    alert('Aguarde a geolocalização.');
+    const msgDiv = document.getElementById('pontoMsg');
+    msgDiv.textContent = 'Aguarde a geolocalização.';
+    definirMensagem(msgDiv, 'warning');
     return;
   }
 
@@ -1568,9 +1659,19 @@ async function confirmarPonto() {
 // ── BANCO DE HORAS ───────────────────────────────────────────
 async function carregarBancoHoras() {
   carregarPendenciasDeMarcacao('avisoPendenciasBanco');
+  const estado = document.getElementById('estadoBanco');
+  mostrarBloco(estado, 'carregando', 'Carregando o banco de horas…');
   try {
     const res = await API.get('/banco-horas');
-    if (!res.ok) return;
+    if (!res.ok) {
+      const falha = await falhaDaResposta(res);
+      mostrarBloco(estado, falha.tipo, falha.texto, {
+        rotulo: 'Tentar de novo',
+        aoClicar: () => carregarBancoHoras(),
+      });
+      return;
+    }
+    estado.replaceChildren();
     const d = await res.json();
 
     const saldoEl = document.getElementById('saldoValor');
@@ -1588,6 +1689,10 @@ async function carregarBancoHoras() {
     renderCompensacoes(d.compensacoes);
   } catch (e) {
     console.error(e);
+    mostrarBloco(estado, 'erro', 'Erro de conexão. Tente de novo.', {
+      rotulo: 'Tentar de novo',
+      aoClicar: () => carregarBancoHoras(),
+    });
   }
 }
 
@@ -1735,10 +1840,14 @@ async function carregarTabelaCargos() {
   if (!tbody) return;
   try {
     const res = await API.get('/cargos');
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (empty) empty.style.display = 'none';
+      await mostrarFalhaNaTabela(tbody, 4, res, carregarTabelaCargos);
+      return;
+    }
     cargosCarregados = await res.json();
     if (!cargosCarregados.length) {
-      tbody.replaceChildren();
+      tbody.replaceChildren(linhaDeEstado(4, 'vazio', 'Nenhum cargo cadastrado. Crie o primeiro ao lado.'));
       if (empty) empty.style.display = 'block';
       return;
     }
@@ -1746,6 +1855,7 @@ async function carregarTabelaCargos() {
     tbody.replaceChildren(...cargosCarregados.map(linhaDeCargo));
   } catch (e) {
     console.error(e);
+    tbody.replaceChildren(linhaDeEstado(4, 'erro', 'Erro de conexão. Tente de novo.'));
   }
 }
 
@@ -1827,7 +1937,7 @@ async function alternarCargo(id) {
 async function excluirCargo(id) {
   const c = cargosCarregados.find((x) => x.id === id);
   if (!c) return;
-  if (!window.confirm(`Excluir o cargo ${c.grupoNome}? Isso não pode ser desfeito.`)) return;
+  if (!(await confirmarNaTela(`Excluir o cargo ${c.grupoNome}? Isso não pode ser desfeito.`, 'Excluir'))) return;
   await mudarCargo(API.request('DELETE', `/cargos/${id}`));
 }
 
@@ -1854,7 +1964,9 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const btn = formCargo.querySelector('button[type=submit]');
     const grupo = document.getElementById('cargo-grupo').value;
+    const rotulo = btn.textContent;
     btn.disabled = true;
+    btn.textContent = 'Salvando…';
     mensagemDoCargo('Salvando...', true);
     try {
       const res = cargoEmEdicao
@@ -1864,6 +1976,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const alterou = !!cargoEmEdicao;
         if (alterou) cancelarEdicaoDeCargo();
         mensagemDoCargo(alterou ? 'Cargo alterado!' : 'Cargo cadastrado!', true);
+        avisarNaTela(alterou ? 'Cargo alterado.' : 'Cargo cadastrado.', 'success');
         carregarTabelaCargos();
       } else {
         mensagemDoCargo(await res.text(), false);
@@ -1872,6 +1985,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mensagemDoCargo('Erro de conexão.', false);
     } finally {
       btn.disabled = false;
+      btn.textContent = rotulo;
     }
   });
 });
@@ -1890,7 +2004,11 @@ async function carregarFuncionarios(pagina = 0) {
       `/funcionarios?pagina=${pagina}&tamanho=${FUNCIONARIOS_POR_PAGINA}` +
         (situacao ? `&ativo=${situacao}` : '')
     );
-    if (!res.ok) return;
+    const corpoFunc = document.querySelector('#tableFuncionarios tbody');
+    if (!res.ok) {
+      await mostrarFalhaNaTabela(corpoFunc, 7, res, () => carregarFuncionarios(pagina));
+      return;
+    }
     funcionariosCarregados = await res.json();
     const total = parseInt(res.headers.get('X-Total-Count') || '0', 10);
     auditoriaPaginacao(
@@ -1902,11 +2020,32 @@ async function carregarFuncionarios(pagina = 0) {
       },
       carregarFuncionarios
     );
-    renderizarHtml(document.querySelector('#tableFuncionarios tbody'), funcionariosCarregados.map(linhaDeFuncionario).join(''));
+    if (!funcionariosCarregados.length) {
+      const filtrado = !!situacao;
+      corpoFunc.replaceChildren(linhaDeEstado(
+        7,
+        'vazio',
+        filtrado ? 'Nenhum funcionário com este filtro.' : 'Nenhum funcionário cadastrado. Cadastre o primeiro ao lado.',
+        filtrado
+          ? {
+              rotulo: 'Limpar filtro',
+              aoClicar: () => {
+                document.getElementById('func-situacao').value = '';
+                carregarFuncionarios();
+              },
+            }
+          : { rotulo: 'Ir ao cadastro', aoClicar: () => document.getElementById('c-nome').focus() }
+      ));
+    } else {
+      renderizarHtml(corpoFunc, funcionariosCarregados.map(linhaDeFuncionario).join(''));
+    }
     // Só inativos não têm pendência: o painel continua com o que foi carregado antes.
     if (situacao !== 'false') renderPendencias();
     carregarPedidosDeSenha();
-  } catch (e) {}
+  } catch (e) {
+    const corpoFunc = document.querySelector('#tableFuncionarios tbody');
+    if (corpoFunc) corpoFunc.replaceChildren(linhaDeEstado(7, 'erro', 'Erro de conexão. Tente de novo.'));
+  }
 }
 
 /** Carga semanal com vírgula, como se fala: 44 -> "44", 42.5 -> "42,5". */
@@ -2315,11 +2454,21 @@ function formatarDocumento(doc) {
 async function carregarEstabelecimentos() {
   try {
     const res = await API.get('/estabelecimentos?tamanho=100');
-    if (!res.ok) return;
+    const corpo = document.querySelector('#tableEstabelecimentos tbody');
+    if (!res.ok) {
+      await mostrarFalhaNaTabela(corpo, 4, res, carregarEstabelecimentos);
+      return;
+    }
     estabelecimentosCarregados = await res.json();
-    renderizarHtml(document.querySelector('#tableEstabelecimentos tbody'), estabelecimentosCarregados.map(linhaDeEstabelecimento).join(''));
+    if (!estabelecimentosCarregados.length) {
+      corpo.replaceChildren(linhaDeEstado(4, 'vazio', 'Nenhum estabelecimento cadastrado. Cadastre o primeiro ao lado.'));
+      return;
+    }
+    renderizarHtml(corpo, estabelecimentosCarregados.map(linhaDeEstabelecimento).join(''));
   } catch (e) {
     console.error(e);
+    document.querySelector('#tableEstabelecimentos tbody')
+      .replaceChildren(linhaDeEstado(4, 'erro', 'Erro de conexão. Tente de novo.'));
   }
 }
 
@@ -2381,9 +2530,10 @@ async function alternarEstabelecimento(id) {
   if (!e) return;
   if (
     e.ativo &&
-    !confirm(
-      `Desativar "${e.nome}"? Os funcionários vinculados deixam de poder marcar ponto.`
-    )
+    !(await confirmarNaTela(
+      `Desativar ${e.nome}? Os funcionários vinculados deixam de poder marcar ponto.`,
+      'Desativar'
+    ))
   )
     return;
   const msg = document.getElementById('estabMsg');
@@ -2564,11 +2714,20 @@ async function carregarPermissoesCrud() {
   try {
     const res = await API.get('/permissoes/recursos/FUNCIONARIO_CRUD');
     if (!res.ok) {
-      msg.textContent = await res.text();
+      const falha = await falhaDaResposta(res);
+      mostrarBloco(box, falha.tipo, falha.texto, {
+        rotulo: 'Tentar de novo',
+        aoClicar: () => carregarPermissoesCrud(),
+      });
+      msg.textContent = falha.texto;
       definirMensagem(msg, 'error');
       return;
     }
     const data = await res.json();
+    if (!(data.todosPerfis || []).length) {
+      mostrarBloco(box, 'vazio', 'Nenhum perfil disponível para esta permissão.');
+      return;
+    }
     const permitidos = new Set(data.perfisPermitidos || []);
     renderizarHtml(box, (data.todosPerfis || [])
       .map((p) => {
@@ -2582,6 +2741,7 @@ async function carregarPermissoesCrud() {
       })
       .join(''));
   } catch (e) {
+    mostrarBloco(box, 'erro', 'Erro ao carregar permissões. Tente de novo.');
     msg.textContent = 'Erro ao carregar permissões.';
     definirMensagem(msg, 'error');
   }
@@ -2677,13 +2837,15 @@ async function buscarRelatorio() {
 
   try {
     const res = await API.get(url);
-    const text = await res.text();
     if (!res.ok) {
-      mostrarRelatorioErro(text || 'Não foi possível carregar o relatório.');
+      const falha = await falhaDaResposta(res);
+      mostrarRelatorioErro(falha.texto);
+      document.getElementById('relatorioMsg').dataset.estado = falha.tipo;
       ocultarResultadoRelatorio();
       document.querySelector('#tableRelatorio tbody').replaceChildren();
       return;
     }
+    const text = await res.text();
     let data;
     try {
       data = JSON.parse(text);
@@ -2732,7 +2894,7 @@ async function buscarRelatorio() {
       .join(''));
     const corpoDoRelatorio = document.querySelector('#tableRelatorio tbody');
     if (!corpoDoRelatorio.children.length) {
-      corpoDoRelatorio.replaceChildren(linhaUnicaDaTabela(4, 'Nenhuma marcação neste período.'));
+      corpoDoRelatorio.replaceChildren(linhaDeEstado(4, 'vazio', 'Nenhuma marcação neste período. Escolha outro filtro.'));
     }
 
     mostrarPendenciasDeMarcacao(
@@ -2782,6 +2944,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+let feriadosCarregados = [];
+
 // ── FERIADOS (ADMIN, #148) ───────────────────────────────────
 // Os nacionais vêm calculados do servidor e não se removem; os cadastrados têm o botão Remover.
 async function abrirFeriados() {
@@ -2800,20 +2964,26 @@ async function carregarFeriados() {
   const estabelecimentoId = document.getElementById('fer-estabelecimento').value;
   const ano = parseInt(document.getElementById('fer-ano').value, 10);
   if (!estabelecimentoId || Number.isNaN(ano)) {
-    renderizarHtml(corpo, '<tr><td colspan="4" class="texto-suave">Escolha o estabelecimento e o ano.</td></tr>');
+    corpo.replaceChildren(linhaDeEstado(4, 'vazio', 'Escolha o estabelecimento e o ano.'));
     return;
   }
+  corpo.replaceChildren(linhaDeEstado(4, 'carregando', 'Carregando feriados…'));
   try {
     const res = await API.get(`/feriados?estabelecimentoId=${estabelecimentoId}&ano=${ano}`);
     if (!res.ok) {
-      renderizarHtml(corpo, `<tr><td colspan="4">${escapeHtml(await res.text())}</td></tr>`);
+      await mostrarFalhaNaTabela(corpo, 4, res, carregarFeriados);
       return;
     }
     const datas = await res.json();
+    feriadosCarregados = datas;
+    if (!datas.length) {
+      corpo.replaceChildren(linhaDeEstado(4, 'vazio', 'Nenhum feriado neste ano. Cadastre o primeiro ao lado.'));
+      return;
+    }
     renderizarHtml(corpo, datas.map(linhaDeFeriado).join(''));
   } catch (e) {
     console.error(e);
-    renderizarHtml(corpo, '<tr><td colspan="4">Erro de conexão.</td></tr>');
+    corpo.replaceChildren(linhaDeEstado(4, 'erro', 'Erro de conexão. Tente de novo.'));
   }
 }
 
@@ -2839,15 +3009,25 @@ function linhaDeFeriado(f) {
 }
 
 async function removerFeriado(id) {
-  if (!confirm('Remover este feriado do calendário? As horas esperadas do dia voltam a contar.')) {
+  const feriado = feriadosCarregados.find((f) => f.id === id);
+  const nome = feriado ? feriado.nome : 'este feriado';
+  if (!(await confirmarNaTela(
+    `Remover ${nome} do calendário? As horas esperadas do dia voltam a contar.`,
+    'Remover'
+  ))) {
     return;
   }
   try {
     const res = await API.excluir(`/feriados/${id}`);
-    if (!res.ok) alert(await res.text());
+    if (!res.ok) {
+      const falha = await falhaDaResposta(res);
+      avisarNaTela(falha.texto, 'erro');
+    } else {
+      avisarNaTela(`${nome} removido do calendário.`, 'success');
+    }
   } catch (e) {
     console.error(e);
-    alert('Erro de conexão.');
+    avisarNaTela('Erro de conexão. Tente de novo.', 'erro');
   }
   carregarFeriados();
 }

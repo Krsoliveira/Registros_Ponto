@@ -1699,3 +1699,80 @@ del {
 .form-acoes .btn-full {
   flex: 1;
 }
+
+/* --- ESTADOS DE TELA (#100) --- */
+.data-table td,
+.data-table strong,
+.estado-tela p {
+  overflow-wrap: anywhere;
+}
+.estado-tela,
+tr[data-estado] .estado-conteudo {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 16px 8px;
+  font-size: 0.9rem;
+}
+tr[data-estado='erro'] .estado-conteudo,
+tr[data-estado='sem-permissao'] .estado-conteudo,
+tr[data-estado='limite'] .estado-conteudo,
+.estado-tela[data-estado='erro'],
+.estado-tela[data-estado='sem-permissao'],
+.estado-tela[data-estado='limite'] {
+  color: var(--danger);
+}
+.estado-conteudo p {
+  margin: 0 0 8px;
+}
+.esqueleto {
+  display: block;
+  height: 12px;
+  max-width: 220px;
+  margin: 0 auto 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #334155, #475569, #334155);
+  background-size: 200% 100%;
+  animation: esqueleto 1.2s linear infinite;
+}
+@keyframes esqueleto {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+#avisoTela {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 300;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--painel-solido);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+#avisoTela[data-estado='erro'] { color: var(--danger); }
+#avisoTela[data-estado='success'] { color: var(--success); }
+#dialogoConfirmacao {
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 20px;
+  max-width: min(420px, calc(100vw - 32px));
+  background: var(--painel-solido);
+  color: var(--text);
+}
+#dialogoConfirmacao::backdrop {
+  background: rgba(15, 23, 42, 0.72);
+}
+#dialogoTexto {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.dialogo-acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; }
+}

@@ -35,7 +35,7 @@ async function alternarAcesso(id) {
   const pergunta = f.ativo
     ? `Desativar ${f.nome}? A pessoa deixa de entrar no sistema e de marcar ponto. O histórico é mantido.`
     : `Reativar ${f.nome}? A pessoa volta a entrar e a marcar ponto com a senha que já tinha.`;
-  if (!window.confirm(pergunta)) return;
+  if (!(await confirmarNaTela(pergunta, f.ativo ? 'Desativar' : 'Reativar'))) return;
   mensagemDosFuncionarios('');
   try {
     const res = await API.patch(`/funcionarios/${id}/${f.ativo ? 'desativar' : 'ativar'}`);
@@ -51,9 +51,10 @@ async function alternarAcesso(id) {
 
 /** Confirma, gera e mostra a senha uma única vez. Devolve se gerou. */
 async function gerarSenhaProvisoria(rota, nome, mostrarErro) {
-  const confirmou = window.confirm(
+  const confirmou = await confirmarNaTela(
     `Gerar uma nova senha provisória para ${nome}? A senha atual deixa de valer. ` +
-      'Só entregue depois de confirmar quem é a pessoa, fora do sistema.'
+      'Só entregue depois de confirmar quem é a pessoa, fora do sistema.',
+    'Gerar senha'
   );
   if (!confirmou) return false;
   try {
@@ -129,8 +130,9 @@ async function carregarContas(pagina = 0) {
   try {
     const res = await API.get(`/contas?pagina=${pagina}&tamanho=${CONTAS_POR_PAGINA}`);
     if (!res.ok) {
-      corpo.replaceChildren();
-      mensagemDasContas(await recusaDeAcesso(res, 'Não foi possível carregar as contas.'));
+      const falha = await falhaDaResposta(res);
+      corpo.replaceChildren(linhaDeEstado(4, falha.tipo, falha.texto));
+      mensagemDasContas(falha.texto);
       return;
     }
     contasCarregadas = await res.json();
@@ -146,9 +148,12 @@ async function carregarContas(pagina = 0) {
     );
     renderizarHtml(corpo, contasCarregadas.length
       ? contasCarregadas.map(linhaDeConta).join('')
-      : linhaDeAviso('Nenhuma conta sem funcionário.'));
+      : '');
+    if (!contasCarregadas.length) {
+      corpo.replaceChildren(linhaDeEstado(4, 'vazio', 'Nenhuma conta sem funcionário.'));
+    }
   } catch (e) {
-    corpo.replaceChildren();
+    corpo.replaceChildren(linhaDeEstado(4, 'erro', 'Erro de conexão. Verifique o servidor.'));
     mensagemDasContas('Erro de conexão. Verifique o servidor.');
   }
 }
@@ -159,7 +164,7 @@ async function alternarConta(id) {
   const pergunta = c.ativo
     ? `Desativar a conta ${c.login}? Ela deixa de entrar no sistema e a sessão aberta é encerrada.`
     : `Reativar a conta ${c.login}? Ela volta a entrar com a senha que já tinha.`;
-  if (!window.confirm(pergunta)) return;
+  if (!(await confirmarNaTela(pergunta, c.ativo ? 'Desativar' : 'Reativar'))) return;
   mensagemDasContas('');
   try {
     const res = await API.patch(`/contas/${id}/${c.ativo ? 'desativar' : 'ativar'}`);

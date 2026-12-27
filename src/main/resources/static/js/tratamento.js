@@ -79,7 +79,10 @@ async function carregarNomesParaTratar() {
       );
       if (!res.ok) {
         select.replaceChildren(new Option('—', ''));
-        mostrarMensagemDeTratamento(await motivoDaRecusa(res), 'error');
+        const motivo = await motivoDaRecusa(res);
+        mostrarMensagemDeTratamento(motivo, 'error');
+        document.getElementById('tratamentoMsg').dataset.estado =
+          res.status === 403 ? 'sem-permissao' : 'erro';
         return;
       }
       const lote = await res.json();
@@ -108,14 +111,9 @@ async function carregarNomesParaTratar() {
   }
 }
 
-function listaUnicaDeMarcacoes(texto) {
-  const celula = document.createElement('td');
-  celula.colSpan = 4;
-  celula.className = 'texto-suave';
-  celula.textContent = texto;
-  const linha = document.createElement('tr');
-  linha.appendChild(celula);
-  document.querySelector('#tableTratamento tbody').replaceChildren(linha);
+function listaUnicaDeMarcacoes(texto, tipo) {
+  const estado = tipo || (texto.startsWith('Carregando') ? 'carregando' : 'vazio');
+  document.querySelector('#tableTratamento tbody').replaceChildren(linhaDeEstado(4, estado, texto));
 }
 
 async function carregarMarcacoesParaTratar(pagina = 0) {
@@ -139,7 +137,8 @@ async function carregarMarcacoesParaTratar(pagina = 0) {
     const resultado = res.ok ? await res.json() : await motivoDaRecusa(res);
     if (pedido !== pedidoDeMarcacoes) return;
     if (!res.ok) {
-      listaUnicaDeMarcacoes(resultado);
+      const tipo = res.status === 403 ? 'sem-permissao' : res.status === 429 ? 'limite' : 'erro';
+      listaUnicaDeMarcacoes(resultado, tipo);
       atualizarPaginacaoDeMarcacoes(0);
       document.getElementById('tratamentoPagina').textContent = 'Não foi possível carregar a página.';
       return;
@@ -156,7 +155,7 @@ async function carregarMarcacoesParaTratar(pagina = 0) {
   } catch (e) {
     console.error(e);
     if (pedido === pedidoDeMarcacoes) {
-      listaUnicaDeMarcacoes('Erro de conexão.');
+      listaUnicaDeMarcacoes('Erro de conexão. Tente de novo.', 'erro');
       atualizarPaginacaoDeMarcacoes(0);
       document.getElementById('tratamentoPagina').textContent = 'Erro ao carregar a página.';
     }

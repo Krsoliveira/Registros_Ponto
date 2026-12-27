@@ -27,7 +27,9 @@ async function abrirFerias() {
     select.replaceChildren(...opcoes);
     funcionariosDeFeriasCarregados = true;
   } catch (e) {
-    mensagemDeFerias(e.message || 'Não foi possível carregar os colaboradores.', 'error');
+    const texto = e.message || 'Não foi possível carregar os colaboradores.';
+    mensagemDeFerias(texto, 'error');
+    document.getElementById('feriasMsg').dataset.estado = /permissão/i.test(texto) ? 'sem-permissao' : 'erro';
   }
 }
 
@@ -44,15 +46,23 @@ async function carregarFerias() {
   cancelarFormularioDeFerias();
   if (!id) return;
   carregarOcorrenciasDeFerias(id, pedido, tabelaOcorrencias, msgOcorrencias);
+  corpo.replaceChildren(linhaDeEstado(4, 'carregando', 'Carregando períodos…'));
   try {
     const res = await API.get(`/ferias?funcionarioId=${id}`);
-    if (!res.ok) throw new Error(await motivoDaRecusa(res));
+    if (!res.ok) {
+      const falha = await falhaDaResposta(res);
+      if (pedido === consultaDeFerias) {
+        corpo.replaceChildren(linhaDeEstado(4, falha.tipo, falha.texto));
+        mensagemDeFerias(falha.texto, 'error');
+      }
+      return;
+    }
     const lista = await res.json();
     if (pedido !== consultaDeFerias) return;
     if (!lista.length) {
-      const celula = corpo.insertRow().insertCell();
-      celula.colSpan = 4;
-      celula.textContent = 'Nenhum período cadastrado.';
+      corpo.replaceChildren(linhaDeEstado(4, 'vazio', 'Nenhum período cadastrado. Informe as datas ao lado.'));
+    } else {
+      corpo.replaceChildren();
     }
     lista.forEach((f) => {
       const linha = corpo.insertRow();
@@ -71,7 +81,11 @@ async function carregarFerias() {
       }
     });
   } catch (e) {
-    if (pedido === consultaDeFerias) mensagemDeFerias(e.message || 'Erro de conexão.', 'error');
+    if (pedido === consultaDeFerias) {
+      const msg = document.getElementById('feriasMsg');
+      mensagemDeFerias(e.message || 'Erro de conexão.', 'error');
+      msg.dataset.estado = /permissão/i.test(e.message || '') ? 'sem-permissao' : 'erro';
+    }
   }
 }
 
