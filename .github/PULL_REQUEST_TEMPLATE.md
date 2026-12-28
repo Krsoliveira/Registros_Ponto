@@ -21,6 +21,6 @@
 
 ## Checklist
 - [ ] Commits seguem Conventional Commits (`feat:`, `fix:`, `chore:`, …)
-- [ ] Branch criada a partir da branch base atualizada (hoje `main`; ver #23) e ligada a uma issue
+- [ ] Branch criada a partir da `develop` atualizada (release: `release/AAAA.MM.DD` a partir da `develop`) e ligada a uma issue
 - [ ] Sem secrets (`.env`, senhas, connection strings) no diff
 - [ ] README atualizado se o fluxo de uso mudou

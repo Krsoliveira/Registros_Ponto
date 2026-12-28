@@ -11,6 +11,7 @@ Este documento padroniza branches e commits para o histórico do GitHub ficar cl
 | `chore/` | CI, deps, tooling | `chore/github-actions-ci` |
 | `docs/` | Só documentação | `docs/readme-arquitetura` |
 | `refactor/` | Melhoria interna | `refactor/extrair-calculo-horas` |
+| `release/` | Release da `develop` para a `main` | `release/2026.12.27` |
 
 **Issues primeiro**
 
@@ -23,7 +24,9 @@ Todo trabalho começa numa issue (templates em `.github/ISSUE_TEMPLATE/`) com co
 4. Push + Pull Request para a `develop`
 5. CI verde → review → merge
 
-A `develop` publica o staging e a `main` publica a produção; a `main` só recebe release da `develop` (PR com merge commit). Evite commit direto em `develop` e em `main`.
+A `develop` publica o staging e a `main` publica a produção. A `main` só recebe release: branch `release/AAAA.MM.DD` criada a partir da `develop`, PR para a `main` com merge commit. Não abra PR da `develop` para a `main`. Evite commit direto em `develop` e em `main`.
+
+O GitHub apaga a branch de origem depois do merge. A `develop` e a `main` ficam.
 
 ## Conventional Commits
 
@@ -50,5 +53,5 @@ Evite commits genéricos (`update`, `ajustes`, `wip`). Se estiver incompleto, us
 - README com stack, como rodar e arquitetura
 - Badge de CI passando
 - Histórico de PRs mergeados com nomes claros
-- Poucas branches mortas (apague após merge)
+- Poucas branches mortas (o GitHub apaga a branch depois do merge)
 - Zero secrets no repositório
