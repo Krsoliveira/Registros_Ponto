@@ -1,0 +1,31 @@
+# DAST ativo: ataca a aplicação num ambiente descartável dentro do runner (nunca staging nem produção).
+# Fora do CI de todo PR: roda antes da release (PR para a main) e sob demanda.
+name: DAST ativo
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-ativo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dast-ativo:
+    name: DAST ativo (ZAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Construir a imagem da aplicação
+        run: docker build -t registro-ponto:ci .
+
+      - name: ZAP api scan como administrador, funcionário e auditor
+        run: python3 deploy/dast-ativo.py registro-ponto:ci
