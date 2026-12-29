@@ -33,7 +33,7 @@ CONTROLADORES = RAIZ / "src/main/java/com/app/registro_ponto/controlador"
 EXCECOES = RAIZ / ".zap/excecoes.txt"
 RISCO_QUE_REPROVA = 3  # 0 informativo, 1 baixo, 2 médio, 3 alto
 # Fração mínima das rotas do contrato que precisa ter respondido 2xx a algum dos perfis.
-COBERTURA_MINIMA = 0.70  # medido em 28/12/2026: 75%
+COBERTURA_MINIMA = 0.70  # medido em 29/12/2026: 94%
 MINUTOS_POR_PERFIL = 20
 SUFIXO = str(os.getpid())
 REDE, PG, APP = f"ativo-rede-{SUFIXO}", f"ativo-pg-{SUFIXO}", f"ativo-app-{SUFIXO}"
@@ -57,8 +57,11 @@ def rotas(ids):
     escala = {"estabelecimentoId": est, "nome": "Escala DAST", "entrada": "08:00",
               "saidaIntervalo": "12:00", "retornoIntervalo": "13:00", "saidaFinal": "17:00"}
     pessoa = {"matricula": "DAST900", "nome": "Pessoa Ficticia", "cargaHorariaSemanal": 44,
-              "cargoId": cargo, "cpf": cpf("900000001"), "estabelecimentoId": est}
-    marcacao = {"tipoMarcacao": "ENTRADA", "dataHora": f"{ontem}T08:00:00"}
+              "cargoId": ids["cargo_ativo"], "cpf": cpf("900000001"), "estabelecimentoId": est}
+    # Entrada e saída juntas: sozinha, a entrada deixaria o dia incompleto e seria recusada.
+    marcacoes = [{"tipoMarcacao": "ENTRADA", "dataHora": f"{ontem}T08:00:00"},
+                 {"tipoMarcacao": "SAIDA_FINAL", "dataHora": f"{ontem}T17:00:00"}]
+    justificativa = "Esqueci de registrar o ponto"
     return [
         ("POST", "/api/auth/login", {}, {"login": "ninguem", "senha": "errada-de-proposito"}),
         ("POST", "/api/auth/esqueci-senha", {}, {"login": "ninguem"}),
@@ -67,16 +70,16 @@ def rotas(ids):
         ("GET", "/api/auditoria/inclusoes", {**periodo, **pagina}, None),
         ("GET", "/api/auditoria/marcacoes", {**periodo, **pagina}, None),
         ("GET", "/api/banco-horas", {}, None),
-        ("POST", "/api/banco-horas/compensacao", {}, {"motivo": "Folga", "horasCompensadas": 1, "tipo": "FOLGA",
+        ("POST", "/api/banco-horas/compensacao", {}, {"motivo": "Folga", "horasCompensadas": 1, "tipo": "SAIR_CEDO",
                                                        "dataCompensacao": str(hoje)}),
         ("GET", "/api/cargos/grupos", {}, None),
         ("GET", "/api/cargos", {"grupo": "OPERACIONAL", "somenteAtivos": "true", **pagina}, None),
         ("GET", f"/api/cargos/{cargo}", {}, None),
-        ("POST", "/api/cargos", {}, {"titulo": "Cargo DAST", "grupo": "OPERACIONAL"}),
+        ("POST", "/api/cargos", {}, {"titulo": "Cargo DAST", "grupo": "GERENCIA"}),
         ("PUT", f"/api/cargos/{cargo}", {}, {"titulo": "Operacional", "grupo": "OPERACIONAL"}),
         ("PATCH", f"/api/cargos/{cargo}/ativar", {}, None),
         ("PATCH", f"/api/cargos/{cargo}/desativar", {}, None),
-        ("DELETE", f"/api/cargos/{cargo}", {}, None),
+        ("DELETE", f"/api/cargos/{ids['cargo_livre']}", {}, None),
         ("GET", "/api/contas", pagina, None),
         ("PATCH", f"/api/contas/{ids['conta']}/desativar", {}, None),
         ("PATCH", f"/api/contas/{ids['conta']}/ativar", {}, None),
@@ -85,7 +88,7 @@ def rotas(ids):
         ("GET", "/api/dashboard/funcionario", {}, None),
         ("GET", "/api/escalas", {"estabelecimentoId": est}, None),
         ("POST", "/api/escalas", {}, escala),
-        ("PUT", f"/api/escalas/{esc}", {}, escala),
+        ("PUT", f"/api/escalas/{esc}", {}, {**escala, "nome": "Escala DAST editada"}),
         ("PATCH", f"/api/escalas/{esc}/desativar", {}, None),
         ("GET", "/api/espelho", {"mes": mes, "matricula": mat}, None),
         ("POST", "/api/estabelecimentos", {}, estab),
@@ -94,13 +97,14 @@ def rotas(ids):
         ("GET", f"/api/estabelecimentos/{est}/verificacao-da-cadeia", {}, None),
         ("PUT", f"/api/estabelecimentos/{est}", {}, {"nome": "Matriz DAST"}),
         ("GET", "/api/feriados", {"estabelecimentoId": est, "ano": hoje.year}, None),
-        ("POST", "/api/feriados", {}, {"estabelecimentoId": est, "data": futuro, "nome": "Feriado DAST",
-                                        "tipo": "MUNICIPAL"}),
-        ("DELETE", "/api/feriados/1", {}, None),
+        ("POST", "/api/feriados", {}, {"estabelecimentoId": est, "data": f"{hoje.year}-08-10",
+                                        "nome": "Feriado DAST", "tipo": "FERIADO"}),
+        ("DELETE", f"/api/feriados/{ids['feriado']}", {}, None),
         ("GET", "/api/ferias", {"funcionarioId": ids["vitima"]}, None),
         ("GET", "/api/ferias/ocorrencias", {"funcionarioId": ids["vitima"]}, None),
         ("POST", "/api/ferias", {}, {"funcionarioId": ids["vitima"], "inicio": futuro, "fim": fim}),
-        ("POST", "/api/ferias/1/cancelamento", {}, {"efetivoDesde": futuro, "motivo": "ERRO_DE_REGISTRO"}),
+        ("POST", f"/api/ferias/{ids['ferias']}/cancelamento", {},
+         {"efetivoDesde": str(hoje + timedelta(days=20)), "motivo": "CORRECAO_CADASTRAL"}),
         ("POST", "/api/funcionarios", {}, pessoa),
         ("GET", "/api/funcionarios", {"ativo": "true", **pagina}, None),
         ("GET", f"/api/funcionarios/{ids['vitima']}", {}, None),
@@ -111,9 +115,11 @@ def rotas(ids):
         ("PATCH", f"/api/funcionarios/{ids['vitima']}/ativar", {}, None),
         ("PATCH", f"/api/funcionarios/{ids['vitima']}/senha", {}, {"novaSenha": "Outra-senha-1234"}),
         ("POST", f"/api/funcionarios/{ids['vitima']}/senha-provisoria", {}, None),
-        ("POST", "/api/ponto/inclusoes", {}, {"marcacoes": [marcacao], "justificativa": "Teste"}),
-        ("POST", "/api/ponto/inclusoes/periodo", {}, {"escalaId": esc, "inicio": ontem, "fim": ontem,
-                                                       "justificativa": "Teste"}),
+        ("POST", "/api/ponto/inclusoes", {}, {"marcacoes": marcacoes, "justificativa": justificativa}),
+        ("POST", "/api/ponto/inclusoes/periodo", {}, {"escalaId": ids["escala_ativa"],
+                                                       "inicio": str(hoje - timedelta(days=14)),
+                                                       "fim": str(hoje - timedelta(days=3)),
+                                                       "justificativa": justificativa}),
         ("GET", "/api/ponto/inclusoes", pagina, None),
         ("GET", f"/api/ponto/inclusoes/{mat}", pagina, None),
         ("GET", "/api/permissoes/minhas", {}, None),
@@ -121,7 +127,7 @@ def rotas(ids):
         ("GET", "/api/permissoes/recursos/FUNCIONARIO_CRUD", {}, None),
         ("PUT", "/api/permissoes/recursos/FUNCIONARIO_CRUD", {}, {"perfis": ["ADMIN", "RH"]}),
         ("GET", "/api/recuperacao-senha/pendentes", {}, None),
-        ("POST", "/api/recuperacao-senha/1/dispensar", {}, None),
+        ("POST", f"/api/recuperacao-senha/{ids['recuperacao']}/dispensar", {}, None),
         ("GET", "/api/ponto/tipos-disponiveis", {}, None),
         ("GET", "/api/ponto/pendencias", {}, None),
         ("GET", f"/api/ponto/pendencias/{mat}", {}, None),
@@ -132,8 +138,8 @@ def rotas(ids):
         ("GET", "/api/ponto/resumo", {"filtro": "week", "matricula": mat, "dataInicio": ontem,
                                        "dataFim": str(hoje)}, None),
         ("GET", "/api/ponto/tratamentos/marcacoes", {"matricula": mat, **pagina}, None),
-        ("POST", "/api/ponto/tratamentos", {}, {"matricula": mat, "desconsiderar": [], "incluir": [marcacao],
-                                                 "motivo": "Teste"}),
+        ("POST", "/api/ponto/tratamentos", {}, {"matricula": mat, "desconsiderar": [], "incluir": marcacoes,
+                                                 "motivo": justificativa}),
     ]
 
 
@@ -170,7 +176,8 @@ def rotas_do_codigo():
 
 
 def conferir_contrato():
-    ids = dict.fromkeys(("estabelecimento", "cargo", "escala", "conta", "vitima"), 1) | {"matricula": "DAST001"}
+    ids = dict.fromkeys(("estabelecimento", "cargo", "cargo_livre", "cargo_ativo", "escala", "escala_ativa", "conta", "vitima",
+                         "feriado", "ferias", "recuperacao"), 1) | {"matricula": "DAST001"}
     conhecidas = {(m, normalizar(c)) for m, c, _, _ in rotas(ids)}
     conhecidas |= {(m, normalizar(c)) for m, c in FORA_DA_VARREDURA}
     faltando = sorted(rotas_do_codigo() - conhecidas)
@@ -229,6 +236,8 @@ def subir(imagem):
         # Quem prova o limite é o smoke-da-imagem.sh.
         "APP_LOGIN_PORIP_LIMITE": "1000000", "APP_LOGIN_PORLOGINEIP_LIMITE": "1000000",
         "APP_LOGIN_PORLOGIN_LIMITE": "1000000", "APP_ESQUECISENHA_PORIP_LIMITE": "1000000",
+        # Ligada SÓ aqui, para a varredura alcançar as rotas de inclusão de marcação.
+        "TRATAMENTO_INCLUSAO_PELO_FUNCIONARIO": "true",
     }
     variaveis = [item for chave, valor in ambiente.items() for item in ("-e", f"{chave}={valor}")]
     docker("run", "-d", "--name", APP, "--network", REDE, "-p", "127.0.0.1::8080", *variaveis, imagem)
@@ -244,15 +253,24 @@ def subir(imagem):
 
 
 def semear(base, senha_admin):
-    """Cria o mínimo para as rotas responderem 2xx e devolve os ids e os tokens dos dois perfis."""
+    """Cria o mínimo para as rotas responderem 2xx e devolve os ids e os tokens dos perfis."""
+    hoje = date.today()
     admin = entrar(base, "admin", senha_admin)
     est = api(base, "POST", "/api/estabelecimentos", {
         "nome": "Matriz DAST", "documento": cnpj("110000000001"), "endereco": "Rua Zero, 0",
         "fuso": "America/Sao_Paulo"}, admin)["id"]
     cargo = api(base, "GET", "/api/cargos?grupo=OPERACIONAL", token=admin)[0]["id"]  # vem das migrações
-    escala = api(base, "POST", "/api/escalas", {
-        "estabelecimentoId": est, "nome": "Comercial", "entrada": "08:00", "saidaIntervalo": "12:00",
-        "retornoIntervalo": "13:00", "saidaFinal": "17:00"}, admin)["id"]
+    # Há no máximo um cargo por tipo: GERENCIA fica vaga para o POST e LIDERANCA, sem uso, para o DELETE.
+    api(base, "DELETE", f"/api/cargos/{api(base, 'GET', '/api/cargos?grupo=GERENCIA', token=admin)[0]['id']}",
+        token=admin)
+    cargo_livre = api(base, "GET", "/api/cargos?grupo=LIDERANCA", token=admin)[0]["id"]
+    # O cargo principal é desativado na varredura; o cadastro de funcionário usa outro, que segue ativo.
+    cargo_ativo = api(base, "GET", "/api/cargos?grupo=ADMINISTRATIVO", token=admin)[0]["id"]
+    horarios = {"estabelecimentoId": est, "entrada": "08:00", "saidaIntervalo": "12:00",
+                "retornoIntervalo": "13:00", "saidaFinal": "17:00"}
+    escala = api(base, "POST", "/api/escalas", {**horarios, "nome": "Comercial"}, admin)["id"]
+    # A outra escala é desativada pelo administrador antes de o funcionário declarar o período.
+    escala_ativa = api(base, "POST", "/api/escalas", {**horarios, "nome": "Escala fixa"}, admin)["id"]
     pessoas, senha = {}, f"Provisoria-{secrets.token_hex(6)}-Aa1"
     for matricula, base_cpf, perfil in (("DAST001", "100000001", "FUNCIONARIO"), ("DAST002", "200000002", "FUNCIONARIO"),
                                         ("DAST003", "300000003", "AUDITOR")):
@@ -260,13 +278,26 @@ def semear(base, senha_admin):
             "matricula": matricula, "nome": "Pessoa Ficticia", "cargaHorariaSemanal": 44, "cargoId": cargo,
             "cpf": cpf(base_cpf), "estabelecimentoId": est, "senha": senha, "perfil": perfil,
             "primeiroDiaDeTrabalho": str(date.today() - timedelta(days=30))}, admin)["id"]
-    contas = api(base, "GET", "/api/contas", token=admin)
     # A vítima (DAST002) recebe as rotas que desativam ou trocam senha: a sessão de quem ataca sobrevive.
-    # /api/contas só lista contas sem funcionário: aqui, a do próprio admin (a API recusa agir sobre si).
-    conta = contas[0]["id"]
+    # /api/contas só lista contas sem funcionário e a API não cria outra: a segunda conta, alvo dessas
+    # rotas, entra direto no banco descartável.
+    docker("exec", PG, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
+           "INSERT INTO usuarios (login, senha, perfil, ativo, senha_provisoria) "
+           "SELECT 'conta-dast', senha, 'RH', true, true FROM usuarios WHERE login = 'admin'")
+    conta = next(c["id"] for c in api(base, "GET", "/api/contas", token=admin) if c["login"] == "conta-dast")
+    # Agosto não tem feriado nacional, que a API recusa repetir.
+    feriado = api(base, "POST", "/api/feriados", {"estabelecimentoId": est, "data": f"{hoje.year}-08-11",
+                                                   "nome": "Feriado semeado", "tipo": "FERIADO"}, admin)["id"]
+    ferias = api(base, "POST", "/api/ferias", {"funcionarioId": pessoas["DAST002"],
+                                                "inicio": str(hoje + timedelta(days=20)),
+                                                "fim": str(hoje + timedelta(days=25))}, admin)["id"]
     funcionario, auditor = entrar(base, "DAST001", senha), entrar(base, "DAST003", senha)
-    ids = {"estabelecimento": est, "cargo": cargo, "escala": escala, "conta": conta,
-           "vitima": pessoas["DAST002"], "matricula": "DAST001"}
+    # Depois do login, que encerraria o pedido, e numa conta cuja senha a varredura não troca.
+    api(base, "POST", "/api/auth/esqueci-senha", {"login": "DAST003"})
+    recuperacao = api(base, "GET", "/api/recuperacao-senha/pendentes", token=admin)[0]["id"]
+    ids = {"estabelecimento": est, "cargo": cargo, "cargo_livre": cargo_livre, "cargo_ativo": cargo_ativo, "escala": escala,
+           "escala_ativa": escala_ativa, "conta": conta, "vitima": pessoas["DAST002"], "matricula": "DAST001",
+           "feriado": feriado, "ferias": ferias, "recuperacao": recuperacao}
     return ids, {"administrador": admin, "funcionario": funcionario, "auditor": auditor}
 
 
