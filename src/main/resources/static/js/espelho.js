@@ -53,13 +53,14 @@ function salvarArquivo(conteudo, cabecalho) {
 async function baixarEspelho(evento) {
   evento.preventDefault();
   const botao = document.getElementById('espelho-baixar');
+  if (Acessibilidade.travado(botao)) return;
   const matricula = document.getElementById('espelho-matricula').value.trim();
   const filtro = new URLSearchParams({
     mes: document.getElementById('espelho-mes').value,
   });
   if (matricula) filtro.set('matricula', matricula);
 
-  botao.disabled = true;
+  Acessibilidade.travar(botao, true);
   mostrarMensagemDoEspelho('Gerando o PDF...', '');
   try {
     const res = await API.get(`/espelho?${filtro}`);
@@ -75,7 +76,7 @@ async function baixarEspelho(evento) {
   } catch (e) {
     mostrarMensagemDoEspelho('Erro de conexão. Tente novamente.', 'error');
   } finally {
-    botao.disabled = false;
+    Acessibilidade.travar(botao, false);
   }
 }
 
@@ -98,6 +99,7 @@ async function baixarEspelhoDoAuditor(evento) {
   evento.preventDefault();
   const aviso = document.getElementById('audEspelhoMsg');
   const botao = document.getElementById('btnEspelhoAuditoria');
+  if (Acessibilidade.travado(botao)) return;
   if (!auditoriaAlvo) {
     aviso.textContent = 'Escolha um funcionário.';
     definirMensagem(aviso, 'error');
@@ -108,7 +110,7 @@ async function baixarEspelhoDoAuditor(evento) {
     mes: mesDoAuditor.value,
     matricula: auditoriaAlvo.matricula,
   });
-  botao.disabled = true;
+  Acessibilidade.travar(botao, true);
   aviso.textContent = 'Gerando o PDF...';
   definirMensagem(aviso, '');
   exibir(aviso, true);
@@ -126,6 +128,6 @@ async function baixarEspelhoDoAuditor(evento) {
     aviso.textContent = 'Erro de conexão. Tente novamente.';
     definirMensagem(aviso, 'error');
   } finally {
-    botao.disabled = false;
+    Acessibilidade.travar(botao, false);
   }
 }

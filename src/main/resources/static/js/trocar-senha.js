@@ -72,7 +72,7 @@
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (Bloqueio.ativo('troca')) return;
+    if (Bloqueio.ativo('troca') || Acessibilidade.travado(btn)) return;
     msg.style.display = 'none';
     const senhaAtual = document.getElementById('senhaAtual').value;
     const novaSenha = document.getElementById('novaSenha').value;
@@ -84,7 +84,7 @@
       return;
     }
 
-    btn.disabled = true;
+    Acessibilidade.travar(btn, true);
     btn.textContent = 'Salvando...';
     try {
       const res = await API.post('/auth/trocar-senha', { senhaAtual, novaSenha });
@@ -104,8 +104,9 @@
         mostrarErro('Erro de conexão. Verifique o servidor.');
       }
     } finally {
+      // O bloqueio por tentativas continua com `disabled`; a trava do envio sai em qualquer caso.
+      Acessibilidade.travar(btn, false);
       if (!Bloqueio.ativo('troca')) {
-        btn.disabled = false;
         btn.textContent = tela.rotulo;
       }
     }

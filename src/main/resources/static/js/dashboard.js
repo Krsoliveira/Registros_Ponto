@@ -306,12 +306,13 @@ async function auditoriaConsultar(pagina) {
   if (!auditoriaAlvo) return;
   const msg = document.getElementById('audMsg');
   const btn = document.getElementById('btnConsultarAuditoria');
+  if (Acessibilidade.travado(btn)) return;
   const tbody = document.querySelector('#tableAuditoriaMarcacoes tbody');
   const inicio = document.getElementById('aud-inicio').value;
   const fim = document.getElementById('aud-fim').value;
   definirMensagem(msg, '');
   msg.textContent = 'Consultando...';
-  btn.disabled = true;
+  Acessibilidade.travar(btn, true);
   try {
     const res = await API.get(
       `/auditoria/marcacoes?matricula=${encodeURIComponent(auditoriaAlvo.matricula)}` +
@@ -353,7 +354,7 @@ async function auditoriaConsultar(pagina) {
       msg.classList.add('error');
     }
   } finally {
-    btn.disabled = false;
+    Acessibilidade.travar(btn, false);
   }
 }
 
@@ -1003,6 +1004,7 @@ async function mensagemDeErro(res) {
 
 async function enviarInclusao(evento) {
   evento.preventDefault();
+  if (Acessibilidade.travado(document.getElementById('btnEnviarInclusao'))) return false;
   const dia = document.getElementById('inclusaoData').value;
   const justificativa = document
     .getElementById('inclusaoJustificativa')
@@ -1022,7 +1024,7 @@ async function enviarInclusao(evento) {
     })
   );
   const botao = document.getElementById('btnEnviarInclusao');
-  botao.disabled = true;
+  Acessibilidade.travar(botao, true);
   try {
     const res = await API.post('/ponto/inclusoes', { marcacoes, justificativa });
     if (!res.ok) {
@@ -1042,7 +1044,7 @@ async function enviarInclusao(evento) {
   } catch (e) {
     mostrarMensagemDeInclusao('Erro de conexão.', false);
   } finally {
-    botao.disabled = false;
+    Acessibilidade.travar(botao, false);
   }
   return false;
 }
@@ -1152,6 +1154,7 @@ function resumoDoPeriodo(resultado) {
 
 async function declararPeriodo(evento) {
   evento.preventDefault();
+  if (Acessibilidade.travado(document.getElementById('btnDeclararPeriodo'))) return false;
   const justificativa = document.getElementById('periodoJustificativa').value.trim();
   if (justificativa.length < MINIMO_DA_JUSTIFICATIVA) {
     mostrarMensagemDoPeriodo(
@@ -1162,7 +1165,7 @@ async function declararPeriodo(evento) {
     return false;
   }
   const botao = document.getElementById('btnDeclararPeriodo');
-  botao.disabled = true;
+  Acessibilidade.travar(botao, true);
   mostrarMensagemDoPeriodo('', '');
   try {
     const res = await API.post('/ponto/inclusoes/periodo', {
@@ -1185,7 +1188,7 @@ async function declararPeriodo(evento) {
     if (e.message === 'Sessão expirada.' || e.message === 'Senha provisória.') return false;
     mostrarMensagemDoPeriodo('Erro de conexão.', 'error');
   } finally {
-    botao.disabled = false;
+    Acessibilidade.travar(botao, false);
   }
   return false;
 }
@@ -1776,11 +1779,12 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const msgDiv = document.getElementById('compMsg');
     const btn = form.querySelector('button[type=submit]');
+    if (Acessibilidade.travado(btn)) return;
     const dataVal = document.getElementById('c-data').value;
     const [ano, mes, dia] = dataVal.split('-');
     const dataFormatada = `${dia}/${mes}/${ano}`;
 
-    btn.disabled = true;
+    Acessibilidade.travar(btn, true);
     msgDiv.textContent = 'Registrando...';
     definirMensagem(msgDiv, '');
 
@@ -1806,7 +1810,7 @@ document.addEventListener('DOMContentLoaded', () => {
       msgDiv.textContent = 'Erro de conexão.';
       msgDiv.classList.add('error');
     } finally {
-      btn.disabled = false;
+      Acessibilidade.travar(btn, false);
     }
   });
 });
@@ -2018,9 +2022,10 @@ document.addEventListener('DOMContentLoaded', () => {
   formCargo.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = formCargo.querySelector('button[type=submit]');
+    if (Acessibilidade.travado(btn)) return;
     const grupo = document.getElementById('cargo-grupo').value;
     const rotulo = btn.textContent;
-    btn.disabled = true;
+    Acessibilidade.travar(btn, true);
     btn.textContent = 'Salvando…';
     mensagemDoCargo('Salvando...', true);
     try {
@@ -2039,7 +2044,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       mensagemDoCargo('Erro de conexão.', false);
     } finally {
-      btn.disabled = false;
+      Acessibilidade.travar(btn, false);
       btn.textContent = rotulo;
     }
   });
@@ -2354,6 +2359,7 @@ function fecharEdicaoDeFuncionario() {
 }
 
 async function vincularSelecionadosEmLote() {
+  if (Acessibilidade.travado(document.getElementById('btnVincularLote'))) return;
   const msg = document.getElementById('loteMsg');
   definirMensagem(msg, '');
   const ids = [...document.querySelectorAll('.pendencia-check:checked')].map(
@@ -2373,7 +2379,7 @@ async function vincularSelecionadosEmLote() {
     return;
   }
   const btn = document.getElementById('btnVincularLote');
-  btn.disabled = true;
+  Acessibilidade.travar(btn, true);
   msg.textContent = 'Vinculando...';
   try {
     const res = await API.patch('/funcionarios/estabelecimento', {
@@ -2393,7 +2399,7 @@ async function vincularSelecionadosEmLote() {
     msg.textContent = 'Erro de conexão.';
     msg.classList.add('error');
   } finally {
-    btn.disabled = false;
+    Acessibilidade.travar(btn, false);
   }
 }
 
@@ -2416,6 +2422,7 @@ function ligarRecusaDoFuncionario(msg, prefixo) {
 
 async function salvarEdicaoDeFuncionario(e) {
   e.preventDefault();
+  if (Acessibilidade.travado(e.target.querySelector('button[type=submit]'))) return;
   if (!funcionarioEmEdicao) return;
   const msg = document.getElementById('edicaoMsg');
   definirMensagem(msg, '');
@@ -2467,7 +2474,7 @@ async function salvarEdicaoDeFuncionario(e) {
     return;
   }
   const btn = e.target.querySelector('button[type=submit]');
-  btn.disabled = true;
+  Acessibilidade.travar(btn, true);
   msg.textContent = 'Salvando...';
   try {
     const res = await API.put(`/funcionarios/${funcionarioEmEdicao.id}`, corpo);
@@ -2484,7 +2491,7 @@ async function salvarEdicaoDeFuncionario(e) {
     msg.textContent = 'Erro de conexão.';
     msg.classList.add('error');
   } finally {
-    btn.disabled = false;
+    Acessibilidade.travar(btn, false);
   }
 }
 
@@ -2642,13 +2649,14 @@ document.addEventListener('DOMContentLoaded', () => {
     ev.preventDefault();
     const msg = document.getElementById('estabMsg');
     const btn = document.getElementById('btnSalvarEstab');
+    if (Acessibilidade.travado(btn)) return;
     const corpo = {
       nome: document.getElementById('est-nome').value.trim(),
       endereco: document.getElementById('est-endereco').value.trim(),
     };
     const doc = document.getElementById('est-documento');
     if (!doc.disabled) corpo.documento = doc.value.trim();
-    btn.disabled = true;
+    Acessibilidade.travar(btn, true);
     msg.textContent = 'Salvando...';
     definirMensagem(msg, '');
     try {
@@ -2669,7 +2677,7 @@ document.addEventListener('DOMContentLoaded', () => {
       msg.textContent = 'Erro de conexão.';
       msg.classList.add('error');
     } finally {
-      btn.disabled = false;
+      Acessibilidade.travar(btn, false);
     }
   });
 });
@@ -3142,6 +3150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ev.preventDefault();
     const msg = document.getElementById('feriadoMsg');
     const btn = document.getElementById('btnSalvarFeriado');
+    if (Acessibilidade.travado(btn)) return;
     definirMensagem(msg, '');
     const corpo = {
       estabelecimentoId: parseInt(document.getElementById('fer-estabelecimento').value, 10),
@@ -3149,7 +3158,7 @@ document.addEventListener('DOMContentLoaded', () => {
       nome: document.getElementById('fer-nome').value.trim(),
       tipo: document.getElementById('fer-tipo').value,
     };
-    btn.disabled = true;
+    Acessibilidade.travar(btn, true);
     msg.textContent = 'Salvando...';
     try {
       const res = await API.post('/feriados', corpo);
@@ -3169,7 +3178,7 @@ document.addEventListener('DOMContentLoaded', () => {
       msg.textContent = 'Erro de conexão.';
       definirMensagem(msg, 'error');
     } finally {
-      btn.disabled = false;
+      Acessibilidade.travar(btn, false);
     }
   });
 });

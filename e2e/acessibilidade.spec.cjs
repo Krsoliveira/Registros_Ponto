@@ -405,18 +405,10 @@ async function vigiarFoco(page) {
   return () => page.evaluate(() => window.focosVistos);
 }
 
-const demorar = () => new Promise(r => setTimeout(r, 400));
-
 test('o foco fica no botão durante o envio e o segundo envio é barrado', async ({ page }, info) => {
   test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
   await abrir(page, 'ADMIN');
-  let recusar = true;
-  let envios = 0;
-  await page.route('**/api/ponto/bater', async route => {
-    envios++;
-    await demorar();
-    return route.fulfill(recusar ? { status: 400, body: 'Marcação recusada.' } : { body: 'Ponto registrado.' });
-  });
+  const envios = await segurarEnvios(page, '/api/ponto/bater');
   await abrirTela(page, 'ponto', 'ADMIN');
   await page.locator('#nomeLocalInput').fill('Portaria');
   await page.getByRole('button', { name: 'Prosseguir sem GPS' }).click();
@@ -427,27 +419,298 @@ test('o foco fica no botão durante o envio e o segundo envio é barrado', async
   await expect(confirmar).toHaveAttribute('aria-disabled', 'true');
   await expect(confirmar).toBeFocused();
   await page.keyboard.press('Enter');
+  await envios.responder({ status: 400, body: 'Marcação recusada.' });
   await expect(page.locator('#pontoMsg')).toHaveText('Marcação recusada.');
   await expect(confirmar).toBeFocused();
-  expect(envios).toBe(1);
+  expect(envios.total).toBe(1);
   expect(await vistos()).toEqual([]);
 
-  recusar = false;
   await page.keyboard.press('Enter');
+  await envios.responder({ body: 'Ponto registrado.' });
   await expect(page.locator('#statusBannerPonto')).toBeFocused();
   expect(await vistos()).toEqual(['statusBannerPonto']);
 });
 
+// Segura cada envio até o teste liberar, para conferir a tela com o pedido em andamento.
+async function segurarEnvios(page, caminho, metodo = 'POST') {
+  const pendentes = [];
+  const controle = { total: 0 };
+  await page.route(url => url.pathname === caminho, async route => {
+    if (route.request().method() !== metodo) return route.fallback();
+    controle.total++;
+    const resposta = await new Promise(r => pendentes.push(r));
+    return route.fulfill(resposta);
+  });
+  controle.responder = async (resposta = { status: 400, body: 'Recusado no teste.' }) => {
+    await expect.poll(() => pendentes.length).toBeGreaterThan(0);
+    pendentes.shift()(resposta);
+  };
+  return controle;
+}
+
+async function esperarTravado(botao) {
+  await expect(botao).toHaveAttribute('aria-disabled', 'true');
+  expect(await botao.evaluate(b => b.disabled)).toBe(false);
+  await expect(botao).toHaveCSS('opacity', '0.6');
+  await expect(botao).toHaveCSS('cursor', 'not-allowed');
+}
+
+async function esperarLivre(botao) {
+  await expect(botao).not.toHaveAttribute('aria-disabled');
+  await expect(botao).toBeEnabled();
+}
+
+// Repete o envio por todos os caminhos enquanto o primeiro está em andamento.
+async function insistirNoEnvio(page, botao, campo) {
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await botao.evaluate(b => {
+    b.click();
+    if (b.form) b.form.requestSubmit();
+  });
+  if (campo) {
+    await teclar(page, page.locator(campo));
+    await botao.focus();
+  }
+}
+
+async function preencher(page, valores) {
+  for (const [seletor, valor] of Object.entries(valores)) await page.locator(seletor).fill(valor);
+}
+
+const ontem = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+async function abrirPontoComInclusao(page) {
+  await abrir(page, 'ADMIN');
+  await enriquecer(page);
+  await page.locator('[data-view="ponto"]').click();
+}
+
+const ENVIOS_DO_PAINEL = [
+  {
+    nome: 'inclusão de marcação', rota: '/api/ponto/inclusoes', botao: '#btnEnviarInclusao', campo: '#inclusaoData', msg: '#inclusaoMsg',
+    preparar: async page => {
+      await abrirPontoComInclusao(page);
+      await page.locator('#btnAbrirInclusao').click();
+      await preencher(page, { '#inclusaoData': ontem(), '.inclusao-hora': '09:00', '#inclusaoJustificativa': 'Esqueci de marcar' });
+    },
+  },
+  {
+    nome: 'declaração de período', rota: '/api/ponto/inclusoes/periodo', botao: '#btnDeclararPeriodo', campo: '#periodoInicio', msg: '#periodoMsg',
+    preparar: async page => {
+      await abrirPontoComInclusao(page);
+      await page.locator('#btnAbrirPeriodo').click();
+      await expect(page.locator('#periodoEscala')).toBeFocused();
+      await preencher(page, { '#periodoInicio': ontem(), '#periodoFim': ontem(), '#periodoJustificativa': 'Trabalhei na escala' });
+    },
+  },
+  {
+    nome: 'compensação', tela: 'banco', rota: '/api/banco-horas/compensacao', botao: '#formCompensacao [type=submit]', campo: '#c-motivo', msg: '#compMsg',
+    campos: { '#c-motivo': 'Consulta médica', '#c-data': '2026-12-21' },
+  },
+  {
+    nome: 'edição de funcionário', tela: 'funcionarios', rota: '/api/funcionarios/1', metodo: 'PUT',
+    botao: '#formEdicaoFuncionario [type=submit]', campo: '#e-nome', msg: '#edicaoMsg',
+    antes: page => page.locator('#tableFuncionarios [data-acao="editarFuncionario"]').first().click(),
+    campos: { '#e-nome': 'Maria Teste' },
+  },
+  {
+    nome: 'vínculo em lote', rota: '/api/funcionarios/estabelecimento', metodo: 'PATCH', botao: '#btnVincularLote', msg: '#loteMsg',
+    preparar: async page => {
+      await abrir(page, 'ADMIN');
+      await enriquecer(page);
+      await abrirTela(page, 'funcionarios', 'ADMIN');
+      // renderPendencias limpa o style.display, mas a classe `oculto` segue escondendo o painel.
+      await page.locator('#painelPendencias').evaluate(p => exibir(p, true));
+      await page.locator('.pendencia-check').check();
+      await page.locator('#lote-estabelecimento').selectOption('1');
+    },
+  },
+  {
+    nome: 'estabelecimento', tela: 'estabelecimentos', rota: '/api/estabelecimentos', botao: '#btnSalvarEstab', campo: '#est-nome', msg: '#estabMsg',
+    campos: { '#est-nome': 'Filial', '#est-documento': '12345678000199' },
+  },
+  {
+    nome: 'feriado', tela: 'feriados', rota: '/api/feriados', botao: '#btnSalvarFeriado', campo: '#fer-nome', msg: '#feriadoMsg',
+    campos: { '#fer-data': '2026-12-31', '#fer-nome': 'Recesso' },
+  },
+  {
+    nome: 'cargo', tela: 'cargos', rota: '/api/cargos', botao: '#btnSalvarCargo', msg: '#cargoMsg',
+    antes: page => page.locator('#cargo-grupo').selectOption('ATEND'),
+  },
+  {
+    nome: 'escala', tela: 'escalas', rota: '/api/escalas', botao: '#btnSalvarEscala', campo: '#esc-nome', msg: '#escalaMsg',
+    campos: { '#esc-nome': 'Comercial', '#esc-entrada': '08:00', '#esc-saida-intervalo': '12:00', '#esc-retorno': '13:00', '#esc-saida': '17:00' },
+  },
+  {
+    nome: 'férias', tela: 'ferias', rota: '/api/ferias', botao: '#formFerias [type=submit]', campo: '#feriasInicio', msg: '#feriasMsg',
+    campos: { '#feriasInicio': '2099-01-05', '#feriasFim': '2099-01-20' },
+  },
+  {
+    nome: 'cancelamento de férias', rota: '/api/ferias/4/cancelamento', botao: '#formCancelarFerias [type=submit]', campo: '#feriasEfetivo', msg: '#feriasMsg',
+    preparar: async page => {
+      await abrir(page, 'ADMIN');
+      await page.route(url => url.pathname === '/api/ferias', route =>
+        route.fulfill({ json: [{ id: 4, inicio: '2099-01-05', fim: '2099-01-20', canceladaDesde: null }] }));
+      await page.locator('[data-view="ferias"]').click();
+      await page.locator('#feriasFuncionario').selectOption('1');
+      await page.getByRole('button', { name: /Cancelar período/ }).click();
+    },
+  },
+  {
+    nome: 'espelho', tela: 'relatorio', rota: '/api/espelho', metodo: 'GET', botao: '#espelho-baixar', campo: '#espelho-matricula', msg: '#espelhoMsg',
+  },
+  {
+    nome: 'consulta do auditor', perfil: 'AUDITOR', tela: 'home', rota: '/api/auditoria/marcacoes', metodo: 'GET',
+    botao: '#btnConsultarAuditoria', campo: '#aud-inicio', msg: '#audMsg',
+  },
+  {
+    nome: 'espelho do auditor', perfil: 'AUDITOR', tela: 'home', rota: '/api/espelho', metodo: 'GET',
+    botao: '#btnEspelhoAuditoria', msg: '#audEspelhoMsg',
+  },
+];
+
+for (const envio of ENVIOS_DO_PAINEL) {
+  test(`envio de ${envio.nome} mantém o foco no botão e não duplica`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+    if (envio.preparar) {
+      await envio.preparar(page);
+    } else {
+      const perfil = envio.perfil || 'ADMIN';
+      await abrir(page, perfil);
+      await abrirTela(page, envio.tela, perfil);
+      if (envio.antes) await envio.antes(page);
+      await preencher(page, envio.campos || {});
+    }
+    const envios = await segurarEnvios(page, envio.rota, envio.metodo);
+    const botao = page.locator(envio.botao);
+    const msg = page.locator(envio.msg);
+
+    await botao.focus();
+    const vistos = await vigiarFoco(page);
+    await page.keyboard.press('Enter');
+    await esperarTravado(botao);
+    await expect(botao).toBeFocused();
+    await envios.responder();
+    await expect(msg).toContainText('Recusado no teste.');
+    await esperarLivre(botao);
+    await expect(botao).toBeFocused();
+    expect(await vistos()).toEqual([]);
+
+    // O segundo pedido sai pelo Enter no campo, o que prova que esse caminho envia de fato.
+    await teclar(page, envio.campo ? page.locator(envio.campo) : botao);
+    await esperarTravado(botao);
+    await botao.focus();
+    await insistirNoEnvio(page, botao, envio.campo);
+    await envios.responder();
+    await esperarLivre(botao);
+    expect(envios.total).toBe(2);
+  });
+}
+
+test('tratamento em gravação mantém o foco e não duplica', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  const envios = await segurarEnvios(page, '/api/ponto/tratamentos');
+  await abrirTela(page, 'tratamento', 'ADMIN');
+  expect(await page.locator('#tratamentoLimparSelecao').evaluate(b => b.disabled)).toBe(true);
+  expect(await page.locator('#tratamentoAnterior').evaluate(b => b.disabled)).toBe(true);
+  await page.locator('.tratamento-alvo').check();
+  await page.locator('#tratamentoMotivo').fill('Marcação feita em duplicidade');
+  await teclar(page, page.locator('#formTratamento [type=submit]'));
+  const botao = page.locator('#btnConfirmarTratamento');
+  await expect(botao).toBeFocused();
+  await page.keyboard.press('Enter');
+  await esperarTravado(botao);
+  await expect(botao).toBeFocused();
+  await insistirNoEnvio(page, botao);
+  await page.evaluate(() => { confirmarTratamento(); });
+  await envios.responder();
+  await expect(page.locator('#tratamentoMsg')).toContainText('Recusado no teste.');
+  await expect(botao).not.toHaveAttribute('aria-disabled');
+  await expect(page.locator('#formTratamento [type=submit]')).toBeFocused();
+  expect(envios.total).toBe(1);
+});
+
+test('duranteEnvio trava sem tirar o foco e respeita o botão desabilitado', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  await abrirTela(page, 'funcionarios', 'ADMIN');
+  const botao = page.locator('[data-acao="carregarFuncionarios"]');
+  await botao.focus();
+  await botao.evaluate(b => {
+    window.chamadas = 0;
+    const acao = () => { window.chamadas++; return new Promise(r => { window.concluir = r; }); };
+    window.disparar = () => duranteEnvio(b, 'Enviando…', acao);
+    window.disparar();
+    window.disparar();
+  });
+  await esperarTravado(botao);
+  await expect(botao).toBeFocused();
+  await expect(botao).toHaveText('Enviando…');
+  await page.evaluate(() => window.concluir());
+  await esperarLivre(botao);
+  await botao.evaluate(b => { b.disabled = true; window.disparar(); });
+  expect(await page.evaluate(() => window.chamadas)).toBe(1);
+});
+
+test('controles indisponíveis continuam desabilitados de verdade', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  const desabilitado = seletor => page.locator(seletor).evaluate(el => el.disabled);
+  await abrir(page, 'AUDITOR');
+  await expect(page.getByRole('button', { name: /Escolher/ })).toBeVisible();
+  expect(await desabilitado('#btnConsultarAuditoria')).toBe(true);
+  await abrirTela(page, 'home', 'AUDITOR');
+  expect(await desabilitado('#audPaginacao button[data-ir="1"]')).toBe(true);
+
+  await abrir(page, 'RH');
+  await abrirTela(page, 'funcionarios', 'RH');
+  await page.locator('#tableFuncionarios [data-acao="editarFuncionario"]').first().click();
+  expect(await desabilitado('#e-cpf')).toBe(true);
+});
+
+const ENVIOS_DE_ACESSO = [
+  { pagina: '/index.html', rota: '/api/auth/login', botao: '#loginBtn', campo: '#senha', msg: '#loginError',
+    campos: { '#login': 'conta-ficticia', '#senha': 'senha-ficticia' } },
+  { pagina: '/esqueci-senha.html', rota: '/api/auth/esqueci-senha', botao: '#esqueciBtn', campo: '#login', msg: '#esqueciMsg',
+    campos: { '#login': 'conta-ficticia' } },
+  { pagina: '/trocar-senha.html', rota: '/api/auth/trocar-senha', botao: '#trocaBtn', campo: '#confirmacao', msg: '#trocaMsg', sessao: true,
+    campos: { '#senhaAtual': 'senha-ficticia', '#confirmacao': 'outra-senha-ficticia', '#novaSenha': 'outra-senha-ficticia' } },
+];
+
+for (const envio of ENVIOS_DE_ACESSO) {
+  test(`envio em ${envio.pagina} mantém o foco e o bloqueio por tentativas`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+    if (envio.sessao) await abrir(page, 'FUNCIONARIO');
+    const envios = await segurarEnvios(page, envio.rota);
+    await page.goto(envio.pagina);
+    await preencher(page, envio.campos);
+    const botao = page.locator(envio.botao);
+
+    await teclar(page, botao);
+    await esperarTravado(botao);
+    await expect(botao).toBeFocused();
+    await insistirNoEnvio(page, botao, envio.campo);
+    await envios.responder();
+    await expect(page.locator(envio.msg)).toBeFocused();
+    await esperarLivre(botao);
+    expect(envios.total).toBe(1);
+
+    await teclar(page, page.locator(envio.campo));
+    await esperarTravado(botao);
+    await envios.responder({ status: 429, headers: { 'Retry-After': '60' }, body: '' });
+    await expect(botao).toContainText('Aguarde');
+    await expect(botao).not.toHaveAttribute('aria-disabled');
+    expect(await botao.evaluate(b => b.disabled)).toBe(true);
+    await botao.evaluate(b => b.form.requestSubmit());
+    expect(envios.total).toBe(2);
+  });
+}
+
 test('a senha provisória gerada recebe o foco e o devolve ao ser ocultada', async ({ page }, info) => {
   test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
   await abrir(page, 'ADMIN');
-  let envios = 0;
-  await page.route('**/api/funcionarios', async route => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    envios++;
-    await demorar();
-    return route.fulfill({ json: { id: 3, nome: 'Ana Teste', senhaProvisoria: 'provisoria-ficticia' } });
-  });
+  const envios = await segurarEnvios(page, '/api/funcionarios');
   await abrirTela(page, 'funcionarios', 'ADMIN');
   await page.locator('#c-nome').fill('Ana Teste');
   await page.locator('#c-matricula').fill('M003');
@@ -459,10 +722,11 @@ test('a senha provisória gerada recebe o foco e o devolve ao ser ocultada', asy
   await page.keyboard.press('Enter');
   await expect(enviar).toHaveAttribute('aria-disabled', 'true');
   await page.evaluate(() => document.getElementById('formCadastro').requestSubmit());
+  await envios.responder({ json: { id: 3, nome: 'Ana Teste', senhaProvisoria: 'provisoria-ficticia' } });
   const copiar = page.locator('#btnCopiarSenha');
   await expect(copiar).toBeFocused();
   await expect(copiar).toHaveAccessibleDescription(/Senha provisória de Ana Teste: provisoria-ficticia Aparece só agora/);
-  expect(envios).toBe(1);
+  expect(envios.total).toBe(1);
   expect(await vistos()).toEqual(['btnCopiarSenha']);
 
   await page.keyboard.press('Tab');

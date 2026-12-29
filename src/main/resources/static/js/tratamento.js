@@ -368,6 +368,7 @@ function esconderPrevia() {
 }
 
 async function confirmarTratamento() {
+  if (Acessibilidade.travado(document.getElementById('btnConfirmarTratamento'))) return;
   // O pedido é montado de novo na hora do envio: o que vai é o que está na tela.
   const pedido = pedidoDeTratamento();
   if (pedido.erro) {
@@ -376,7 +377,7 @@ async function confirmarTratamento() {
     return;
   }
   const botao = document.getElementById('btnConfirmarTratamento');
-  botao.disabled = true;
+  Acessibilidade.travar(botao, true);
   try {
     const res = await API.post('/ponto/tratamentos', pedido.corpo);
     if (!res.ok) {
@@ -394,7 +395,7 @@ async function confirmarTratamento() {
     mostrarMensagemDeTratamento('Erro de conexão. Confira a lista antes de tentar de novo.', 'error');
     carregarMarcacoesParaTratar();
   } finally {
-    botao.disabled = false;
+    Acessibilidade.travar(botao, false);
   }
 }
 

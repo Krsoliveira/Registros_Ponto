@@ -45,7 +45,7 @@ document.getElementById('login').addEventListener('input', () => {
 
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (Bloqueio.ativo('login')) return;
+    if (Bloqueio.ativo('login') || Acessibilidade.travado(TELA_DO_LOGIN.botao)) return;
 
     const login = document.getElementById('login').value.trim();
     const senha = document.getElementById('senha').value;
@@ -54,7 +54,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
     errorDiv.style.display = 'none';
     btn.textContent = 'Entrando...';
-    btn.disabled = true;
+    Acessibilidade.travar(btn, true);
 
     try {
         const response = await fetch('/api/auth/login', {
@@ -88,9 +88,10 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     } catch (err) {
         mostrarErroDoLogin('Erro de conexão. Verifique o servidor.');
     } finally {
+        // O bloqueio por tentativas continua com `disabled`; a trava do envio sai em qualquer caso.
+        Acessibilidade.travar(btn, false);
         if (!Bloqueio.ativo('login')) {
             btn.textContent = TELA_DO_LOGIN.rotulo;
-            btn.disabled = false;
         }
     }
 });
