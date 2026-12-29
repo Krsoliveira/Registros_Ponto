@@ -378,6 +378,100 @@ test('diálogo e edição devolvem o foco a quem abriu', async ({ page }, info) 
   await expect(editar).toBeFocused();
 });
 
+test('erro de validação é anunciado quando o foco já está no campo', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await page.goto('/index.html');
+  const login = page.locator('#login');
+  await login.focus();
+  await page.keyboard.press('Enter');
+  await expect(login).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText('Preencha este campo.');
+
+  await abrir(page, 'ADMIN');
+  await abrirTela(page, 'funcionarios', 'ADMIN');
+  await page.locator('#c-nome').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#anuncioTela')).toContainText('Preencha este campo.');
+});
+
+// Guarda todo elemento que recebe o foco, para flagrar idas e voltas durante um envio.
+async function vigiarFoco(page) {
+  await page.evaluate(() => {
+    window.focosVistos = [];
+    document.addEventListener('focusin', (e) => {
+      window.focosVistos.push(e.target.id || e.target.textContent.trim());
+    });
+  });
+  return () => page.evaluate(() => window.focosVistos);
+}
+
+const demorar = () => new Promise(r => setTimeout(r, 400));
+
+test('o foco fica no botão durante o envio e o segundo envio é barrado', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  let recusar = true;
+  let envios = 0;
+  await page.route('**/api/ponto/bater', async route => {
+    envios++;
+    await demorar();
+    return route.fulfill(recusar ? { status: 400, body: 'Marcação recusada.' } : { body: 'Ponto registrado.' });
+  });
+  await abrirTela(page, 'ponto', 'ADMIN');
+  await page.locator('#nomeLocalInput').fill('Portaria');
+  await page.getByRole('button', { name: 'Prosseguir sem GPS' }).click();
+  const confirmar = page.locator('#btnConfirmar');
+  await confirmar.focus();
+  const vistos = await vigiarFoco(page);
+  await page.keyboard.press('Enter');
+  await expect(confirmar).toHaveAttribute('aria-disabled', 'true');
+  await expect(confirmar).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pontoMsg')).toHaveText('Marcação recusada.');
+  await expect(confirmar).toBeFocused();
+  expect(envios).toBe(1);
+  expect(await vistos()).toEqual([]);
+
+  recusar = false;
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#statusBannerPonto')).toBeFocused();
+  expect(await vistos()).toEqual(['statusBannerPonto']);
+});
+
+test('a senha provisória gerada recebe o foco e o devolve ao ser ocultada', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  let envios = 0;
+  await page.route('**/api/funcionarios', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    envios++;
+    await demorar();
+    return route.fulfill({ json: { id: 3, nome: 'Ana Teste', senhaProvisoria: 'provisoria-ficticia' } });
+  });
+  await abrirTela(page, 'funcionarios', 'ADMIN');
+  await page.locator('#c-nome').fill('Ana Teste');
+  await page.locator('#c-matricula').fill('M003');
+  await page.locator('#c-cpf').fill('52998224725');
+  await page.locator('#c-estabelecimento').selectOption('1');
+  const enviar = page.locator('#formCadastro [type=submit]');
+  await enviar.focus();
+  const vistos = await vigiarFoco(page);
+  await page.keyboard.press('Enter');
+  await expect(enviar).toHaveAttribute('aria-disabled', 'true');
+  await page.evaluate(() => document.getElementById('formCadastro').requestSubmit());
+  const copiar = page.locator('#btnCopiarSenha');
+  await expect(copiar).toBeFocused();
+  await expect(copiar).toHaveAccessibleDescription(/Senha provisória de Ana Teste: provisoria-ficticia Aparece só agora/);
+  expect(envios).toBe(1);
+  expect(await vistos()).toEqual(['btnCopiarSenha']);
+
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#senhaGeradaBox')).toBeHidden();
+  await expect(enviar).toBeFocused();
+  await expect(page.locator('#anuncioTela')).toHaveText('Senha provisória oculta.');
+});
+
 test('movimento reduzido desliga as animações', async ({ page }, info) => {
   test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
   await page.emulateMedia({ reducedMotion: 'reduce' });

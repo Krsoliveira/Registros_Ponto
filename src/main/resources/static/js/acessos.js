@@ -51,6 +51,7 @@ async function alternarAcesso(id) {
 
 /** Confirma, gera e mostra a senha uma única vez. Devolve se gerou. */
 async function gerarSenhaProvisoria(rota, nome, mostrarErro) {
+  const origem = document.activeElement;
   const confirmou = await confirmarNaTela(
     `Gerar uma nova senha provisória para ${nome}? A senha atual deixa de valer. ` +
       'Só entregue depois de confirmar quem é a pessoa, fora do sistema.',
@@ -64,9 +65,7 @@ async function gerarSenhaProvisoria(rota, nome, mostrarErro) {
       return false;
     }
     const { senhaProvisoria } = await res.json();
-    mostrarSenhaGerada(nome, senhaProvisoria);
-    document.getElementById('senhaGeradaBox').scrollIntoView({ block: 'center' });
-    Acessibilidade.focar(document.getElementById('btnCopiarSenha'), { preventScroll: true });
+    mostrarSenhaGerada(nome, senhaProvisoria, origem);
     return true;
   } catch (e) {
     mostrarErro('Erro de conexão. Verifique o servidor.');

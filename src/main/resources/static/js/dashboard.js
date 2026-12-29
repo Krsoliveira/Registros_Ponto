@@ -1419,14 +1419,27 @@ function avisoDaCoordenada(latitude, longitude) {
 }
 
 // ── BATER PONTO ──────────────────────────────────────────────
-async function carregarTiposPonto() {
+// aoConcluir adia o fechamento do formulário até a resposta, para o foco ir direto ao estado novo.
+async function carregarTiposPonto(aoConcluir) {
   tipoSelecionado = null;
   geoCoords = null;
-  document.getElementById('tiposContainer').style.display = 'block';
-  document.getElementById('pontoForm').style.display = 'none';
-  document.getElementById('pontoMsg').textContent = '';
-  definirMensagem(document.getElementById('pontoMsg'), '');
+  const fecharFormulario = () => {
+    document.getElementById('tiposContainer').style.display = 'block';
+    document.getElementById('pontoForm').style.display = 'none';
+    document.getElementById('pontoMsg').textContent = '';
+    definirMensagem(document.getElementById('pontoMsg'), '');
+  };
+  if (!aoConcluir) {
+    fecharFormulario();
+    await buscarTiposPonto();
+    return;
+  }
+  await buscarTiposPonto();
+  aoConcluir();
+  fecharFormulario();
+}
 
+async function buscarTiposPonto() {
   try {
     const res = await API.get('/ponto/tipos-disponiveis');
     if (!res.ok) {
@@ -1536,6 +1549,7 @@ function selecionarTipo(tipoInfo) {
   document.getElementById('tiposContainer').style.display = 'none';
   document.getElementById('pontoForm').style.display = 'block';
   document.getElementById('btnConfirmar').disabled = true;
+  Acessibilidade.travar(document.getElementById('btnConfirmar'), false);
   document.getElementById('nomeLocalInput').value = '';
 
   const badge = document.getElementById('tipoSelecionadoBadge');
@@ -1640,6 +1654,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function confirmarPonto() {
+  if (Acessibilidade.travado(document.getElementById('btnConfirmar'))) return;
   const nomeLocal = document.getElementById('nomeLocalInput').value.trim();
   if (!nomeLocal) {
     const msgDiv = document.getElementById('pontoMsg');
@@ -1657,7 +1672,7 @@ async function confirmarPonto() {
 
   const btn = document.getElementById('btnConfirmar');
   const msgDiv = document.getElementById('pontoMsg');
-  btn.disabled = true;
+  Acessibilidade.travar(btn, true);
   msgDiv.textContent = 'Registrando...';
   definirMensagem(msgDiv, '');
 
@@ -1674,22 +1689,21 @@ async function confirmarPonto() {
       msgDiv.classList.add('success');
       tipoSelecionado = null;
       geoCoords = null;
-      setTimeout(async () => {
+      setTimeout(() => carregarTiposPonto(() => {
         const foco = document.activeElement;
         const acompanhava = !foco || foco === document.body || foco.id === 'pageTitle'
           || document.getElementById('pontoForm').contains(foco);
-        await carregarTiposPonto();
         if (acompanhava) Acessibilidade.focar(document.getElementById('statusBannerPonto'));
-      }, 1500);
+      }), 1500);
     } else {
       msgDiv.textContent = text;
       msgDiv.classList.add('error');
-      btn.disabled = false;
+      Acessibilidade.travar(btn, false);
     }
   } catch (e) {
     msgDiv.textContent = 'Erro de conexão.';
     msgDiv.classList.add('error');
-    btn.disabled = false;
+    Acessibilidade.travar(btn, false);
   }
 }
 
@@ -2680,7 +2694,8 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const msgDiv = document.getElementById('cadastroMsg');
     const btn = form.querySelector('button[type=submit]');
-    btn.disabled = true;
+    if (Acessibilidade.travado(btn)) return;
+    Acessibilidade.travar(btn, true);
     ocultarSenhaGerada();
     msgDiv.textContent = 'Cadastrando...';
     definirMensagem(msgDiv, '');
@@ -2720,7 +2735,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('c-perfil').value = 'FUNCIONARIO';
         carregarFuncionarios();
         if (f.senhaProvisoria) {
-          mostrarSenhaGerada(f.nome, f.senhaProvisoria);
+          mostrarSenhaGerada(f.nome, f.senhaProvisoria, btn);
         }
       } else {
         msgDiv.textContent = await res.text();
@@ -2731,17 +2746,21 @@ document.addEventListener('DOMContentLoaded', () => {
       msgDiv.textContent = 'Erro.';
       msgDiv.classList.add('error');
     } finally {
-      btn.disabled = false;
+      Acessibilidade.travar(btn, false);
     }
   });
 });
 
 // Senha provisória gerada pelo sistema: aparece só na resposta do cadastro. Fica na tela, nunca em
 // localStorage nem em log, e some ao ocultar ou ao cadastrar outra pessoa.
-function mostrarSenhaGerada(nome, senha) {
+function mostrarSenhaGerada(nome, senha, origem) {
   document.getElementById('senhaGeradaQuem').textContent = nome;
   document.getElementById('senhaGeradaValor').textContent = senha;
-  document.getElementById('senhaGeradaBox').style.display = 'block';
+  const caixa = document.getElementById('senhaGeradaBox');
+  caixa.style.display = 'block';
+  caixa.scrollIntoView({ block: 'center' });
+  // A caixa começa escondida e o leitor de tela pode ignorá-la: o foco leva até a senha.
+  Acessibilidade.abrirPainel('senhaGerada', document.getElementById('btnCopiarSenha'), origem);
 }
 
 function ocultarSenhaGerada() {
@@ -2763,7 +2782,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document
     .getElementById('btnOcultarSenha')
-    .addEventListener('click', ocultarSenhaGerada);
+    .addEventListener('click', () => {
+      ocultarSenhaGerada();
+      Acessibilidade.fecharPainel('senhaGerada', document.querySelector('#formCadastro [type=submit]'));
+      Acessibilidade.anunciar('Senha provisória oculta.');
+    });
 });
 
 // Aplica a máscara 000.000.000-00 enquanto se digita; o servidor só aceita essa forma ou 11 dígitos.

@@ -29,6 +29,15 @@ const Acessibilidade = (() => {
 
   // ── Anúncios ──
   // Região fixa e sempre presente: uma região criada junto com o texto costuma ser ignorada.
+  if (!document.getElementById('anuncioTela')) {
+    const regiao = document.createElement('div');
+    regiao.id = 'anuncioTela';
+    regiao.className = 'so-leitor';
+    regiao.setAttribute('role', 'status');
+    regiao.setAttribute('aria-live', 'polite');
+    document.body.appendChild(regiao);
+  }
+
   function anunciar(texto) {
     const regiao = document.getElementById('anuncioTela');
     if (!regiao || !texto) return;
@@ -118,6 +127,8 @@ const Acessibilidade = (() => {
       mostrarErroProprio(evento.target);
       if (focarPrimeiro) return;
       focarPrimeiro = true;
+      // Sem troca de foco (Enter dentro do próprio campo), o leitor de tela não relê a descrição.
+      if (document.activeElement === evento.target) anunciar(textoDaValidacao(evento.target));
       focar(evento.target);
       setTimeout(() => {
         focarPrimeiro = false;
@@ -137,6 +148,27 @@ const Acessibilidade = (() => {
   document.addEventListener('change', aoEditar, true);
   document.addEventListener('reset', (evento) => limparErros(evento.target), true);
   document.addEventListener('submit', (evento) => limparErros(evento.target), true);
+
+  // ── Envio em andamento ──
+  // `disabled` tira o foco do botão e o leitor de tela anuncia a ida e a volta por cima do
+  // resultado. Com aria-disabled o foco fica no lugar e o segundo envio continua barrado.
+  const travado = (botao) => !!botao && botao.getAttribute('aria-disabled') === 'true';
+
+  function travar(botao, emEnvio) {
+    if (emEnvio) botao.setAttribute('aria-disabled', 'true');
+    else botao.removeAttribute('aria-disabled');
+  }
+
+  function barrar(evento) {
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+  }
+  window.addEventListener('click', (evento) => {
+    if (evento.target.closest && travado(evento.target.closest('button'))) barrar(evento);
+  }, true);
+  window.addEventListener('submit', (evento) => {
+    if (evento.target.querySelector('button[aria-disabled="true"]')) barrar(evento);
+  }, true);
 
   // ── Foco em painéis que abrem e fecham ──
   function lembrar(el) {
@@ -259,6 +291,8 @@ const Acessibilidade = (() => {
   return {
     rolagem,
     focar,
+    travar,
+    travado,
     anunciar,
     anunciarSeVisivel,
     marcarErro,

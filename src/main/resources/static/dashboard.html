@@ -965,23 +965,21 @@
                   />
                 </div>
                 <div id="cadastroMsg" role="status" aria-live="polite" class="ponto-msg"></div>
-                <div
-                  id="senhaGeradaBox"
-                  class="ponto-msg success oculto"
-                 
-                  role="status"
-                >
-                  <strong>Senha provisória de <span id="senhaGeradaQuem"></span>:</strong>
-                  <code class="fs-110" id="senhaGeradaValor"></code>
+                <!-- O foco vai para "Copiar" e o conteúdo da caixa é lido como descrição do botão. -->
+                <div id="senhaGeradaBox" class="ponto-msg success oculto">
+                  <span id="senhaGeradaTexto"
+                    ><strong>Senha provisória de <span id="senhaGeradaQuem"></span>:</strong>
+                    <code class="fs-110" id="senhaGeradaValor"></code></span
+                  >
                   <div>
-                    <button type="button" class="btn-sm" id="btnCopiarSenha">
+                    <button type="button" class="btn-sm" id="btnCopiarSenha" aria-describedby="senhaGeradaTexto senhaGeradaAviso">
                       <i class="bi bi-clipboard" aria-hidden="true"></i> Copiar
                     </button>
                     <button type="button" class="btn-sm" id="btnOcultarSenha">
                       Ocultar
                     </button>
                   </div>
-                  <small
+                  <small id="senhaGeradaAviso"
                     >Aparece só agora e não pode ser consultada depois. Entregue
                     ao funcionário: ele cria a própria senha no primeiro
                     acesso.</small
