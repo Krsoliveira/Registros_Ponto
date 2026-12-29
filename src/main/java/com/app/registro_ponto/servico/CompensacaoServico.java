@@ -1,5 +1,6 @@
 package com.app.registro_ponto.servico;
 
+import com.app.registro_ponto.dominio.TextoLivre;
 import com.app.registro_ponto.dto.CompensacaoRequestDTO;
 import com.app.registro_ponto.modelo.Compensacao;
 import com.app.registro_ponto.modelo.Funcionario;
@@ -14,6 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CompensacaoServico {
+
+    /** Tamanho da coluna {@code compensacoes.motivo}. */
+    static final int MOTIVO_MAXIMO = 255;
+
+    private static final int ANO_MINIMO = 1;
+    private static final int ANO_MAXIMO = 9999;
 
     private final CompensacaoRepositorio compensacaoRepositorio;
     private final FuncionarioRepositorio funcionarioRepositorio;
@@ -38,6 +45,13 @@ public class CompensacaoServico {
 
         if (req.getMotivo() == null || req.getMotivo().isBlank()) {
             throw new IllegalArgumentException("Motivo é obrigatório.");
+        }
+        if (TextoLivre.tamanho(req.getMotivo()) > MOTIVO_MAXIMO) {
+            throw new IllegalArgumentException(
+                    "O motivo tem no máximo %d caracteres.".formatted(MOTIVO_MAXIMO));
+        }
+        if (TextoLivre.temControle(req.getMotivo())) {
+            throw new IllegalArgumentException("O motivo tem caracteres inválidos.");
         }
         Double horas = req.getHorasCompensadas();
         if (horas == null || horas < 0.5 || horas > 12 || (horas * 2) % 1 != 0) {
@@ -64,6 +78,11 @@ public class CompensacaoServico {
             } catch (Exception e2) {
                 throw new IllegalArgumentException("Data inválida. Use dd/MM/yyyy.");
             }
+        }
+
+        // O LocalDate aceita anos que o banco não guarda.
+        if (data.getYear() < ANO_MINIMO || data.getYear() > ANO_MAXIMO) {
+            throw new IllegalArgumentException("Data inválida. Use dd/MM/yyyy.");
         }
 
         Compensacao c = new Compensacao();
