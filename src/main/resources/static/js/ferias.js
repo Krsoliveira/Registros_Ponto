@@ -9,6 +9,11 @@ function mensagemDeFerias(texto, estado = '') {
 }
 
 async function abrirFerias() {
+  if (!document.getElementById('feriasFuncionario').value) {
+    document.querySelector('#tableFerias tbody').replaceChildren(
+      linhaDeEstado(4, 'vazio', 'Selecione um colaborador para ver o histórico de férias.')
+    );
+  }
   if (funcionariosDeFeriasCarregados) return;
   const select = document.getElementById('feriasFuncionario');
   try {
@@ -44,7 +49,10 @@ async function carregarFerias() {
   tabelaOcorrencias.hidden = true;
   msgOcorrencias.textContent = id ? 'Carregando ocorrências…' : 'Selecione um colaborador.';
   cancelarFormularioDeFerias();
-  if (!id) return;
+  if (!id) {
+    corpo.replaceChildren(linhaDeEstado(4, 'vazio', 'Selecione um colaborador para ver o histórico de férias.'));
+    return;
+  }
   carregarOcorrenciasDeFerias(id, pedido, tabelaOcorrencias, msgOcorrencias);
   corpo.replaceChildren(linhaDeEstado(4, 'carregando', 'Carregando períodos…'));
   try {

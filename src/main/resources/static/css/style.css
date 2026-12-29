@@ -218,6 +218,14 @@ input::placeholder {
 
 select option {
   background: var(--bg-2);
+  color: var(--text);
+}
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='month'],
+select {
+  color-scheme: dark;
 }
 .styled-select {
   cursor: pointer;

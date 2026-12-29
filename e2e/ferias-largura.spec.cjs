@@ -47,6 +47,41 @@ async function cabeNoFormulario(page, seletor) {
   expect(campo.x + campo.width).toBeLessThanOrEqual(form.x + form.width + 1);
 }
 
+test('o menu de Férias mostra o ícone e o histórico pede o colaborador', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', 'O ícone e o histórico não dependem da CSP.');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('token', 'sessao-ficticia');
+    localStorage.setItem('user', JSON.stringify({
+      login: 'conta-ficticia', perfil: 'RH', nomeFuncionario: 'Pessoa fictícia', matricula: 'M001',
+    }));
+  });
+  await page.route('**/api/**', async (route) => {
+    const rota = new URL(route.request().url()).pathname;
+    if (rota === '/api/permissoes/minhas') return route.fulfill({ json: { recursos: ['FUNCIONARIO_CRUD'] } });
+    if (rota === '/api/dashboard/funcionario') {
+      return route.fulfill({ json: {
+        horasSemana: 0, horasMes: 0, horasExtras: 0, saldoFormatado: '0h', saldoBancoHoras: 0,
+        dentroDoTrabalho: false, horasPorDia: [], historicoRecente: [],
+      } });
+    }
+    if (rota === '/api/ponto/pendencias') return route.fulfill({ json: [] });
+    if (rota === '/api/funcionarios') {
+      return route.fulfill({ json: [{ id: 1, nome: 'Pessoa fictícia', matricula: 'M001', ativo: true }], headers: { 'X-Total-Count': '1' } });
+    }
+    return route.fulfill({ status: 404, body: 'Rota de teste não configurada.' });
+  });
+  await page.goto('/dashboard.html');
+  const icone = page.locator('[data-view="ferias"] i');
+  await expect(icone).toBeVisible();
+  const desenho = await icone.evaluate((el) => getComputedStyle(el, '::before').content);
+  expect(desenho).not.toBe('none');
+  expect(desenho).not.toBe('normal');
+  await page.locator('[data-view="ferias"]').click();
+  await expect(page.locator('#tableFerias tbody')).toContainText('Selecione um colaborador para ver o histórico de férias.');
+  await expect(page.locator('#feriasInicio')).toHaveCSS('color-scheme', 'dark');
+});
+
 test('formulário de férias cabe no painel em 1280 px e empilha em 390 px', async ({ page }, info) => {
   test.skip(info.project.name !== 'com-csp', 'A largura não depende da CSP.');
   await page.setViewportSize({ width: 1280, height: 900 });
