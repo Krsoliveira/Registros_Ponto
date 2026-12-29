@@ -741,6 +741,69 @@ test('a confirmação de "esqueci minha senha" é anunciada uma vez por pedido',
   await expect(campo).toBeFocused();
 });
 
+for (const envio of ENVIOS_DE_ACESSO) {
+  test(`o limite sem prazo em ${envio.pagina} leva o foco ao aviso`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+    if (envio.sessao) await abrir(page, 'FUNCIONARIO');
+    await page.route(`**${envio.rota}`, route => route.fulfill({ status: 429, body: '' }));
+    await page.goto(envio.pagina);
+    await preencher(page, envio.campos);
+    await teclar(page, page.locator(envio.botao));
+    const aviso = page.locator(envio.msg);
+    await expect(aviso).toHaveText('Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.');
+    await expect(aviso).toHaveAttribute('role', 'alert');
+    await expect(aviso).toBeFocused();
+  });
+}
+
+test('o bloqueio com prazo em "esqueci minha senha" leva o foco ao aviso', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await page.route('**/api/auth/esqueci-senha', route =>
+    route.fulfill({ status: 429, headers: { 'Retry-After': '60' }, body: '' }));
+  await page.goto('/esqueci-senha.html');
+  await page.locator('#login').fill('conta-ficticia');
+  await teclar(page, page.locator('#esqueciBtn'));
+  const aviso = page.locator('#esqueciMsg');
+  await expect(aviso).toContainText('Muitos pedidos saíram deste aparelho');
+  await expect(aviso).toBeFocused();
+  await page.reload();
+  await expect(aviso).toBeFocused();
+});
+
+test('avisos da troca de senha saem por um só canal durante a digitação', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'FUNCIONARIO');
+  await page.goto('/trocar-senha.html');
+  await page.locator('#senhaAtual').fill('senha-ficticia');
+  const nova = page.locator('#novaSenha');
+  const confirmacao = page.locator('#confirmacao');
+
+  await nova.focus();
+  await page.keyboard.type('frase longa demais');
+  await expect(page.locator('#forcaSenha')).toHaveAttribute('role', 'status');
+  await expect(page.locator('#forcaSenha')).toContainText('Força: boa.');
+  await expect(nova).toHaveAttribute('aria-describedby', 'regrasSenha');
+
+  await confirmacao.focus();
+  await expect(nova).toHaveAttribute('aria-describedby', 'regrasSenha forcaSenha');
+  await page.keyboard.type('outra frase longa');
+  await expect(page.locator('#conferencia')).toHaveAttribute('role', 'status');
+  await expect(page.locator('#conferencia')).toHaveText('As senhas ainda não conferem.');
+  await expect(confirmacao).not.toHaveAttribute('aria-describedby');
+
+  await page.keyboard.press('Tab');
+  await confirmacao.focus();
+  await expect(confirmacao).toHaveAccessibleDescription('As senhas ainda não conferem.');
+
+  // O erro do envio e o aviso ao vivo convivem na descrição do campo.
+  await teclar(page, page.locator('#trocaBtn'));
+  await expect(confirmacao).toHaveAccessibleDescription('As senhas novas não conferem. As senhas ainda não conferem.');
+  await confirmacao.fill('frase longa demais');
+  await expect(page.locator('#conferencia')).toHaveText('As senhas conferem.');
+  await page.keyboard.press('Tab');
+  await expect(confirmacao).toHaveAccessibleDescription('As senhas conferem.');
+});
+
 test('a senha provisória gerada recebe o foco e o devolve ao ser ocultada', async ({ page }, info) => {
   test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
   await abrir(page, 'ADMIN');

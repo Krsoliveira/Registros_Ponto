@@ -31,7 +31,8 @@ const Bloqueio = (() => {
   function mostrar(elemento, texto) {
     elemento.textContent = texto;
     elemento.style.display = 'block';
-    // O login marca o aviso com tabindex para o foco chegar até o erro (#106).
+    // As telas marcam o aviso com tabindex para o foco chegar até o erro (#106). Um alerta que
+    // sai do esconderijo sem receber o foco pode passar calado no leitor de tela.
     if (elemento.hasAttribute('tabindex')) elemento.focus();
   }
 
