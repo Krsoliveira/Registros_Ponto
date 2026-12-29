@@ -291,8 +291,7 @@ function auditoriaSelecionar(id) {
   msg.textContent = '';
   definirMensagem(msg, '');
   document.getElementById('audCadeiaMsg').textContent = '';
-  document.getElementById('btnCadeiaAuditoria').style.display =
-    f.estabelecimentoId == null ? 'none' : '';
+  exibir(document.getElementById('btnCadeiaAuditoria'), f.estabelecimentoId != null);
   exibir(document.getElementById('formEspelhoAuditoria'), true);
   const avisoEspelho = document.getElementById('audEspelhoMsg');
   avisoEspelho.textContent = '';
@@ -2229,9 +2228,7 @@ function renderPendencias() {
     .filter((f) => f.ativo)
     .map((f) => ({ f, faltas: pendenciasDe(f) }))
     .filter((p) => p.faltas.length > 0);
-  document.getElementById('painelPendencias').style.display = pendentes.length
-    ? ''
-    : 'none';
+  exibir(document.getElementById('painelPendencias'), pendentes.length > 0);
   document.getElementById('pendenciasTotal').textContent = pendentes.length;
   document.getElementById('pendenciasTodos').checked = false;
   renderizarHtml(document.querySelector('#tablePendencias tbody'), pendentes
