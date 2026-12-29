@@ -18,6 +18,29 @@
     msg.focus();
   }
 
+  // O aviso ao vivo também descreve o campo. Se a descrição mudar durante a digitação, o leitor
+  // de tela pode ler o texto duas vezes. Por isso ela fica solta enquanto se digita e volta ao
+  // sair do campo, para ser lida quando a pessoa retornar.
+  function ligarDescricao(campo, aviso, ligar) {
+    const ids = (campo.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+    if (ids.includes(aviso.id) === ligar) return;
+    const novos = ligar ? [...ids, aviso.id] : ids.filter((id) => id !== aviso.id);
+    if (novos.length) campo.setAttribute('aria-describedby', novos.join(' '));
+    else campo.removeAttribute('aria-describedby');
+  }
+
+  // Só troca quando muda, para o leitor de tela não repetir a cada tecla.
+  function atualizarAviso(campo, aviso, texto) {
+    if (aviso.textContent === texto) return;
+    if (document.activeElement === campo) ligarDescricao(campo, aviso, false);
+    aviso.textContent = texto;
+  }
+
+  [['novaSenha', 'forcaSenha'], ['confirmacao', 'conferencia']].forEach(([idCampo, idAviso]) => {
+    const campo = document.getElementById(idCampo);
+    campo.addEventListener('blur', () => ligarDescricao(campo, document.getElementById(idAviso), true));
+  });
+
   // Indicador só pelo comprimento: a política não pede maiúscula, número nem símbolo.
   function atualizarForca() {
     const senha = document.getElementById('novaSenha').value;
@@ -39,7 +62,7 @@
         texto = 'Força: boa. O comprimento ajuda mais que símbolos.';
       }
     }
-    if (aviso.textContent !== texto) aviso.textContent = texto;
+    atualizarAviso(document.getElementById('novaSenha'), aviso, texto);
   }
 
   const tela = { msg, botao: btn, rotulo: btn.textContent };
@@ -60,9 +83,7 @@
     if (confirmacao) {
       texto = confirmacao === novaSenha ? 'As senhas conferem.' : 'As senhas ainda não conferem.';
     }
-    // Só troca quando muda, para o leitor de tela não repetir a cada tecla.
-    const aviso = document.getElementById('conferencia');
-    if (aviso.textContent !== texto) aviso.textContent = texto;
+    atualizarAviso(document.getElementById('confirmacao'), document.getElementById('conferencia'), texto);
   }
 
   form.addEventListener('input', () => {
