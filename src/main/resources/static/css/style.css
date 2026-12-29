@@ -1802,6 +1802,13 @@ input:focus-within {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
+/* Botão travado durante o envio: mesmo visual do desabilitado. */
+.btn-full[aria-disabled='true'],
+.btn-confirmar[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
 /* A barra do topo é fixa: o elemento focado não pode parar escondido atrás dela. */
 html:has(.dashboard-page) {
   scroll-padding-top: 120px;
