@@ -190,6 +190,7 @@ test('campos, botões, tabelas e regiões têm nome mesmo escondidos', async ({ 
       const primeiro = v.querySelector('h2, h3, h4, h5, h6');
       if (primeiro && primeiro.tagName !== 'H2') lista.push(`hierarquia: ${v.id}`);
     });
+    todos('i.bi').forEach(i => { if (i.getAttribute('aria-hidden') !== 'true') lista.push(`ícone exposto: ${i.className}`); });
     todos('[tabindex]').forEach(e => { if (e.tabIndex > 0) lista.push(`tabindex positivo: ${e.id}`); });
     return lista;
   });

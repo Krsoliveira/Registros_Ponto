@@ -245,6 +245,7 @@ function adicionarLinhaDeTratamento() {
   remover.setAttribute('aria-label', 'Tirar esta marcação');
   const icone = document.createElement('i');
   icone.className = 'bi bi-x-lg';
+  icone.setAttribute('aria-hidden', 'true');
   remover.appendChild(icone);
   remover.addEventListener('click', () => {
     linha.remove();

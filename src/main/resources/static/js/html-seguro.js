@@ -18,6 +18,8 @@ function fragmentoHtmlSeguro(elemento, html) {
     contexto ? contexto[0] + conteudo + contexto[1] : conteudo,
     { RETURN_DOM_FRAGMENT: true, USE_PROFILES: { html: true }, FORBID_ATTR: ['style'] }
   );
+  // Ícones são decorativos: sem isto o glifo da fonte entra no nome lido pelo leitor de tela.
+  fragmento.querySelectorAll('i.bi').forEach((icone) => icone.setAttribute('aria-hidden', 'true'));
   if (!contexto) return fragmento;
   const raiz = fragmento.querySelector(contexto[2]);
   if (!raiz) throw new Error('Contexto HTML inválido.');

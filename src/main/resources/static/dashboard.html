@@ -37,35 +37,35 @@
           aria-current="page"
           data-view="home"
         >
-          <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+          <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span>
         </a>
         <a
           href="#"
           class="nav-item funcionario-only"
           data-view="ponto"
         >
-          <i class="bi bi-fingerprint"></i><span>Bater Ponto</span>
+          <i class="bi bi-fingerprint" aria-hidden="true"></i><span>Bater Ponto</span>
         </a>
         <a
           href="#"
           class="nav-item funcionario-only"
           data-view="banco"
         >
-          <i class="bi bi-wallet2"></i><span>Banco de Horas</span>
+          <i class="bi bi-wallet2" aria-hidden="true"></i><span>Banco de Horas</span>
         </a>
         <a
           href="#"
           class="nav-item crud-funcionarios oculto"
           data-view="funcionarios"
         >
-          <i class="bi bi-people"></i><span>Funcionários</span>
+          <i class="bi bi-people" aria-hidden="true"></i><span>Funcionários</span>
         </a>
         <a
           href="#"
           class="nav-item crud-funcionarios oculto"
           data-view="incompletas"
         >
-          <i class="bi bi-exclamation-triangle"></i
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i
           ><span>Marcações incompletas</span>
         </a>
         <a
@@ -73,56 +73,56 @@
           class="nav-item tratamento-only oculto"
           data-view="tratamento"
         >
-          <i class="bi bi-pencil-square"></i> <span>Tratar marcações</span>
+          <i class="bi bi-pencil-square" aria-hidden="true"></i> <span>Tratar marcações</span>
         </a>
         <a
           href="#"
           class="nav-item crud-funcionarios oculto"
           data-view="ferias"
         >
-          <i class="bi bi-umbrella"></i><span>Férias</span>
+          <i class="bi bi-umbrella" aria-hidden="true"></i><span>Férias</span>
         </a>
         <a
           href="#"
           class="nav-item crud-funcionarios oculto"
           data-view="escalas"
         >
-          <i class="bi bi-clock-history"></i><span>Escalas</span>
+          <i class="bi bi-clock-history" aria-hidden="true"></i><span>Escalas</span>
         </a>
         <a
           href="#"
           class="nav-item admin-only"
           data-view="cargos"
         >
-          <i class="bi bi-briefcase"></i><span>Cargos</span>
+          <i class="bi bi-briefcase" aria-hidden="true"></i><span>Cargos</span>
         </a>
         <a
           href="#"
           class="nav-item admin-only"
           data-view="estabelecimentos"
         >
-          <i class="bi bi-building"></i><span>Estabelecimentos</span>
+          <i class="bi bi-building" aria-hidden="true"></i><span>Estabelecimentos</span>
         </a>
         <a
           href="#"
           class="nav-item admin-only"
           data-view="feriados"
         >
-          <i class="bi bi-calendar-event"></i><span>Feriados</span>
+          <i class="bi bi-calendar-event" aria-hidden="true"></i><span>Feriados</span>
         </a>
         <a
           href="#"
           class="nav-item admin-only"
           data-view="permissoes"
         >
-          <i class="bi bi-shield-lock"></i><span>Permissões</span>
+          <i class="bi bi-shield-lock" aria-hidden="true"></i><span>Permissões</span>
         </a>
         <a
           href="#"
           class="nav-item"
           data-view="relatorio"
         >
-          <i class="bi bi-bar-chart"></i><span>Relatório</span>
+          <i class="bi bi-bar-chart" aria-hidden="true"></i><span>Relatório</span>
         </a>
       </nav>
       <div class="sidebar-footer">
@@ -172,7 +172,7 @@
         <div class="panel mb-16">
           <div class="panel-body">
             <div class="ponto-msg success" role="note">
-              <i class="bi bi-shield-check"></i> Perfil de auditoria, somente
+              <i class="bi bi-shield-check" aria-hidden="true"></i> Perfil de auditoria, somente
               leitura. <strong>Cada consulta de marcações fica registrada</strong>
               na trilha (quem consultou, quando e de quem), inclusive cada
               página. A coordenada é um indício para conferir a jornada, não uma prova.
@@ -183,7 +183,7 @@
         <div class="content-row lista-larga">
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-people"></i> Funcionários</h2>
+              <h2><i class="bi bi-people" aria-hidden="true"></i> Funcionários</h2>
             </div>
             <div class="panel-body">
               <form id="formBuscaAuditoria" class="field-row">
@@ -209,7 +209,7 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-geo-alt"></i> Marcações de
+                <i class="bi bi-geo-alt" aria-hidden="true"></i> Marcações de
                 <span id="audAlvoNome">—</span>
               </h2>
             </div>
@@ -258,7 +258,7 @@
               </table>
               <div id="audPaginacao" class="ponto-msg"></div>
               <button type="button" class="btn-sm oculto" id="btnCadeiaAuditoria">
-                <i class="bi bi-link-45deg"></i> Conferir a cadeia do estabelecimento
+                <i class="bi bi-link-45deg" aria-hidden="true"></i> Conferir a cadeia do estabelecimento
               </button>
               <div id="audCadeiaMsg" class="ponto-msg" role="status"></div>
             </div>
@@ -270,7 +270,7 @@
         <div id="estadoHomeAdmin"></div>
         <div class="cards-row">
           <div class="stat-card">
-            <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-icon blue"><i class="bi bi-people-fill" aria-hidden="true"></i></div>
             <div class="stat-info">
               <span class="stat-label">Funcionários</span
               ><span class="stat-value" id="a-totalFunc">--</span>
@@ -278,7 +278,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-icon green">
-              <i class="bi bi-person-check-fill"></i>
+              <i class="bi bi-person-check-fill" aria-hidden="true"></i>
             </div>
             <div class="stat-info">
               <span class="stat-label">Dentro agora</span
@@ -286,7 +286,7 @@
             </div>
           </div>
           <div class="stat-card">
-            <div class="stat-icon purple"><i class="bi bi-clock-fill"></i></div>
+            <div class="stat-icon purple"><i class="bi bi-clock-fill" aria-hidden="true"></i></div>
             <div class="stat-info">
               <span class="stat-label">Horas Semana</span
               ><span class="stat-value" id="a-horasSemana">--</span>
@@ -294,7 +294,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-icon orange">
-              <i class="bi bi-calendar-check-fill"></i>
+              <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
             </div>
             <div class="stat-info">
               <span class="stat-label">Horas Mês</span
@@ -306,7 +306,7 @@
           <div class="panel chart-panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-graph-up"></i> Horas — Últimos 7 Dias (Equipe)
+                <i class="bi bi-graph-up" aria-hidden="true"></i> Horas — Últimos 7 Dias (Equipe)
               </h2>
             </div>
             <div class="panel-body">
@@ -320,7 +320,7 @@
           </div>
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-trophy"></i> Top Horas Extras</h2>
+              <h2><i class="bi bi-trophy" aria-hidden="true"></i> Top Horas Extras</h2>
             </div>
             <div class="panel-body">
               <table class="data-table" id="tableTopExtras">
@@ -339,14 +339,14 @@
                 id="emptyTopExtras"
                 data-estado="vazio" role="status"
               >
-                <i class="bi bi-check-circle"></i> Nenhuma hora extra.
+                <i class="bi bi-check-circle" aria-hidden="true"></i> Nenhuma hora extra.
               </div>
             </div>
           </div>
         </div>
         <div class="panel mt-16">
           <div class="panel-header">
-            <h2><i class="bi bi-activity"></i> Últimos Registros</h2>
+            <h2><i class="bi bi-activity" aria-hidden="true"></i> Últimos Registros</h2>
           </div>
           <div class="panel-body">
             <table class="data-table" id="tableUltimosRegistros">
@@ -384,7 +384,7 @@
         ></div>
         <div class="cards-row">
           <div class="stat-card">
-            <div class="stat-icon purple"><i class="bi bi-clock-fill"></i></div>
+            <div class="stat-icon purple"><i class="bi bi-clock-fill" aria-hidden="true"></i></div>
             <div class="stat-info">
               <span class="stat-label">Horas Semana</span
               ><span class="stat-value" id="f-horasSemana">--</span>
@@ -392,7 +392,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-icon blue">
-              <i class="bi bi-calendar-check-fill"></i>
+              <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
             </div>
             <div class="stat-info">
               <span class="stat-label">Horas Mês</span
@@ -401,7 +401,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-icon green">
-              <i class="bi bi-plus-circle-fill"></i>
+              <i class="bi bi-plus-circle-fill" aria-hidden="true"></i>
             </div>
             <div class="stat-info">
               <span class="stat-label">Horas Extras</span
@@ -415,7 +415,7 @@
             aria-describedby="dicaSaldo"
           >
             <span class="stat-icon" id="saldoIcon">
-              <i class="bi bi-wallet2"></i>
+              <i class="bi bi-wallet2" aria-hidden="true"></i>
             </span>
             <span class="stat-info">
               <span class="stat-label">Saldo Banco</span
@@ -428,7 +428,7 @@
           <div class="panel chart-panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-graph-up"></i> Minhas Horas — Últimos 7 Dias
+                <i class="bi bi-graph-up" aria-hidden="true"></i> Minhas Horas — Últimos 7 Dias
               </h2>
             </div>
             <div class="panel-body">
@@ -442,7 +442,7 @@
           </div>
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-clock-history"></i> Histórico Recente</h2>
+              <h2><i class="bi bi-clock-history" aria-hidden="true"></i> Histórico Recente</h2>
             </div>
             <div class="panel-body">
               <table class="data-table" id="tableHistorico">
@@ -512,7 +512,7 @@
 
             <div class="field-group mt-16">
               <label for="nomeLocalInput"
-                ><i class="bi bi-geo-alt"></i> Nome do Local
+                ><i class="bi bi-geo-alt" aria-hidden="true"></i> Nome do Local
                 <small>(obrigatório)</small></label
               >
               <input
@@ -525,7 +525,7 @@
             </div>
 
             <div class="geo-status" id="geoStatus" role="status" aria-live="polite">
-              <i class="bi bi-hourglass-split"></i> Obtendo localização...
+              <i class="bi bi-hourglass-split" aria-hidden="true"></i> Obtendo localização...
             </div>
             <p class="geo-aviso">
               A localização só é guardada para você e para a auditoria.
@@ -541,7 +541,7 @@
                 data-acao="confirmarPonto"
                 disabled
               >
-                <i class="bi bi-check-circle"></i> Confirmar Registro
+                <i class="bi bi-check-circle" aria-hidden="true"></i> Confirmar Registro
               </button>
               <button class="btn-cancelar" data-acao="cancelarSelecao">
                 Cancelar
@@ -559,7 +559,7 @@
               id="btnAbrirInclusao"
               data-acao="alternarFormularioDeInclusao"
             >
-              <i class="bi bi-clock-history"></i> Incluir marcação esquecida
+              <i class="bi bi-clock-history" aria-hidden="true"></i> Incluir marcação esquecida
             </button>
             <button
               type="button"
@@ -567,7 +567,7 @@
               id="btnAbrirPeriodo"
               data-acao="alternarFormularioDePeriodo"
             >
-              <i class="bi bi-calendar-check"></i> Declarar período em escala
+              <i class="bi bi-calendar-check" aria-hidden="true"></i> Declarar período em escala
             </button>
 
             <form
@@ -594,7 +594,7 @@
                 id="btnMaisUmaMarcacao"
                 data-acao="adicionarLinhaDeInclusao"
               >
-                <i class="bi bi-plus-circle"></i> Mais uma marcação
+                <i class="bi bi-plus-circle" aria-hidden="true"></i> Mais uma marcação
               </button>
               <div class="field-group mt-16">
                 <label for="inclusaoJustificativa"
@@ -618,7 +618,7 @@
                   class="btn-confirmar"
                   id="btnEnviarInclusao"
                 >
-                  <i class="bi bi-check-circle"></i> Incluir marcação
+                  <i class="bi bi-check-circle" aria-hidden="true"></i> Incluir marcação
                 </button>
                 <button
                   type="button"
@@ -673,7 +673,7 @@
                   class="btn-confirmar"
                   id="btnDeclararPeriodo"
                 >
-                  <i class="bi bi-calendar-check"></i> Declarar período
+                  <i class="bi bi-calendar-check" aria-hidden="true"></i> Declarar período
                 </button>
                 <button
                   type="button"
@@ -720,9 +720,9 @@
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-wallet2"></i> Meu Saldo</h2>
+              <h2><i class="bi bi-wallet2" aria-hidden="true"></i> Meu Saldo</h2>
               <button type="button" class="btn-sm" data-acao="carregarBancoHoras" aria-label="Atualizar o banco de horas" title="Atualizar o banco de horas">
-                <i class="bi bi-arrow-clockwise"></i>
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
               </button>
             </div>
             <div class="panel-body">
@@ -743,7 +743,7 @@
 
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-plus-circle"></i> Registrar Compensação</h2>
+              <h2><i class="bi bi-plus-circle" aria-hidden="true"></i> Registrar Compensação</h2>
             </div>
             <div class="panel-body">
               <form id="formCompensacao">
@@ -793,7 +793,7 @@
 
         <div class="panel mt-16">
           <div class="panel-header">
-            <h2><i class="bi bi-list-check"></i> Histórico de Compensações</h2>
+            <h2><i class="bi bi-list-check" aria-hidden="true"></i> Histórico de Compensações</h2>
           </div>
           <div class="panel-body">
             <table class="data-table" id="tableCompensacoes">
@@ -813,7 +813,7 @@
               id="emptyCompensacoes"
               data-estado="vazio" role="status"
             >
-              <i class="bi bi-inbox"></i> Nenhuma compensação registrada.
+              <i class="bi bi-inbox" aria-hidden="true"></i> Nenhuma compensação registrada.
             </div>
           </div>
         </div>
@@ -829,7 +829,7 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-key"></i> Pedidos de senha
+                <i class="bi bi-key" aria-hidden="true"></i> Pedidos de senha
                 <span class="badge badge-warn" id="pedidosSenhaTotal">0</span>
               </h2>
             </div>
@@ -858,7 +858,7 @@
         <div class="content-row">
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-person-plus"></i> Cadastrar Funcionário</h2>
+              <h2><i class="bi bi-person-plus" aria-hidden="true"></i> Cadastrar Funcionário</h2>
             </div>
             <div class="panel-body">
               <form id="formCadastro">
@@ -975,7 +975,7 @@
                   <code class="fs-110" id="senhaGeradaValor"></code>
                   <div>
                     <button type="button" class="btn-sm" id="btnCopiarSenha">
-                      <i class="bi bi-clipboard"></i> Copiar
+                      <i class="bi bi-clipboard" aria-hidden="true"></i> Copiar
                     </button>
                     <button type="button" class="btn-sm" id="btnOcultarSenha">
                       Ocultar
@@ -997,9 +997,9 @@
         <div class="content-row linha-unica">
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-people"></i> Cadastrados</h2>
+              <h2><i class="bi bi-people" aria-hidden="true"></i> Cadastrados</h2>
               <button type="button" class="btn-sm" data-acao="carregarFuncionarios" aria-label="Atualizar a lista de funcionários" title="Atualizar a lista de funcionários">
-                <i class="bi bi-arrow-clockwise"></i>
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
               </button>
             </div>
             <div class="panel-body">
@@ -1035,7 +1035,7 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-exclamation-triangle"></i> Cadastros pendentes
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Cadastros pendentes
                 <span class="badge badge-warn" id="pendenciasTotal">0</span>
               </h2>
             </div>
@@ -1082,7 +1082,7 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-pencil-square"></i> Editar funcionário:
+                <i class="bi bi-pencil-square" aria-hidden="true"></i> Editar funcionário:
                 <span id="edicaoNome"></span>
               </h2>
             </div>
@@ -1180,7 +1180,7 @@
         <div class="content-row linha-unica oculto" id="painelContas">
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-shield-lock"></i> Contas sem funcionário</h2>
+              <h2><i class="bi bi-shield-lock" aria-hidden="true"></i> Contas sem funcionário</h2>
             </div>
             <div class="panel-body">
               <p class="tipos-title">
@@ -1216,7 +1216,7 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-building"></i>
+                <i class="bi bi-building" aria-hidden="true"></i>
                 <span id="estabFormTitulo">Novo estabelecimento</span>
               </h2>
             </div>
@@ -1264,9 +1264,9 @@
           </div>
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-list-ul"></i> Cadastrados</h2>
+              <h2><i class="bi bi-list-ul" aria-hidden="true"></i> Cadastrados</h2>
               <button type="button" class="btn-sm" data-acao="carregarEstabelecimentos" aria-label="Atualizar a lista de estabelecimentos" title="Atualizar a lista de estabelecimentos">
-                <i class="bi bi-arrow-clockwise"></i>
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
               </button>
             </div>
             <div class="panel-body">
@@ -1292,7 +1292,7 @@
         <div class="content-row lista-larga">
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-calendar-plus"></i> Novo feriado</h2>
+              <h2><i class="bi bi-calendar-plus" aria-hidden="true"></i> Novo feriado</h2>
             </div>
             <div class="panel-body">
               <p class="inclusao-explica">
@@ -1340,7 +1340,7 @@
           </div>
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-calendar3"></i> Calendário</h2>
+              <h2><i class="bi bi-calendar3" aria-hidden="true"></i> Calendário</h2>
               <div class="filtro-feriados">
                 <input
                   type="number"
@@ -1355,7 +1355,7 @@
                   data-acao="carregarFeriados"
                   aria-label="Atualizar o calendário"
                 >
-                  <i class="bi bi-arrow-clockwise"></i>
+                  <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -1446,7 +1446,7 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-plus-circle"></i>
+                <i class="bi bi-plus-circle" aria-hidden="true"></i>
                 <span id="tituloEscalaForm">Nova escala</span>
               </h2>
             </div>
@@ -1518,14 +1518,14 @@
           </div>
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-list-ul"></i> Escalas ativas</h2>
+              <h2><i class="bi bi-list-ul" aria-hidden="true"></i> Escalas ativas</h2>
               <button
                 type="button"
                 class="btn-sm"
                 data-acao="carregarEscalas"
                 aria-label="Atualizar a lista de escalas"
               >
-                <i class="bi bi-arrow-clockwise"></i>
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
               </button>
             </div>
             <div class="panel-body">
@@ -1555,7 +1555,7 @@
         <div class="panel">
           <div class="panel-header">
             <h2>
-              <i class="bi bi-exclamation-triangle"></i> Marcações incompletas
+              <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Marcações incompletas
               da equipe
             </h2>
             <button
@@ -1563,7 +1563,7 @@
               data-acao="carregarIncompletas"
               aria-label="Atualizar as marcações incompletas"
             >
-              <i class="bi bi-arrow-clockwise"></i>
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
             </button>
           </div>
           <div class="panel-body">
@@ -1593,7 +1593,7 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="bi bi-plus-square"></i>
+                <i class="bi bi-plus-square" aria-hidden="true"></i>
                 <span id="cargoFormTitulo">Novo cargo</span>
               </h2>
             </div>
@@ -1627,9 +1627,9 @@
           </div>
           <div class="panel">
             <div class="panel-header">
-              <h2><i class="bi bi-list-ul"></i> Cargos cadastrados</h2>
+              <h2><i class="bi bi-list-ul" aria-hidden="true"></i> Cargos cadastrados</h2>
               <button type="button" class="btn-sm" data-acao="carregarTabelaCargos" aria-label="Atualizar a lista de cargos" title="Atualizar a lista de cargos">
-                <i class="bi bi-arrow-clockwise"></i>
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
               </button>
             </div>
             <div class="panel-body">
@@ -1646,7 +1646,7 @@
                 <tbody></tbody>
               </table>
               <div class="empty-state oculto" id="emptyCargos" data-estado="vazio" role="status">
-                <i class="bi bi-inbox"></i> Nenhum cargo cadastrado. Crie o
+                <i class="bi bi-inbox" aria-hidden="true"></i> Nenhum cargo cadastrado. Crie o
                 primeiro ao lado.
               </div>
             </div>
@@ -1663,7 +1663,7 @@
         <div class="panel">
           <div class="panel-header">
             <h2 id="tituloPermissoes">
-              <i class="bi bi-shield-lock"></i> Quem pode gerenciar
+              <i class="bi bi-shield-lock" aria-hidden="true"></i> Quem pode gerenciar
               funcionários
             </h2>
           </div>
@@ -1687,7 +1687,7 @@
       <section id="view-tratamento" class="view oculto">
         <div class="panel">
           <div class="panel-header">
-            <h2><i class="bi bi-pencil-square"></i> Tratar marcações</h2>
+            <h2><i class="bi bi-pencil-square" aria-hidden="true"></i> Tratar marcações</h2>
           </div>
           <div class="panel-body">
             <p class="inclusao-explica">
@@ -1730,7 +1730,7 @@
                   id="btnMaisLinhaDeTratamento"
                   data-acao="adicionarLinhaDeTratamento"
                 >
-                  <i class="bi bi-plus-circle"></i> Acrescentar marcação
+                  <i class="bi bi-plus-circle" aria-hidden="true"></i> Acrescentar marcação
                 </button>
               </fieldset>
               <div class="field-group inclusao-form">
@@ -1738,7 +1738,7 @@
                   >Motivo <small>(obrigatório, 10 a 500 caracteres)</small></label
                 >
                 <p id="tratamentoAviso" class="tratamento-aviso">
-                  <i class="bi bi-exclamation-triangle"></i> Não escreva dado de
+                  <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Não escreva dado de
                   saúde nem de terceiros. O motivo não pode ser apagado, e o
                   funcionário, o RH e o auditor o veem.
                 </p>
@@ -1753,7 +1753,7 @@
                 >
               </div>
               <button type="submit" class="btn-confirmar">
-                <i class="bi bi-eye"></i> Conferir
+                <i class="bi bi-eye" aria-hidden="true"></i> Conferir
               </button>
               <div id="tratamentoMsg" class="ponto-msg oculto" role="status"></div>
               <div
@@ -1770,7 +1770,7 @@
                     id="btnConfirmarTratamento"
                     data-acao="confirmarTratamento"
                   >
-                    <i class="bi bi-check-circle"></i> Confirmar e gravar
+                    <i class="bi bi-check-circle" aria-hidden="true"></i> Confirmar e gravar
                   </button>
                   <button type="button" class="btn-cancelar" data-acao="esconderPrevia">
                     Voltar
@@ -1785,7 +1785,7 @@
       <section id="view-relatorio" class="view oculto">
         <div class="panel">
           <div class="panel-header">
-            <h2><i class="bi bi-file-earmark-pdf"></i> Espelho do mês</h2>
+            <h2><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Espelho do mês</h2>
           </div>
           <div class="panel-body">
             <form id="formEspelho">
@@ -1820,7 +1820,7 @@
 
         <div class="panel mt-16">
           <div class="panel-header">
-            <h2><i class="bi bi-bar-chart-line"></i> Relatório de Horas</h2>
+            <h2><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Relatório de Horas</h2>
           </div>
           <div class="panel-body">
             <form id="formRelatorio">
