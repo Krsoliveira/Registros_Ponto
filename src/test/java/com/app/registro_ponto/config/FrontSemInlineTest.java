@@ -40,6 +40,7 @@ class FrontSemInlineTest {
                     "static/js/bloqueio-ui.js",
                     "static/js/tabelas-responsivas.js",
                     "static/js/estados.js",
+                    "static/js/acessibilidade.js",
                     "static/js/ferias.js",
                     "static/js/trocar-senha.js",
                     "static/js/esqueci-senha.js");

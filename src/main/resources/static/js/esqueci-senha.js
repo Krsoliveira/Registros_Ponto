@@ -12,6 +12,7 @@
   function mostrar(elemento, texto) {
     elemento.textContent = texto;
     elemento.style.display = 'block';
+    Acessibilidade.focar(elemento);
   }
 
   const tela = { msg: msgErro, botao: btn, rotulo: ROTULO };
@@ -40,6 +41,7 @@
         mostrar(msgOk, texto);
       } else {
         mostrar(msgErro, texto || 'Não foi possível enviar o pedido.');
+        if (res.status === 400) Acessibilidade.marcarErro(document.getElementById('login'), msgErro);
       }
     } catch (err) {
       mostrar(msgErro, 'Erro de conexão. Verifique o servidor.');

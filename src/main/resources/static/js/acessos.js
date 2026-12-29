@@ -66,6 +66,7 @@ async function gerarSenhaProvisoria(rota, nome, mostrarErro) {
     const { senhaProvisoria } = await res.json();
     mostrarSenhaGerada(nome, senhaProvisoria);
     document.getElementById('senhaGeradaBox').scrollIntoView({ block: 'center' });
+    Acessibilidade.focar(document.getElementById('btnCopiarSenha'), { preventScroll: true });
     return true;
   } catch (e) {
     mostrarErro('Erro de conexão. Verifique o servidor.');

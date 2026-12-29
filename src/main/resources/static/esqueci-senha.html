@@ -14,13 +14,13 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="login-page">
-    <div class="bg-shapes">
+    <div class="bg-shapes" aria-hidden="true">
         <div class="shape s1"></div>
         <div class="shape s2"></div>
         <div class="shape s3"></div>
     </div>
 
-    <div class="login-card glass">
+    <main class="login-card glass">
         <div class="login-header">
             <div class="brand-mark" aria-hidden="true">
                 <img src="/favicon.svg" width="56" height="56" alt="">
@@ -43,8 +43,9 @@
             Lembrou a senha antes de o RH atender? Basta entrar normalmente: o pedido é cancelado e nada é alterado.
         </p>
         <p class="login-hint"><a href="/index.html">Voltar ao login</a></p>
-    </div>
+    </main>
 
+    <script src="js/acessibilidade.js"></script>
     <script src="js/bloqueio-ui.js"></script>
     <script src="js/esqueci-senha.js"></script>
     <script src="js/pwa.js"></script>

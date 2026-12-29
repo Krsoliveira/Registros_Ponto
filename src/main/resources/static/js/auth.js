@@ -80,6 +80,10 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         } else {
             const msg = await response.text();
             mostrarErroDoLogin(msg || 'Login ou senha incorretos.');
+            if (response.status === 400 || response.status === 401) {
+                Acessibilidade.marcarErro(document.getElementById('login'), errorDiv);
+                Acessibilidade.marcarErro(document.getElementById('senha'), errorDiv);
+            }
         }
     } catch (err) {
         mostrarErroDoLogin('Erro de conexão. Verifique o servidor.');

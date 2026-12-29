@@ -84,6 +84,7 @@ async function carregarFerias() {
         botao.type = 'button';
         botao.className = 'btn-sm';
         botao.textContent = 'Cancelar período';
+        botao.setAttribute('aria-label', `Cancelar período de ${dataBr(f.inicio)} a ${dataBr(f.fim)}`);
         botao.addEventListener('click', () => abrirCancelamentoDeFerias(f));
         acao.appendChild(botao);
       }
@@ -122,12 +123,15 @@ function abrirCancelamentoDeFerias(f) {
   data.max = f.fim;
   data.value = data.min;
   exibir(document.getElementById('formCancelarFerias'), true);
-  data.focus();
+  Acessibilidade.abrirPainel('ferias', data);
 }
 
 function cancelarFormularioDeFerias() {
   cancelamentoDeFerias = null;
-  exibir(document.getElementById('formCancelarFerias'), false);
+  const form = document.getElementById('formCancelarFerias');
+  const estavaDentro = form.contains(document.activeElement);
+  exibir(form, false);
+  if (estavaDentro) Acessibilidade.fecharPainel('ferias', document.getElementById('feriasFuncionario'));
 }
 
 async function salvarFerias(evento) {

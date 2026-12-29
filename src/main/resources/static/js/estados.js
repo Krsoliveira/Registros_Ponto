@@ -26,6 +26,7 @@ function linhaDeEstado(colunas, tipo, texto, acao) {
   const celula = document.createElement('td');
   celula.colSpan = colunas;
   celula.appendChild(conteudoDoEstado(tipo, texto, acao));
+  Acessibilidade.anunciarSeVisivel(linha, texto);
   linha.appendChild(celula);
   return linha;
 }
@@ -37,6 +38,8 @@ function blocoDeEstado(tipo, texto, acao) {
   if (tipo === 'carregando') bloco.setAttribute('aria-busy', 'true');
   else bloco.setAttribute('role', tipo === 'vazio' || tipo === 'parcial' ? 'status' : 'alert');
   bloco.appendChild(conteudoDoEstado(tipo, texto, acao));
+  // O alerta já é anunciado ao entrar na página; os demais passam pela região fixa.
+  if (bloco.getAttribute('role') !== 'alert') Acessibilidade.anunciarSeVisivel(bloco, texto);
   return bloco;
 }
 
@@ -91,6 +94,7 @@ function avisarNaTela(texto, estado) {
   aviso.textContent = texto;
   aviso.dataset.estado = estado || 'info';
   aviso.hidden = false;
+  Acessibilidade.anunciar(texto);
   clearTimeout(avisarNaTela.prazo);
   avisarNaTela.prazo = setTimeout(() => {
     aviso.hidden = true;
@@ -104,6 +108,7 @@ function confirmarNaTela(texto, rotulo) {
   const confirmar = document.getElementById('dialogoConfirmar');
   const cancelar = document.getElementById('dialogoCancelar');
   if (!dialogo || !frase || !confirmar || !cancelar) return Promise.resolve(false);
+  const origem = Acessibilidade.lembrar(document.activeElement);
   frase.textContent = texto;
   confirmar.textContent = rotulo || 'Confirmar';
   return new Promise((resolve) => {
@@ -112,6 +117,7 @@ function confirmarNaTela(texto, rotulo) {
       confirmar.removeEventListener('click', aceitar);
       cancelar.removeEventListener('click', recusar);
       dialogo.removeEventListener('cancel', recusar);
+      Acessibilidade.focar(Acessibilidade.reencontrar(origem) || document.getElementById('pageTitle'));
       resolve(aceitou);
     };
     const aceitar = () => fechar(true);

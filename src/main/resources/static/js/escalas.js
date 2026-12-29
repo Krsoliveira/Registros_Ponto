@@ -122,14 +122,16 @@ function editarEscala(id) {
   });
   avisarSobreEscala('', '');
   mostrarModoDaEscala(true);
-  document.getElementById('esc-nome').focus();
+  Acessibilidade.abrirPainel('escala', document.getElementById('esc-nome'));
 }
 
 function cancelarEdicaoDeEscala() {
+  const cancelou = document.activeElement === document.getElementById('btnCancelarEscala');
   if (escalaEmEdicao !== null) limparCamposDaEscala();
   escalaEmEdicao = null;
   avisarSobreEscala('', '');
   mostrarModoDaEscala(false);
+  if (cancelou) Acessibilidade.fecharPainel('escala');
 }
 
 async function salvarEscala(evento) {
