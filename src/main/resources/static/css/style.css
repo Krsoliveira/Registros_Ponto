@@ -14,7 +14,13 @@
   --glass-border: rgba(255, 255, 255, 0.08);
   --painel-solido: #1a2537; /* --glass (75% de #1e293b) sobre --bg, sem transparência */
   --text: #f8fafc;
-  --text-muted: #94a3b8;
+  --text-muted: #a3b1c4; /* 4,5:1 ou mais também sobre os fundos claros dos botões e avisos */
+  /* Contraste (#98): borda de campo com 3:1, foco bem acima disso e tons claros sobre fundo tingido. */
+  --borda-campo: #74839a;
+  --foco: #a5b4fc;
+  --warning-claro: #fdba74;
+  --danger-claro: #fca5a5;
+  --accent-claro: #c4b5fd;
   --sidebar-w: 240px;
   --radius: 14px;
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
@@ -163,7 +169,7 @@ a {
 }
 
 .accent {
-  color: var(--primary);
+  color: #a5b4fc;
 }
 
 .field-group {
@@ -179,7 +185,8 @@ a {
 .field-help-da-linha {
   margin: -12px 0 18px;
 }
-.field-group label {
+.field-group label,
+.field-group .rotulo-vazio {
   display: block;
   font-size: 0.85rem;
   color: var(--text-muted);
@@ -192,7 +199,7 @@ select {
   width: 100%;
   padding: 12px 16px;
   background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--borda-campo);
   border-radius: 10px;
   color: var(--text);
   font-family: inherit;
@@ -200,20 +207,16 @@ select {
   transition:
     border-color 0.2s,
     background 0.2s;
-  outline: none;
 }
 input:focus,
 select:focus {
   border-color: var(--primary);
   background: rgba(0, 0, 0, 0.35);
 }
-input:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-input::placeholder {
-  color: rgba(148, 163, 184, 0.6);
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 select option {
@@ -255,9 +258,6 @@ select {
 }
 .senha-botao:hover {
   color: var(--text);
-}
-.senha-botao:focus-visible {
-  outline: 2px solid var(--primary);
 }
 /* O Edge tem o próprio botão de revelar: sem isto ficariam dois. */
 input::-ms-reveal {
@@ -303,7 +303,7 @@ input::-ms-reveal {
   padding: 8px 0;
 }
 .msg-error:focus {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
 .msg-success {
@@ -397,10 +397,6 @@ input::-ms-reveal {
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
 }
-.nav-item:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
 .nav-item.active {
   background: rgba(99, 102, 241, 0.2);
   color: var(--text);
@@ -424,7 +420,7 @@ input::-ms-reveal {
 .user-avatar {
   width: 36px;
   height: 36px;
-  background: var(--primary);
+  background: var(--primary-hover);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -467,11 +463,6 @@ input::-ms-reveal {
 }
 .btn-logout i {
   font-size: 1.1rem;
-}
-.btn-logout:focus-visible,
-.sidebar-toggle:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
 }
 .btn-logout:hover {
   color: var(--danger);
@@ -519,7 +510,7 @@ input::-ms-reveal {
   padding: 6px 14px;
   border-radius: 20px;
   font-size: 0.8rem;
-  color: var(--accent);
+  color: var(--accent-claro);
   white-space: nowrap;
 }
 
@@ -550,6 +541,11 @@ input::-ms-reveal {
   gap: 16px;
   transition: transform 0.2s;
 }
+button.stat-card {
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+}
 .stat-card:hover {
   transform: translateY(-2px);
 }
@@ -574,6 +570,10 @@ input::-ms-reveal {
 .stat-icon.purple {
   background: rgba(167, 139, 250, 0.2);
   color: var(--accent);
+}
+.stat-icon.red {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--danger);
 }
 .stat-icon.orange {
   background: rgba(251, 146, 60, 0.2);
@@ -652,7 +652,7 @@ input::-ms-reveal {
   justify-content: space-between;
   gap: 10px;
 }
-.panel-header h3 {
+.panel-header h2 {
   font-size: 0.95rem;
   font-weight: 600;
   display: flex;
@@ -724,11 +724,11 @@ input::-ms-reveal {
 }
 .badge-out {
   background: rgba(248, 113, 113, 0.15);
-  color: var(--danger);
+  color: var(--danger-claro);
 }
 .badge-desconsiderada {
   background: rgba(148, 163, 184, 0.18);
-  color: var(--text-muted);
+  color: #cbd5e1;
 }
 del {
   text-decoration: line-through;
@@ -736,7 +736,7 @@ del {
 }
 .badge-aberto {
   background: rgba(251, 146, 60, 0.15);
-  color: var(--warning);
+  color: var(--warning-claro);
 }
 
 /* --- STATUS BANNER --- */
@@ -803,7 +803,7 @@ del {
   justify-content: center;
 }
 .btn-ponto {
-  background: var(--primary);
+  background: var(--primary-hover);
   color: #fff;
   border: none;
   border-radius: 16px;
@@ -826,7 +826,7 @@ del {
   font-size: 1.4rem;
 }
 .btn-ponto:hover {
-  background: var(--primary-hover);
+  background: #4338ca;
   transform: translateY(-2px);
   box-shadow: 0 8px 28px rgba(99, 102, 241, 0.5);
 }
@@ -896,7 +896,7 @@ del {
   width: 100%;
   padding: 12px 16px;
   background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--borda-campo);
   border-radius: 10px;
   color: var(--text);
   font-family: inherit;
@@ -950,6 +950,8 @@ del {
   .tratamento-linha {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  /* A ordem visual segue a ordem do foco: dia, tipo, horário e remover. */
+  .tratamento-linha input[type='date'],
   .tratamento-linha select {
     grid-column: 1 / -1;
   }
@@ -974,6 +976,16 @@ del {
 }
 .ponto-msg:empty {
   display: none;
+}
+/* Região de status vazia continua na árvore de acessibilidade, sem ocupar espaço: o leitor de tela
+   só anuncia com segurança o que muda numa região que já existia. */
+.ponto-msg[role='status']:empty {
+  display: block;
+  position: absolute;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 /* Aviso que abre o painel: sem a margem de cima da mensagem comum. */
 .panel-body > .ponto-msg:first-child {
@@ -1079,7 +1091,7 @@ del {
   top: 14px;
   left: 14px;
   z-index: 200;
-  background: var(--primary);
+  background: var(--primary-hover);
   border: none;
   color: #fff;
   width: 44px;
@@ -1105,6 +1117,7 @@ del {
 
 /* ── TIPOS DE MARCAÇÃO (Bater Ponto) ── */
 .tipos-title {
+  font-weight: 400;
   text-align: center;
   color: var(--text-muted);
   font-size: 0.9rem;
@@ -1142,7 +1155,7 @@ del {
 }
 
 .btn-tipo-green {
-  border-color: rgba(74, 222, 128, 0.4);
+  border-color: rgba(74, 222, 128, 0.6);
 }
 .btn-tipo-green:hover {
   background: rgba(74, 222, 128, 0.15);
@@ -1150,7 +1163,7 @@ del {
 }
 
 .btn-tipo-orange {
-  border-color: rgba(251, 146, 60, 0.4);
+  border-color: rgba(251, 146, 60, 0.65);
 }
 .btn-tipo-orange:hover {
   background: rgba(251, 146, 60, 0.15);
@@ -1158,7 +1171,7 @@ del {
 }
 
 .btn-tipo-blue {
-  border-color: rgba(99, 102, 241, 0.4);
+  border-color: rgba(129, 140, 248, 0.85);
 }
 .btn-tipo-blue:hover {
   background: rgba(99, 102, 241, 0.15);
@@ -1166,7 +1179,7 @@ del {
 }
 
 .btn-tipo-red {
-  border-color: rgba(248, 113, 113, 0.4);
+  border-color: rgba(248, 113, 113, 0.75);
 }
 .btn-tipo-red:hover {
   background: rgba(248, 113, 113, 0.15);
@@ -1191,15 +1204,15 @@ del {
 }
 .tipo-orange {
   background: rgba(251, 146, 60, 0.15);
-  color: var(--warning);
+  color: var(--warning-claro);
 }
 .tipo-blue {
   background: rgba(99, 102, 241, 0.15);
-  color: var(--accent);
+  color: var(--accent-claro);
 }
 .tipo-red {
   background: rgba(248, 113, 113, 0.15);
-  color: var(--danger);
+  color: var(--danger-claro);
 }
 
 /* Geolocalização */
@@ -1219,11 +1232,11 @@ del {
   background: rgba(74, 222, 128, 0.1);
 }
 .geo-warn {
-  color: var(--warning);
+  color: var(--warning-claro);
   background: rgba(251, 146, 60, 0.12);
 }
 .geo-error {
-  color: var(--danger);
+  color: var(--danger-claro);
   background: rgba(248, 113, 113, 0.1);
 }
 .geo-skip {
@@ -1256,7 +1269,7 @@ del {
 .geo-error .btn-geo-retry:hover,
 .geo-error .btn-geo-skip:hover,
 .geo-skip .btn-geo-skip:hover {
-  opacity: 0.7;
+  text-decoration: underline;
 }
 
 /* Botões de ponto */
@@ -1272,7 +1285,7 @@ del {
   justify-content: center;
   gap: 10px;
   padding: 14px;
-  background: var(--primary);
+  background: var(--primary-hover);
   color: #fff;
   border: none;
   border-radius: 12px;
@@ -1284,7 +1297,7 @@ del {
   box-shadow: 0 4px 18px rgba(99, 102, 241, 0.4);
 }
 .btn-confirmar:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: #4338ca;
   transform: translateY(-1px);
 }
 .btn-confirmar:disabled {
@@ -1338,15 +1351,15 @@ del {
 /* ── BADGES EXTRAS ── */
 .badge-blue {
   background: rgba(99, 102, 241, 0.15);
-  color: var(--accent);
+  color: var(--accent-claro);
 }
 .badge-warn {
   background: rgba(251, 146, 60, 0.15);
-  color: var(--warning);
+  color: var(--warning-claro);
 }
 .badge-red {
   background: rgba(248, 113, 113, 0.15);
-  color: var(--danger);
+  color: var(--danger-claro);
 }
 
 /* ── RELATÓRIO FIX ── */
@@ -1781,6 +1794,76 @@ tr[data-estado='limite'] .estado-conteudo,
   gap: 10px;
   justify-content: flex-end;
 }
+
+/* --- ACESSIBILIDADE (#98) --- */
+/* O foco dentro do campo de data ou hora (no botão do calendário) não ativa :focus-visible. */
+:focus-visible,
+input:focus-within {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+/* A barra do topo é fixa: o elemento focado não pode parar escondido atrás dela. */
+html:has(.dashboard-page) {
+  scroll-padding-top: 120px;
+}
+.pular-para-conteudo {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 400;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--primary-hover);
+  color: #fff;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.pular-para-conteudo:focus {
+  transform: none;
+}
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.subtitulo {
+  font-size: 1em;
+  font-weight: 700;
+}
+.erro-do-campo {
+  display: block;
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  color: var(--danger-claro);
+  font-size: 0.8rem;
+  text-align: left;
+}
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger-claro);
+  box-shadow: inset 0 0 0 1px var(--danger-claro);
+}
 @media (prefers-reduced-motion: reduce) {
-  .esqueleto { animation: none; }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .btn-full:hover,
+  .stat-card:hover,
+  .btn-tipo:hover,
+  .btn-confirmar:hover:not(:disabled) {
+    transform: none;
+  }
 }

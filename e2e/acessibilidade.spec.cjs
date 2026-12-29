@@ -1,0 +1,388 @@
+const { test, expect } = require('@playwright/test');
+const { NOME, TELAS, abrir, abrirTela } = require('./telas-com-dados.cjs');
+
+const axePath = require.resolve('axe-core/axe.min.js');
+const LARGURAS = [1440, 390];
+const SO_AXE = 'O axe entra como script e a CSP bloqueia essa injeção.';
+const SO_UMA_VEZ = 'Teclado e foco não dependem da CSP.';
+
+async function violacoesGraves(page, onde) {
+  if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ path: axePath });
+  const achados = await page.evaluate(async () => {
+    const resultado = await axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+    });
+    return resultado.violations
+      .filter(v => v.impact === 'critical' || v.impact === 'serious')
+      .flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(' ')}: ${n.failureSummary}`));
+  });
+  return achados.map(a => `${onde} -> ${a}`);
+}
+
+async function nasDuasLarguras(page, onde) {
+  const achados = [];
+  for (const width of LARGURAS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    achados.push(...await violacoesGraves(page, `${onde} em ${width}px`));
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  return achados;
+}
+
+// Completa os dados comuns com os estados que ficam escondidos por padrão.
+async function enriquecer(page) {
+  const pessoa = {
+    id: 1, nome: NOME, matricula: 'M001', ativo: true, estabelecimentoId: 1,
+    cargaHorariaSemanal: 40, turno: 'Comercial', perfil: 'FUNCIONARIO', perfilLabel: 'Funcionário',
+    cpfMascarado: '***.***.***-00',
+  };
+  const registro = (tipoMarcacao, extra = {}) => ({
+    data: '21/12/2026', hora: '09:00', tipoMarcacao, tipoLabel: tipoMarcacao, nomeLocal: 'Portaria', ...extra,
+  });
+  const registros = [
+    registro('ENTRADA'), registro('SAIDA_INTERVALO'), registro('RETORNO_INTERVALO'),
+    registro('SAIDA_INTERMEDIARIA', { incluida: true, justificativa: 'Esqueci de marcar', aposLimiteDoDia: true }),
+    registro('SAIDA_FINAL', { desconsiderada: true, motivoDaDesconsideracao: 'Marcação em duplicidade' }),
+  ];
+  const respostas = {
+    '/api/ponto/tipos-disponiveis': {
+      dentroDoTrabalho: true, cadastroCompleto: true, tratamentoDeMarcacaoHabilitado: true,
+      inclusaoDeMarcacaoHabilitada: true, diasDaJanelaDeInclusao: 30, estabelecimentoId: 1,
+      tipos: [
+        { tipo: 'ENTRADA', label: 'Entrada', cor: 'green' },
+        { tipo: 'SAIDA_INTERVALO', label: 'Saída para intervalo', cor: 'orange' },
+        { tipo: 'RETORNO_INTERVALO', label: 'Retorno', cor: 'blue' },
+        { tipo: 'SAIDA_FINAL', label: 'Saída final', cor: 'red' },
+      ],
+    },
+    '/api/ponto/inclusoes': [{ data: '21/12/2026', hora: '09:00', tipoLabel: 'Entrada', justificativa: 'Esqueci de marcar' }],
+    '/api/dashboard/funcionario': {
+      horasSemana: 8, horasMes: 40, horasExtras: 1, saldoFormatado: '-1h', saldoBancoHoras: -1,
+      dentroDoTrabalho: true, horasPorDia: [{ dia: '21/12', horas: 8 }], historicoRecente: registros,
+    },
+    '/api/ponto/resumo': {
+      nomeFuncionario: NOME, turno: 'Comercial', cargaHorariaSemanal: 40,
+      totalHoras: 40, horasExtras: 2, saldoBancoHoras: -1, registros,
+    },
+    '/api/funcionarios': [pessoa, { ...pessoa, id: 2, matricula: 'M002', nome: 'João Teste', estabelecimentoId: null, cpfMascarado: null }],
+    '/api/recuperacao-senha/pendentes': [{ id: 7, funcionarioId: 2, nome: 'João Teste', login: 'M002', perfil: 'FUNCIONARIO', solicitadoEm: '2026-12-21T09:00:00' }],
+    '/api/contas': [
+      { id: 8, login: 'admin', perfilLabel: 'Administrador', ativo: true, propria: true },
+      { id: 9, login: 'outra', perfilLabel: 'Administrador', ativo: false },
+    ],
+    '/api/ponto/tratamentos/marcacoes': [
+      { origem: 'REP', id: 1, horaMarcacao: '2026-12-21T09:00:00', tipoLabel: 'Entrada' },
+      { origem: 'INCLUSAO', id: 2, horaMarcacao: '2026-12-21T12:00:00', tipoLabel: 'Saída', desconsiderada: true, motivoDaDesconsideracao: 'Marcação em duplicidade' },
+    ],
+  };
+  await page.route('**/api/**', route => {
+    const corpo = respostas[new URL(route.request().url()).pathname];
+    if (!corpo) return route.fallback();
+    return route.fulfill({ json: corpo, headers: Array.isArray(corpo) ? { 'X-Total-Count': String(corpo.length) } : {} });
+  });
+  await page.reload();
+}
+
+async function teclar(page, alvo, tecla = 'Enter') {
+  await alvo.focus();
+  await expect(alvo).toBeFocused();
+  await page.keyboard.press(tecla);
+}
+
+for (const perfil of Object.keys(TELAS)) {
+  test(`axe sem violação séria ou crítica nas telas de ${perfil}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'sem-csp', SO_AXE);
+    test.setTimeout(180000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, perfil);
+    const achados = [];
+    for (const tela of TELAS[perfil]) {
+      await abrirTela(page, tela, perfil);
+      await page.waitForLoadState('networkidle');
+      await expect(page.locator('h1:visible')).toHaveCount(1);
+      achados.push(...await nasDuasLarguras(page, `${perfil}/${tela}`));
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.locator('#sidebarToggle').click();
+    achados.push(...await violacoesGraves(page, `${perfil}/menu aberto`));
+    expect(achados).toEqual([]);
+  });
+}
+
+test('axe sem violação nos painéis extras, erros e diálogo', async ({ page }, info) => {
+  test.skip(info.project.name !== 'sem-csp', SO_AXE);
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/esqueci-senha.html');
+  await page.locator('#esqueciBtn').click();
+  const achados = await nasDuasLarguras(page, 'esqueci a senha');
+
+  await abrir(page, 'ADMIN');
+  await enriquecer(page);
+  await abrirTela(page, 'relatorio', 'ADMIN');
+  achados.push(...await nasDuasLarguras(page, 'relatório com selos'));
+
+  await page.locator('[data-view="ponto"]').click();
+  await expect(page.locator('#tableInclusoes')).toBeVisible();
+  achados.push(...await nasDuasLarguras(page, 'tipos de marcação'));
+  for (const cor of ['orange', 'blue', 'red']) {
+    await page.locator(`.btn-tipo-${cor}`).click();
+    await page.locator('#nomeLocalInput').fill('Portaria');
+    await page.getByRole('button', { name: 'Prosseguir sem GPS' }).click();
+    achados.push(...await nasDuasLarguras(page, `marcação ${cor}`));
+    await page.locator('[data-acao="cancelarSelecao"]').click();
+  }
+  await page.locator('#btnAbrirInclusao').click();
+  await page.locator('#btnEnviarInclusao').click();
+  await page.locator('#btnAbrirPeriodo').click();
+  await expect(page.locator('#periodoEscala')).toBeEnabled();
+  achados.push(...await nasDuasLarguras(page, 'inclusão e período'));
+
+  await abrirTela(page, 'funcionarios', 'ADMIN');
+  await expect(page.locator('#tablePendencias tbody tr')).toHaveCount(1);
+  await page.locator('#c-padrao-modo').selectOption('ciclo');
+  await page.locator('#formCadastro [type=submit]').click();
+  await page.locator('#tableFuncionarios [data-acao="editarFuncionario"]').first().click();
+  achados.push(...await nasDuasLarguras(page, 'funcionários com pendências'));
+  await page.locator('#tableFuncionarios [data-acao="alternarAcesso"]').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  achados.push(...await nasDuasLarguras(page, 'diálogo'));
+  await page.keyboard.press('Escape');
+
+  await abrirTela(page, 'tratamento', 'ADMIN');
+  await page.locator('.tratamento-alvo').check();
+  await page.locator('#tratamentoMotivo').fill('Marcação feita em duplicidade');
+  await page.locator('#formTratamento [type=submit]').click();
+  await expect(page.locator('#tratamentoPrevia')).toBeVisible();
+  achados.push(...await nasDuasLarguras(page, 'prévia do tratamento'));
+  await page.locator('#btnMaisLinhaDeTratamento').click();
+  achados.push(...await nasDuasLarguras(page, 'linha do tratamento'));
+
+  await abrirTela(page, 'ferias', 'ADMIN');
+  await page.getByRole('button', { name: /Cancelar período/ }).click();
+  achados.push(...await nasDuasLarguras(page, 'cancelamento de férias'));
+  expect(achados).toEqual([]);
+});
+
+test('campos, botões, tabelas e regiões têm nome mesmo escondidos', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  await expect(page.getByRole('complementary', { name: 'Menu lateral' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible();
+  await expect(page.getByRole('main', { name: 'Dashboard' })).toBeVisible();
+  const faltas = await page.evaluate(() => {
+    const lista = [];
+    const todos = seletor => [...document.querySelectorAll(seletor)];
+    todos('input, select, textarea').forEach(c => {
+      if (!c.labels.length && !c.getAttribute('aria-label')) lista.push(`campo sem rótulo: ${c.id}`);
+    });
+    todos('label').forEach(l => { if (!l.control) lista.push(`rótulo solto: ${l.textContent}`); });
+    todos('button').forEach(b => {
+      if (!b.textContent.trim() && !b.getAttribute('aria-label')) lista.push(`botão sem nome: ${b.outerHTML}`);
+    });
+    todos('table').forEach(t => { if (!t.caption || !t.caption.textContent.trim()) lista.push(`sem caption: ${t.id}`); });
+    todos('th').forEach(th => { if (th.scope !== 'col') lista.push(`sem scope: ${th.textContent}`); });
+    todos('.ponto-msg[id$="Msg"]').forEach(m => {
+      if (!['status', 'alert'].includes(m.getAttribute('role'))) lista.push(`mensagem muda: ${m.id}`);
+    });
+    todos('.view').forEach(v => {
+      const primeiro = v.querySelector('h2, h3, h4, h5, h6');
+      if (primeiro && primeiro.tagName !== 'H2') lista.push(`hierarquia: ${v.id}`);
+    });
+    todos('[tabindex]').forEach(e => { if (e.tabIndex > 0) lista.push(`tabindex positivo: ${e.id}`); });
+    return lista;
+  });
+  expect(faltas).toEqual([]);
+});
+
+test('borda de campo, foco e placeholder têm o contraste mínimo', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await page.goto('/index.html');
+  await page.keyboard.press('Tab');
+  const medidas = await page.evaluate(() => {
+    const rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const luz = c => {
+      const [r, g, b] = c.map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const razao = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05);
+    const painel = [26, 37, 55];
+    const campo = document.getElementById('senha');
+    const foco = getComputedStyle(document.activeElement);
+    return {
+      borda: razao(rgb(getComputedStyle(campo).borderTopColor), painel),
+      foco: razao(rgb(foco.outlineColor), painel),
+      placeholder: razao(rgb(getComputedStyle(campo, '::placeholder').color), painel),
+    };
+  });
+  expect(medidas.borda).toBeGreaterThanOrEqual(3);
+  expect(medidas.foco).toBeGreaterThanOrEqual(3);
+  expect(medidas.placeholder).toBeGreaterThanOrEqual(4.5);
+});
+
+test('o atalho pula o menu e a troca de tela leva o foco ao título', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'FUNCIONARIO');
+  await expect(page.locator('#f-saldo')).toHaveText('1h');
+  await page.keyboard.press('Tab');
+  const atalho = page.getByRole('link', { name: 'Ir para o conteúdo' });
+  await expect(atalho).toBeFocused();
+  await expect(atalho).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pageTitle')).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /Saldo Banco/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pageTitle')).toHaveText('Banco de Horas');
+  await expect(page.locator('#pageTitle')).toBeFocused();
+  await expect(page.locator('[data-view="banco"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('[aria-current]')).toHaveCount(1);
+  await expect(page).toHaveTitle('Banco de Horas — Registro de Ponto');
+});
+
+test('todo controle alcançado pelo Tab mostra o foco', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  await abrirTela(page, 'funcionarios', 'ADMIN');
+  await expect(page.locator('#tableFuncionarios button').first()).toBeVisible();
+  const semFoco = new Set();
+  let vistos = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab');
+    const atual = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (el === document.body) return null;
+      const estilo = getComputedStyle(el);
+      return {
+        nome: el.id || el.getAttribute('aria-label') || el.textContent.trim(),
+        visivel: estilo.outlineStyle !== 'none' && parseFloat(estilo.outlineWidth) >= 2,
+      };
+    });
+    if (!atual) break;
+    vistos++;
+    if (!atual.visivel) semFoco.add(atual.nome);
+  }
+  expect(vistos).toBeGreaterThan(10);
+  expect([...semFoco]).toEqual([]);
+});
+
+test('login só com teclado e erro ligado aos campos', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await page.route('**/api/auth/login', route => route.fulfill({ status: 401, body: 'Login ou senha incorretos.' }));
+  await page.goto('/index.html');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  const login = page.getByLabel('Login / Matrícula');
+  await expect(login).toBeFocused();
+  await expect(login).toHaveAttribute('aria-invalid', 'true');
+  await expect(login).toHaveAccessibleDescription('Preencha este campo.');
+  await page.keyboard.type('conta-ficticia');
+  await expect(login).not.toHaveAttribute('aria-invalid', 'true');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('senha-errada');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toBeFocused();
+  await expect(page.locator('#senha')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#senha')).toHaveAccessibleDescription('Login ou senha incorretos.');
+});
+
+test('marcação de ponto só com teclado', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'FUNCIONARIO');
+  await page.route('**/api/ponto/bater', route => route.fulfill({ body: 'Ponto registrado.' }));
+  await teclar(page, page.locator('[data-view="ponto"]'));
+  const entrada = page.getByRole('group', { name: 'Selecione o tipo de marcação:' }).getByRole('button', { name: 'Entrada' });
+  await expect(entrada).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(entrada).toBeFocused();
+  await page.keyboard.press('Enter');
+  const local = page.getByRole('textbox', { name: /Nome do Local/ });
+  await expect(local).toBeFocused();
+
+  await teclar(page, page.locator('[data-acao="cancelarSelecao"]'));
+  await expect(entrada).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Portaria');
+  await teclar(page, page.getByRole('button', { name: 'Prosseguir sem GPS' }));
+  await expect(page.locator('#geoStatus')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Confirmar Registro' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pontoMsg')).toHaveText('Ponto registrado.');
+  await expect(page.locator('#pontoMsg')).toHaveAttribute('role', 'status');
+  await expect(page.locator('#statusBannerPonto')).toBeFocused();
+});
+
+test('cadastro de funcionário só com teclado, com erros ligados aos campos', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  let recusar = true;
+  await page.route('**/api/funcionarios', route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    if (recusar) return route.fulfill({ status: 400, body: 'CPF inválido.' });
+    return route.fulfill({ json: { id: 3, nome: 'Ana Teste' } });
+  });
+  await teclar(page, page.locator('[data-view="funcionarios"]'));
+  const form = page.locator('#formCadastro');
+  const enviar = form.getByRole('button', { name: 'Cadastrar Funcionário' });
+  await teclar(page, enviar);
+  const nome = form.getByLabel('Nome Completo');
+  await expect(nome).toBeFocused();
+  await expect(nome).toHaveAttribute('aria-invalid', 'true');
+  await expect(nome).toHaveAccessibleDescription('Preencha este campo.');
+  await expect(form.getByLabel('Estabelecimento (empregador)')).toHaveAccessibleDescription('Selecione uma opção.');
+
+  await page.keyboard.type('Ana Teste');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('M003');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('52998224725');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#c-estabelecimento')).toHaveValue('1');
+  await teclar(page, enviar);
+  const cpf = form.getByLabel('CPF');
+  await expect(cpf).toHaveAttribute('aria-invalid', 'true');
+  await expect(cpf).toHaveAccessibleDescription('CPF inválido.');
+  await expect(enviar).toBeFocused();
+
+  recusar = false;
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#cadastroMsg')).toContainText('cadastrado com sucesso');
+  await expect(form.locator('[aria-invalid]')).toHaveCount(0);
+});
+
+test('diálogo e edição devolvem o foco a quem abriu', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await abrir(page, 'ADMIN');
+  await page.route('**/api/funcionarios/1/desativar', route => route.fulfill({ body: '' }));
+  await abrirTela(page, 'funcionarios', 'ADMIN');
+  const desativar = page.getByRole('button', { name: `Desativar ${NOME}` });
+  await teclar(page, desativar);
+  await expect(page.locator('#dialogoCancelar')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(desativar).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(desativar).toBeFocused();
+
+  const editar = page.getByRole('button', { name: `Editar ${NOME}` });
+  await teclar(page, editar);
+  await expect(page.locator('#e-nome')).toBeFocused();
+  await teclar(page, page.locator('#btnCancelarEdicao'));
+  await expect(editar).toBeFocused();
+});
+
+test('movimento reduzido desliga as animações', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/index.html');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await abrir(page, 'ADMIN');
+  expect(await page.evaluate(() => Chart.defaults.animation)).toBe(false);
+  await expect(page.locator('#sidebar')).toHaveCSS('transition-duration', '0s');
+});

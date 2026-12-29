@@ -154,6 +154,7 @@ function mostrarHomeDoAuditor() {
   document.querySelectorAll('.view').forEach((v) => (v.style.display = 'none'));
   document.getElementById('view-home-auditor').style.display = 'block';
   document.getElementById('pageTitle').textContent = 'Auditoria';
+  Acessibilidade.telaAberta();
   auditoriaIniciar();
 }
 
@@ -285,6 +286,7 @@ function auditoriaSelecionar(id) {
   auditoriaAlvo = f;
   document.getElementById('audAlvoNome').textContent = f.nome;
   document.getElementById('btnConsultarAuditoria').disabled = false;
+  Acessibilidade.anunciar(`${f.nome} escolhido. A consulta está liberada.`);
   document.querySelector('#tableAuditoriaMarcacoes tbody').replaceChildren();
   document.getElementById('audPaginacao').replaceChildren();
   const msg = document.getElementById('audMsg');
@@ -607,6 +609,8 @@ function showView(viewName, linkEl) {
 
   // Escolher uma tela fecha a gaveta do celular (fechar explicitamente: toggle sem argumento reabriria).
   if (window.innerWidth <= 768) toggleSidebar(false);
+  Acessibilidade.telaAberta();
+  Acessibilidade.irParaOTitulo();
 }
 
 // ── ADMIN HOME ───────────────────────────────────────────────
@@ -652,6 +656,11 @@ function mostrarGraficoOuVazio(canvasId, vazioId, vazio) {
   aviso.classList.toggle('oculto', !vazio);
 }
 
+function descreverGrafico(canvasId, titulo, dados) {
+  const valores = dados.map((h) => `${h.dia}: ${h.horas} h`).join('; ');
+  document.getElementById(canvasId).setAttribute('aria-label', `${titulo}. ${valores}.`);
+}
+
 function renderChartAdmin(dados) {
   if (graficoSemHoras(dados)) {
     if (chartAdminInstance) chartAdminInstance.destroy();
@@ -660,6 +669,7 @@ function renderChartAdmin(dados) {
     return;
   }
   mostrarGraficoOuVazio('chartAdmin', 'vazioChartAdmin', false);
+  descreverGrafico('chartAdmin', 'Horas da equipe nos últimos 7 dias', dados);
   const ctx = document.getElementById('chartAdmin').getContext('2d');
   if (chartAdminInstance) chartAdminInstance.destroy();
   chartAdminInstance = new Chart(ctx, {
@@ -918,6 +928,9 @@ function alternarFormularioDeInclusao() {
     adicionarLinhaDeInclusao();
     document.getElementById('inclusaoMsg').textContent = '';
     definirMensagem(document.getElementById('inclusaoMsg'), '');
+    Acessibilidade.focar(document.getElementById('inclusaoData'));
+  } else {
+    Acessibilidade.focar(document.getElementById('btnAbrirInclusao'));
   }
 }
 
@@ -946,12 +959,17 @@ function adicionarLinhaDeInclusao() {
   remover.setAttribute('aria-label', 'Tirar esta marcação');
   renderizarHtml(remover, '<i class="bi bi-x-lg"></i>');
   remover.onclick = () => {
-    if (linhas.children.length > 1) linha.remove();
+    if (linhas.children.length > 1) {
+      linha.remove();
+      atualizarBotaoDeMaisMarcacao();
+      Acessibilidade.focar(document.getElementById('btnMaisUmaMarcacao'));
+    }
     atualizarBotaoDeMaisMarcacao();
   };
   linha.append(tipo, hora, remover);
   linhas.appendChild(linha);
   atualizarBotaoDeMaisMarcacao();
+  Acessibilidade.focar(tipo);
 }
 
 function atualizarBotaoDeMaisMarcacao() {
@@ -994,6 +1012,7 @@ async function enviarInclusao(evento) {
       `A justificativa precisa ter ao menos ${MINIMO_DA_JUSTIFICATIVA} caracteres.`,
       false
     );
+    Acessibilidade.marcarErro(document.getElementById('inclusaoJustificativa'), document.getElementById('inclusaoMsg'));
     return false;
   }
   const marcacoes = [...document.querySelectorAll('.inclusao-linha')].map(
@@ -1051,9 +1070,16 @@ function alternarFormularioDePeriodo() {
   const abrir = form.classList.contains('oculto');
   exibir(form, abrir);
   exibir(document.getElementById('btnAbrirPeriodo'), !abrir);
-  if (!abrir) return;
+  if (!abrir) {
+    Acessibilidade.focar(document.getElementById('btnAbrirPeriodo'));
+    return;
+  }
   mostrarMensagemDoPeriodo('', '');
-  carregarEscalasDoPeriodo();
+  const inicio = document.getElementById('periodoInicio');
+  Acessibilidade.focar(inicio);
+  carregarEscalasDoPeriodo().then(() => {
+    if (document.activeElement === inicio) Acessibilidade.focar(document.getElementById('periodoEscala'));
+  });
 }
 
 async function carregarEscalasDoPeriodo() {
@@ -1132,6 +1158,7 @@ async function declararPeriodo(evento) {
       `A justificativa precisa ter ao menos ${MINIMO_DA_JUSTIFICATIVA} caracteres.`,
       'error'
     );
+    Acessibilidade.marcarErro(document.getElementById('periodoJustificativa'), document.getElementById('periodoMsg'));
     return false;
   }
   const botao = document.getElementById('btnDeclararPeriodo');
@@ -1292,6 +1319,7 @@ function renderChartFunc(dados) {
     return;
   }
   mostrarGraficoOuVazio('chartFunc', 'vazioChartFunc', false);
+  descreverGrafico('chartFunc', 'Minhas horas nos últimos 7 dias', dados);
   const ctx = document.getElementById('chartFunc').getContext('2d');
   if (chartFuncInstance) chartFuncInstance.destroy();
   chartFuncInstance = new Chart(ctx, {
@@ -1515,6 +1543,7 @@ function selecionarTipo(tipoInfo) {
   badge.className = `tipo-selecionado tipo-${tipoInfo.cor}`;
 
   solicitarGeolocalizacao();
+  Acessibilidade.focar(document.getElementById('nomeLocalInput'));
 }
 
 function cancelarSelecao() {
@@ -1522,6 +1551,7 @@ function cancelarSelecao() {
   geoCoords = null;
   document.getElementById('tiposContainer').style.display = 'block';
   document.getElementById('pontoForm').style.display = 'none';
+  Acessibilidade.focar(document.querySelector('#tiposBtns button'));
 }
 
 const BOTAO_TENTAR_GEO =
@@ -1615,6 +1645,7 @@ async function confirmarPonto() {
     const msgDiv = document.getElementById('pontoMsg');
     msgDiv.textContent = 'Informe o nome do local.';
     definirMensagem(msgDiv, 'error');
+    Acessibilidade.marcarErro(document.getElementById('nomeLocalInput'), msgDiv);
     return;
   }
   if (!geoCoords) {
@@ -1643,7 +1674,13 @@ async function confirmarPonto() {
       msgDiv.classList.add('success');
       tipoSelecionado = null;
       geoCoords = null;
-      setTimeout(() => carregarTiposPonto(), 1500);
+      setTimeout(async () => {
+        const foco = document.activeElement;
+        const acompanhava = !foco || foco === document.body || foco.id === 'pageTitle'
+          || document.getElementById('pontoForm').contains(foco);
+        await carregarTiposPonto();
+        if (acompanhava) Acessibilidade.focar(document.getElementById('statusBannerPonto'));
+      }, 1500);
     } else {
       msgDiv.textContent = text;
       msgDiv.classList.add('error');
@@ -1899,6 +1936,7 @@ function botaoDeCargo(acao, id, icone, rotulo) {
   botao.setAttribute('aria-label', rotulo);
   const i = document.createElement('i');
   i.className = 'bi ' + icone;
+  i.setAttribute('aria-hidden', 'true');
   botao.appendChild(i);
   return botao;
 }
@@ -1918,14 +1956,17 @@ function editarCargo(id) {
   document.getElementById('btnSalvarCargo').textContent = 'Salvar alteração';
   exibir(document.getElementById('btnCancelarCargo'), true);
   mensagemDoCargo('', true);
+  Acessibilidade.abrirPainel('cargo', document.getElementById('cargo-grupo'));
 }
 
 function cancelarEdicaoDeCargo() {
+  const cancelou = document.activeElement === document.getElementById('btnCancelarCargo');
   cargoEmEdicao = null;
   document.getElementById('cargoFormTitulo').textContent = 'Novo cargo';
   document.getElementById('btnSalvarCargo').textContent = 'Cadastrar cargo';
   exibir(document.getElementById('btnCancelarCargo'), false);
   mensagemDoCargo('', true);
+  if (cancelou) Acessibilidade.fecharPainel('cargo');
 }
 
 async function alternarCargo(id) {
@@ -2287,12 +2328,15 @@ function editarFuncionario(id) {
   definirMensagem(msg, '');
   const painel = document.getElementById('painelEdicaoFuncionario');
   exibir(painel, true);
-  painel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  Acessibilidade.limparErros(painel);
+  painel.scrollIntoView({ behavior: Acessibilidade.rolagem(), block: 'center' });
+  Acessibilidade.abrirPainel('funcionario', document.getElementById('e-nome'));
 }
 
 function fecharEdicaoDeFuncionario() {
   funcionarioEmEdicao = null;
   document.getElementById('painelEdicaoFuncionario').style.display = 'none';
+  Acessibilidade.fecharPainel('funcionario');
 }
 
 async function vincularSelecionadosEmLote() {
@@ -2308,6 +2352,10 @@ async function vincularSelecionadosEmLote() {
   if (!ids.length || Number.isNaN(estabelecimentoId)) {
     msg.textContent = 'Selecione os funcionários e o estabelecimento.';
     msg.classList.add('error');
+    if (Number.isNaN(estabelecimentoId)) {
+      Acessibilidade.marcarErro(document.getElementById('lote-estabelecimento'), msg);
+    }
+    if (!ids.length) Acessibilidade.marcarErro(document.querySelector('.pendencia-check'), msg);
     return;
   }
   const btn = document.getElementById('btnVincularLote');
@@ -2333,6 +2381,23 @@ async function vincularSelecionadosEmLote() {
   } finally {
     btn.disabled = false;
   }
+}
+
+// A recusa do servidor é só texto: quando ela cita um campo conhecido, o campo fica marcado.
+function ligarRecusaDoFuncionario(msg, prefixo) {
+  const campos = [
+    [/matr[ií]cula|login já em uso/i, 'matricula'],
+    [/cpf/i, 'cpf'],
+    [/carga/i, 'carga'],
+    [/cargo/i, 'cargo'],
+    [/estabelecimento/i, 'estabelecimento'],
+    [/senha/i, 'senha'],
+  ];
+  campos.forEach(([padrao, nome]) => {
+    if (padrao.test(msg.textContent)) {
+      Acessibilidade.marcarErro(document.getElementById(`${prefixo}-${nome}`), msg);
+    }
+  });
 }
 
 async function salvarEdicaoDeFuncionario(e) {
@@ -2394,10 +2459,12 @@ async function salvarEdicaoDeFuncionario(e) {
     const res = await API.put(`/funcionarios/${funcionarioEmEdicao.id}`, corpo);
     if (res.ok) {
       fecharEdicaoDeFuncionario();
+      Acessibilidade.anunciar('Alterações salvas.');
       await carregarFuncionarios();
     } else {
       msg.textContent = await res.text();
       msg.classList.add('error');
+      ligarRecusaDoFuncionario(msg, 'e');
     }
   } catch (err) {
     msg.textContent = 'Erro de conexão.';
@@ -2512,9 +2579,11 @@ function editarEstabelecimento(id) {
       ? 'O documento não pode mais ser alterado: já há marcações registradas.'
       : '';
   definirMensagem(msg, '');
+  Acessibilidade.abrirPainel('estabelecimento', document.getElementById('est-nome'));
 }
 
 function limparFormularioDeEstabelecimento() {
+  const cancelou = document.activeElement === document.getElementById('btnCancelarEstab');
   estabelecimentoEmEdicao = null;
   document.getElementById('formEstabelecimento').reset();
   document.getElementById('est-documento').disabled = false;
@@ -2523,6 +2592,7 @@ function limparFormularioDeEstabelecimento() {
   document.getElementById('btnSalvarEstab').textContent =
     'Cadastrar estabelecimento';
   document.getElementById('btnCancelarEstab').style.display = 'none';
+  if (cancelou) Acessibilidade.fecharPainel('estabelecimento');
 }
 
 async function alternarEstabelecimento(id) {
@@ -2655,6 +2725,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         msgDiv.textContent = await res.text();
         msgDiv.classList.add('error');
+        ligarRecusaDoFuncionario(msgDiv, 'c');
       }
     } catch (e) {
       msgDiv.textContent = 'Erro.';
@@ -2781,6 +2852,7 @@ function limparRelatorioErro() {
   el.textContent = '';
   definirMensagem(el, '');
   el.style.display = 'none';
+  Acessibilidade.limparErros(document.getElementById('formRelatorio'));
 }
 
 function mostrarRelatorioErro(msg) {
@@ -2789,6 +2861,8 @@ function mostrarRelatorioErro(msg) {
   el.textContent = msg;
   definirMensagem(el, 'error');
   el.style.display = 'block';
+  Acessibilidade.anunciar(msg);
+  Acessibilidade.limparErros(document.getElementById('formRelatorio'));
 }
 
 function ocultarResultadoRelatorio() {
@@ -2813,6 +2887,8 @@ async function buscarRelatorio() {
     const dataFim = document.getElementById('r-dataFim').value;
     if (!dataInicio || !dataFim) {
       mostrarRelatorioErro('Selecione as datas de início e fim do período.');
+      ['r-dataInicio', 'r-dataFim'].map((id) => document.getElementById(id)).filter((c) => !c.value)
+        .forEach((c) => Acessibilidade.marcarErro(c, document.getElementById('relatorioMsg')));
       ocultarResultadoRelatorio();
       return;
     }
@@ -2826,6 +2902,7 @@ async function buscarRelatorio() {
       mostrarRelatorioErro(
         'Digite a matrícula do funcionário. O relatório atualiza enquanto você digita.'
       );
+      Acessibilidade.marcarErro(matInput, document.getElementById('relatorioMsg'));
       ocultarResultadoRelatorio();
       document.querySelector('#tableRelatorio tbody').replaceChildren();
       return;
@@ -2904,6 +2981,7 @@ async function buscarRelatorio() {
     );
     mostrarFeriadosDoPeriodo(data.feriados);
     document.getElementById('relatorioResult').style.display = 'block';
+    Acessibilidade.anunciar(`Relatório de ${data.nomeFuncionario} carregado. Total: ${data.totalHoras.toFixed(1)}h.`);
   } catch (e) {
     console.error(e);
     mostrarRelatorioErro('Erro de conexão.');

@@ -250,11 +250,13 @@ function adicionarLinhaDeTratamento() {
     linha.remove();
     atualizarBotaoDeMaisLinha();
     esconderPrevia();
+    Acessibilidade.focar(document.getElementById('btnMaisLinhaDeTratamento'));
   });
   linha.append(data, tipo, hora, remover);
   linhas.appendChild(linha);
   atualizarBotaoDeMaisLinha();
   esconderPrevia();
+  Acessibilidade.focar(data);
 }
 
 function atualizarBotaoDeMaisLinha() {
@@ -265,7 +267,7 @@ function atualizarBotaoDeMaisLinha() {
 // Monta o pedido a partir da tela; devolve { erro } quando falta algo que dá para avisar aqui mesmo.
 function pedidoDeTratamento() {
   const matricula = document.getElementById('tratamentoFuncionario').value;
-  if (!matricula) return { erro: 'Escolha o funcionário.' };
+  if (!matricula) return { erro: 'Escolha o funcionário.', campo: document.getElementById('tratamentoFuncionario') };
   const alvos = alvosEscolhidos();
   if (alvos.length > MAXIMO_DE_ALVOS) {
     return { erro: `No máximo ${MAXIMO_DE_ALVOS} marcações por pedido.` };
@@ -274,7 +276,10 @@ function pedidoDeTratamento() {
   for (const linha of document.querySelectorAll('.tratamento-linha')) {
     const data = linha.querySelector('.tratamento-data').value;
     const hora = linha.querySelector('.tratamento-hora').value;
-    if (!data || !hora) return { erro: 'Preencha o dia e o horário de cada marcação a incluir.' };
+    if (!data || !hora) return {
+        erro: 'Preencha o dia e o horário de cada marcação a incluir.',
+        campo: linha.querySelector(data ? '.tratamento-hora' : '.tratamento-data'),
+      };
     incluir.push({
       tipoMarcacao: linha.querySelector('.tratamento-tipo').value,
       dataHora: `${data}T${hora}`,
@@ -285,7 +290,10 @@ function pedidoDeTratamento() {
   }
   const motivo = document.getElementById('tratamentoMotivo').value.trim();
   if (motivo.length < MINIMO_DO_MOTIVO) {
-    return { erro: `O motivo precisa ter ao menos ${MINIMO_DO_MOTIVO} caracteres.` };
+    return {
+      erro: `O motivo precisa ter ao menos ${MINIMO_DO_MOTIVO} caracteres.`,
+      campo: document.getElementById('tratamentoMotivo'),
+    };
   }
   return {
     alvos,
@@ -315,13 +323,15 @@ function conferirTratamento(evento) {
   const pedido = pedidoDeTratamento();
   if (pedido.erro) {
     mostrarMensagemDeTratamento(pedido.erro, 'error');
+    Acessibilidade.marcarErro(pedido.campo, document.getElementById('tratamentoMsg'));
     return;
   }
   mostrarMensagemDeTratamento('', null);
   const select = document.getElementById('tratamentoFuncionario');
   const partes = [
-    textoEm('h4', `${nomeDaAcao(pedido.corpo)}: ${select.selectedOptions[0].textContent}`),
+    textoEm('h3', `${nomeDaAcao(pedido.corpo)}: ${select.selectedOptions[0].textContent}`),
   ];
+  partes[0].className = 'subtitulo';
   if (pedido.alvos.length) {
     partes.push(
       ...listaDaPrevia(
@@ -350,7 +360,10 @@ function conferirTratamento(evento) {
 }
 
 function esconderPrevia() {
-  exibir(document.getElementById('tratamentoPrevia'), false);
+  const previa = document.getElementById('tratamentoPrevia');
+  const estavaDentro = previa.contains(document.activeElement);
+  exibir(previa, false);
+  if (estavaDentro) Acessibilidade.focar(document.querySelector('#formTratamento [type=submit]'));
 }
 
 async function confirmarTratamento() {
@@ -389,6 +402,7 @@ function mostrarMensagemDeTratamento(texto, estado) {
   msg.textContent = texto;
   definirMensagem(msg, estado);
   exibir(msg, texto !== '');
+  Acessibilidade.anunciar(texto);
 }
 
 function atualizarContadorDoMotivo() {

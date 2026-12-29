@@ -80,6 +80,7 @@
 
     if (novaSenha !== confirmacao) {
       mostrarErro('As senhas novas não conferem.');
+      Acessibilidade.marcarErro(document.getElementById('confirmacao'), msg);
       return;
     }
 

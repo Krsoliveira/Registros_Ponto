@@ -33,6 +33,7 @@ function mostrarMensagemDoEspelho(texto, estado) {
   msg.textContent = texto;
   definirMensagem(msg, estado);
   exibir(msg, Boolean(texto));
+  Acessibilidade.anunciar(texto);
 }
 
 // O nome do arquivo vem do servidor (Content-Disposition).
