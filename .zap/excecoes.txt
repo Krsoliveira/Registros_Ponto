@@ -1,0 +1,1 @@
+# Alertas do ZAP aceitos: "<alertRef> <motivo, issue e data de revisão>". Sem motivo, não entra.

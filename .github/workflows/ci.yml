@@ -165,3 +165,20 @@ jobs:
 
       - name: Fumaça do proxy (cabeçalhos, limites, IP real, log correlacionado)
         run: bash deploy/smoke-do-proxy.sh registro-ponto:ci registro-ponto-proxy:ci
+
+  dast-passivo:
+    name: DAST passivo (ZAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Construir as imagens (aplicação e proxy)
+        run: |
+          docker build -t registro-ponto:ci .
+          docker build -t registro-ponto-proxy:ci deploy/proxy
+
+      - name: ZAP baseline contra o app descartável (só observa, não ataca)
+        run: bash deploy/dast-passivo.sh registro-ponto:ci registro-ponto-proxy:ci
