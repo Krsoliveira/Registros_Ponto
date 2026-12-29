@@ -33,4 +33,26 @@ class FeriasNaTelaTest {
                         "Durante as férias, a jornada esperada é zero. Se houver trabalho, a marcação comum continua disponível e a ocorrência é sinalizada ao RH.")
                 .doesNotContain("marcação comum fica indisponível");
     }
+
+    @Test
+    @DisplayName("o menu de Férias usa um ícone que a fonte de ícones desenha")
+    void iconeDoMenuExisteNaFonte() throws IOException {
+        String html = ler("static/dashboard.html");
+        String fonte = ler("static/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css");
+        assertThat(html).contains("bi-umbrella").doesNotContain("bi-calendar-sun");
+        assertThat(fonte).contains(".bi-umbrella::before");
+    }
+
+    @Test
+    @DisplayName("os campos de data e hora usam o esquema escuro do navegador")
+    void camposDeDataEHoraUsamEsquemaEscuro() throws IOException {
+        String css = ler("static/css/style.css");
+        assertThat(css).contains("color-scheme: dark");
+        assertThat(css).contains("input[type='date']").contains("input[type='time']");
+    }
+
+    private static String ler(String caminho) throws IOException {
+        return StreamUtils.copyToString(
+                new ClassPathResource(caminho).getInputStream(), StandardCharsets.UTF_8);
+    }
 }
