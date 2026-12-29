@@ -12,7 +12,18 @@
   function mostrar(elemento, texto) {
     elemento.textContent = texto;
     elemento.style.display = 'block';
-    Acessibilidade.focar(elemento);
+  }
+
+  function mostrarErro(texto) {
+    mostrar(msgErro, texto);
+    Acessibilidade.focar(msgErro);
+  }
+
+  // Focar uma região role="status" faz o leitor de tela dizer só o papel, e uma região que nasce
+  // escondida costuma ser ignorada. O foco fica onde está e o texto sai uma vez pela região fixa.
+  function mostrarSucesso(texto) {
+    mostrar(msgOk, texto);
+    Acessibilidade.anunciar(texto);
   }
 
   const tela = { msg: msgErro, botao: btn, rotulo: ROTULO };
@@ -38,13 +49,13 @@
       }
       const texto = await res.text();
       if (res.ok) {
-        mostrar(msgOk, texto);
+        mostrarSucesso(texto);
       } else {
-        mostrar(msgErro, texto || 'Não foi possível enviar o pedido.');
+        mostrarErro(texto || 'Não foi possível enviar o pedido.');
         if (res.status === 400) Acessibilidade.marcarErro(document.getElementById('login'), msgErro);
       }
     } catch (err) {
-      mostrar(msgErro, 'Erro de conexão. Verifique o servidor.');
+      mostrarErro('Erro de conexão. Verifique o servidor.');
     } finally {
       // O bloqueio por tentativas continua com `disabled`; a trava do envio sai em qualquer caso.
       Acessibilidade.travar(btn, false);

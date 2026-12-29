@@ -707,6 +707,40 @@ for (const envio of ENVIOS_DE_ACESSO) {
   });
 }
 
+test('a confirmação de "esqueci minha senha" é anunciada uma vez por pedido', async ({ page }, info) => {
+  test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
+  const texto = 'Pedido registrado. Se o login estiver cadastrado, o RH verá o pedido no painel.';
+  await page.route('**/api/auth/esqueci-senha', route => route.fulfill({ body: texto }));
+  await page.goto('/esqueci-senha.html');
+  // A região precisa existir antes do envio para o leitor de tela acompanhar a mudança.
+  const regiao = page.getByRole('status');
+  await expect(regiao).toHaveAttribute('id', 'anuncioTela');
+  await page.evaluate(() => {
+    window.anuncios = [];
+    new MutationObserver(mudancas => {
+      mudancas.forEach(m => m.addedNodes.forEach(n => window.anuncios.push(n.textContent)));
+    }).observe(document.getElementById('anuncioTela'), { childList: true });
+  });
+  const anuncios = () => page.evaluate(() => window.anuncios);
+  const campo = page.locator('#login');
+  const botao = page.locator('#esqueciBtn');
+  const ok = page.locator('#esqueciOk');
+  await campo.fill('conta-ficticia');
+
+  await teclar(page, botao);
+  await expect(ok).toBeVisible();
+  await expect(ok).toHaveText(texto);
+  await expect(regiao).toHaveText(texto);
+  await expect(botao).toBeFocused();
+  // Nenhuma outra região viva repete o mesmo texto.
+  await expect(page.locator('[role="status"], [role="alert"], [aria-live]', { hasText: texto })).toHaveCount(1);
+  expect(await anuncios()).toEqual([texto]);
+
+  await teclar(page, campo);
+  await expect.poll(anuncios).toEqual([texto, texto]);
+  await expect(campo).toBeFocused();
+});
+
 test('a senha provisória gerada recebe o foco e o devolve ao ser ocultada', async ({ page }, info) => {
   test.skip(info.project.name !== 'com-csp', SO_UMA_VEZ);
   await abrir(page, 'ADMIN');
