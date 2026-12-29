@@ -20,10 +20,10 @@
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (Bloqueio.ativo('esqueci')) return;
+    if (Bloqueio.ativo('esqueci') || Acessibilidade.travado(btn)) return;
     msgErro.style.display = 'none';
     msgOk.style.display = 'none';
-    btn.disabled = true;
+    Acessibilidade.travar(btn, true);
     btn.textContent = 'Enviando...';
     try {
       const login = document.getElementById('login').value.trim();
@@ -46,8 +46,9 @@
     } catch (err) {
       mostrar(msgErro, 'Erro de conexão. Verifique o servidor.');
     } finally {
+      // O bloqueio por tentativas continua com `disabled`; a trava do envio sai em qualquer caso.
+      Acessibilidade.travar(btn, false);
       if (!Bloqueio.ativo('esqueci')) {
-        btn.disabled = false;
         btn.textContent = ROTULO;
       }
     }

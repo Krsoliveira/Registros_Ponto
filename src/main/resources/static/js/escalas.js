@@ -137,6 +137,7 @@ function cancelarEdicaoDeEscala() {
 async function salvarEscala(evento) {
   evento.preventDefault();
   const botao = document.getElementById('btnSalvarEscala');
+  if (Acessibilidade.travado(botao)) return;
   const editando = escalaEmEdicao;
   const corpo = { nome: document.getElementById('esc-nome').value.trim() };
   Object.entries(CAMPOS_DE_HORARIO).forEach(([campo, elemento]) => {
@@ -145,7 +146,7 @@ async function salvarEscala(evento) {
   if (editando === null) {
     corpo.estabelecimentoId = Number(document.getElementById('esc-estabelecimento').value);
   }
-  botao.disabled = true;
+  Acessibilidade.travar(botao, true);
   avisarSobreEscala('Salvando...', '');
   try {
     const res =
@@ -165,7 +166,7 @@ async function salvarEscala(evento) {
     console.error(e);
     avisarSobreEscala('Erro de conexão.', 'error');
   } finally {
-    botao.disabled = false;
+    Acessibilidade.travar(botao, false);
   }
 }
 

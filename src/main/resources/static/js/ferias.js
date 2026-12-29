@@ -156,7 +156,8 @@ async function confirmarCancelamentoDeFerias(evento) {
 
 async function enviarFerias(caminho, corpo, sucesso) {
   const botoes = document.querySelectorAll('#formFerias button, #formCancelarFerias button');
-  botoes.forEach((b) => { b.disabled = true; });
+  if (Acessibilidade.travado(botoes[0])) return;
+  botoes.forEach((b) => Acessibilidade.travar(b, true));
   try {
     const res = await API.post(caminho, corpo);
     if (!res.ok) throw new Error(await motivoDaRecusa(res));
@@ -165,7 +166,7 @@ async function enviarFerias(caminho, corpo, sucesso) {
   } catch (e) {
     mensagemDeFerias(e.message || 'Erro de conexão.', 'error');
   } finally {
-    botoes.forEach((b) => { b.disabled = false; });
+    botoes.forEach((b) => Acessibilidade.travar(b, false));
   }
 }
 

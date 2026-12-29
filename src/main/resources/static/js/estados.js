@@ -131,14 +131,14 @@ function confirmarNaTela(texto, rotulo) {
 }
 
 async function duranteEnvio(botao, texto, acao) {
-  if (!botao || botao.disabled) return;
+  if (!botao || botao.disabled || Acessibilidade.travado(botao)) return;
   const anterior = botao.textContent;
-  botao.disabled = true;
+  Acessibilidade.travar(botao, true);
   botao.textContent = texto;
   try {
     await acao();
   } finally {
-    botao.disabled = false;
+    Acessibilidade.travar(botao, false);
     botao.textContent = anterior;
   }
 }
